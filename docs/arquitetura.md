@@ -10,7 +10,7 @@ flowchart LR
   UI --> AD["adaptadores/<br/>(LLM, armazenamento, relógio)"]
   AD --> M
   DADOS["dados/<br/>(família Rivera e regras A, B, C em JSON, FICTÍCIOS)"] --> M
-  FN["functions/api/<br/>(Pages Function: proxy da LLM com limite)"] -.HTTP.-> AD
+  FN["api/<br/>(Vercel Function: proxy da LLM com limite)"] -.HTTP.-> AD
 ```
 
 ## Pastas
@@ -20,7 +20,7 @@ flowchart LR
 | `src/dados/` | Seed FICTÍCIO e regras como dado (JSON) | `dominio/index.ts` |
 | `src/adaptadores/` | Fronteira com o mundo: LLM (rede ou resposta gravada), `localStorage`, relógio | `dominio/index.ts` |
 | `src/ui/` | React: carteira, ficha, ensaio, cartório, seletor de papel | `dominio/index.ts`, `adaptadores/`, `dados/` |
-| `functions/api/` | Proxy da LLM (chegará na fatia 9), com a chave como *secret* do Pages | Nada do `src/` |
+| `api/` | Vercel Function: proxy da LLM (chegará na fatia 9), com a chave numa variável de ambiente da Vercel | Nada do `src/` |
 
 ## Contextos e interfaces (o desenho exato sai do TDD de cada fatia)
 | Contexto | Interface pública prevista | Invariantes | Depende de |
@@ -50,5 +50,5 @@ Também roda no CI: `npm run licencas`, que falha com qualquer dependência fora
 
 ## Execução e deploy
 - **Navegador:** o estado fica em memória, salvo em `localStorage` por um adaptador. "Reiniciar demo" recarrega o seed.
-- **Cloudflare Pages:** build `npm run build`, saída `dist`, Node pela `.node-version`. Cada PR ganha uma URL de preview.
-- **LLM:** é opcional. O adaptador tenta a Pages Function. Se ela falhar ou estourar o limite, o adaptador usa a resposta gravada, e a tela mostra "modo demonstração".
+- **Vercel:** detecta o Vite sozinha (build `npm run build`, saída `dist`), com Node 24 pelo `engines` do `package.json`. Cada PR ganha uma URL de preview, mas **o preview pede login da Vercel** (Standard Protection). Por isso, a demo entregue é sempre o domínio de produção (`<projeto>.vercel.app`), que é público.
+- **LLM:** é opcional. O adaptador tenta a Vercel Function. Se ela falhar ou estourar o limite, o adaptador usa a resposta gravada, e a tela mostra "modo demonstração".
