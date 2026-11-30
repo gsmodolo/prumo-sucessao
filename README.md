@@ -36,6 +36,7 @@ Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda nã
 - [`docs/dominio.md`](docs/dominio.md): glossário (linguagem ubíqua), contextos, estados, eventos e invariantes.
 - [`docs/arquitetura.md`](docs/arquitetura.md): o motor puro, os contextos e as regras de dependência, verificadas por teste em `src/arquitetura.test.ts`.
 - [`docs/spec.md`](docs/spec.md): escopo, fora do escopo e a história da demo.
+- [`docs/design.md`](docs/design.md): a direção de design (humano, explicável, acessível).
 
 ## Testes realizados
 - **Automatizados:** `npm test` (Vitest + fast-check). Os números vão para [`docs/evidencias.md`](docs/evidencias.md).
