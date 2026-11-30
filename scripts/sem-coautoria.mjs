@@ -2,10 +2,19 @@
 // ou o rodapé "Generated with". BASE é o commit de antes do push ou a base do PR.
 import { execFileSync } from 'node:child_process';
 
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const base = process.env.BASE ?? '';
-const semBase = !base || /^0+$/.test(base);
-const intervalo = semBase ? ['-1', 'HEAD'] : [`${base}..HEAD`];
+const existe = (rev) => {
+  try {
+    git('cat-file', '-e', `${rev}^{commit}`);
+    return true;
+  } catch {
+    return false;
+  }
+};
+// Sem base, ou base sumida (push forçado): confere o histórico inteiro.
+const usaBase = base && !/^0+$/.test(base) && existe(base);
+const intervalo = usaBase ? [`${base}..HEAD`] : ['HEAD'];
 
 const registros = git('log', '--format=%h%x00%B%x1e', ...intervalo)
   .split('\x1e')
