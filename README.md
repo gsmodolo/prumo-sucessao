@@ -2,7 +2,7 @@
 
 Ensaio da herança + cartório digital.
 
-> **Demo:** _(URL de produção da Vercel)_ abre no navegador, sem login · **Vídeo:** _(link)_ · Todos os nomes, países e regras são **FICTÍCIOS**.
+> **Demo:** https://project-prumoo.vercel.app abre no navegador, sem login · **Vídeo:** _(link)_ · Todos os nomes, países e regras são **FICTÍCIOS**.
 
 ## O problema
 O plano de herança quebra em silêncio quando a vida muda: divórcio, união sem escritura, filho ou neto novo, herdeiro que se muda de país, lei nova. A maioria das famílias nem tem plano. A família só descobre no pior momento.
