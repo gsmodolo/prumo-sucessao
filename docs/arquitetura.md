@@ -48,6 +48,11 @@ flowchart LR
 
 Também roda no CI: `npm run licencas`, que falha com qualquer dependência fora da lista permissiva, inclusive as indiretas.
 
+## Commits (regra dura)
+- **Nenhum commit leva coautoria** (`Co-Authored-By`).
+- O hook `.githooks/commit-msg` (ligado pelo `npm install`) e o passo "Commits sem coautoria" do CI (`scripts/sem-coautoria.mjs`) verificam as mensagens. Nunca usar `--no-verify`.
+- A Vercel (plano Hobby, repositório privado) só publica commits do dono da conta. Por isso o PR de outra pessoa entra na `main` só por **merge commit feito pelo P1**, nunca por squash ou rebase.
+
 ## Execução e deploy
 - **Navegador:** o estado fica em memória, salvo em `localStorage` por um adaptador. "Reiniciar demo" recarrega o seed.
 - **Vercel:** detecta o Vite sozinha (build `npm run build`, saída `dist`), com Node 24 pelo `engines` do `package.json`. Cada PR ganha uma URL de preview, mas **o preview pede login da Vercel** (Standard Protection). Por isso, a demo entregue é sempre o domínio de produção (`<projeto>.vercel.app`), que é público.

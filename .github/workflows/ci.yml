@@ -8,9 +8,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
           cache: npm
+      - name: Commits sem coautoria
+        run: node scripts/sem-coautoria.mjs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       - run: npm ci
       - run: npm run check

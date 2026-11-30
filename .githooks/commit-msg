@@ -1,0 +1,24 @@
+#!/bin/sh
+# Regra dura do projeto: nenhum commit leva coautoria ("Co-Authored-By") nem
+# rodapé de geração automática.
+# Ativado por `npm install` (scripts/instalar-hooks.mjs). Nunca use --no-verify.
+
+# Só confere o que vai para o histórico: descarta o diff do `commit -v` e os comentários.
+msg=$(sed '/^# -* >8 -*$/,$d' "$1" | git stripspace --strip-comments)
+
+achados=$(printf '%s\n' "$msg" | grep -n -i -E '^[[:space:]]*co-authored-by:|^[[:space:]]*generated with[[:space:]]+[^[:space:]]')
+if [ -n "$achados" ]; then
+	echo "Commit recusado: a mensagem traz coautoria." >&2
+	printf '%s\n' "$achados" | sed 's/^/  linha /' >&2
+	echo "Apague essas linhas e repita o commit." >&2
+	exit 1
+fi
+
+# A Vercel (plano Hobby, repositório privado) só publica commits do dono da conta.
+dono="83830962+gsmodolo@users.noreply.github.com"
+autor=$(git var GIT_AUTHOR_IDENT | sed 's/.*<\(.*\)>.*/\1/')
+if [ "$autor" != "$dono" ]; then
+	echo "Aviso: o autor deste commit é <$autor>, não o dono da conta da Vercel." >&2
+	echo "Ele só chega à produção por um merge commit feito pelo P1." >&2
+fi
+exit 0
