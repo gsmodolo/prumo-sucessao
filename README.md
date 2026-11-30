@@ -1,0 +1,76 @@
+# Prumo: a vida mudou, o plano não (Hacklab Glina 2026 · Desafio D-6)
+
+Ensaio da herança + cartório digital.
+
+> **Demo:** _(URL do Cloudflare Pages)_ abre no navegador, sem login · **Vídeo:** _(link)_ · Todos os nomes, países e regras são **FICTÍCIOS**.
+
+## O problema
+O plano de herança quebra em silêncio quando a vida muda: divórcio, união sem escritura, filho ou neto novo, herdeiro que se muda de país, lei nova. A maioria das famílias nem tem plano. A família só descobre no pior momento.
+
+## A solução
+Uma ferramenta do assessor de investimentos.
+- **Ensaio "e se fosse hoje?":** mostra quem recebe o quê, quando, quanto custa e o que falta. Funciona com plano e sem plano.
+- **Sensores de "a vida mudou":** geram **suspeitas**, e o assessor confirma cada uma.
+- **Cartório digital:** executa **o mesmo plano ensaiado**.
+
+Regra da IA: a IA suspeita e explica; o motor calcula; o humano confirma e decide.
+
+## Como testar (avaliador, 3 cliques)
+_(preencher quando a demo estiver no ar)_
+
+## Atendimento ao desafio (rastreabilidade)
+Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda não.
+
+| Item esperado no D-6 | Função | Teste | Evidência | Status |
+|---|---|---|---|---|
+| Cadastro de beneficiários, %, instruções, histórico | Ficha + plano versionado | Soma ≠ 100% é recusada; beneficiário duplicado é recusado; a versão nova preserva a anterior | Tela da ficha, histórico | ❌ |
+| Comunicação do evento, inclusive ao beneficiário que não sabia | Caso → aviso ao herdeiro + página de entrada sem conta | Todo herdeiro do plano recebe exatamente 1 aviso | Tela "você foi indicado" | ❌ |
+| Verificação: documentos, biometria simulada, 2 de 3, contestação | Estados do caso | A mesma pessoa conta 1; confirmações simultâneas dão 1 decisão; contestação × revogação concorrentes deixam o estado consistente | Testes de propriedade | ❌ |
+| Máquina de jurisdições + parecer com justificativa | Regras como dado (A, B, C) + parecer citando regra e versão | Cada parecer cita uma regra existente; o país C entra sem mudar código | Tela do parecer, regras em JSON | ❌ |
+| Portabilidade ou resgate com penalidade | Saída do caso | Penalidade = fórmula da regra; a soma das saídas = a posição | Tela da saída | ❌ |
+| Trilha de auditoria | Cadeia com hash | Adulterar um registro quebra a cadeia; todo estado novo tem registro | Tela da auditoria | ❌ |
+| Estados, testes, documento "tecnologia × lei" | Máquina de estados + `docs/tecnologia-x-lei.md` | No máximo 1 execução; mudança depois de iniciada a análise é recusada; **ensaio = execução** | CI verde, este README | ❌ |
+| Difícil: menor, revogação, guardiões substituíveis, país novo sem reprogramar | Tutores em ordem, revogação, lei nova via proposta + aprovação | Nenhuma transferência fora das regras | Testes | ❌ |
+
+## Arquitetura e domínio
+- [`docs/dominio.md`](docs/dominio.md): glossário (linguagem ubíqua), contextos, estados, eventos e invariantes.
+- [`docs/arquitetura.md`](docs/arquitetura.md): o motor puro, os contextos e as regras de dependência, verificadas por teste em `src/arquitetura.test.ts`.
+- [`docs/spec.md`](docs/spec.md): escopo, fora do escopo e a história da demo.
+
+## Testes realizados
+- **Automatizados:** `npm test` (Vitest + fast-check). Os números vão para [`docs/evidencias.md`](docs/evidencias.md).
+- **Com pessoas:** _(entrevistas e mini-teste da LLM: só os números agregados)_
+
+## Limitações
+- O óbito, a biometria, os documentos e os avisos são **simulados**.
+- Não há conexão com CENSEC, Open Finance ou SIRC (citados como futuro).
+- Os países A, B e C e as suas regras são fictícios.
+- Nada aqui é aconselhamento jurídico ou de investimento.
+
+## Dados fictícios
+A família Rivera e as regras dos países A, B e C são inventadas e ficam no código (`src/dados/`). Os dados da demo ficam só no navegador, e um botão reinicia a demo.
+
+## Como rodar localmente
+```bash
+npm ci
+npm run dev     # http://127.0.0.1:5173
+npm run check   # typecheck + testes + licenças + build (o mesmo do CI)
+```
+
+## Tecnologias, componentes de terceiros e licenças
+Tabela gerada por `npm run licencas -- --tabela`. O CI falha se qualquer dependência, inclusive as indiretas, tiver licença fora da lista permissiva.
+
+| Componente | Versão | Licença |
+|---|---|---|
+| @types/node | 26.6.11 | MIT |
+| @types/react | 19.3.3 | MIT |
+| @types/react-dom | 19.3.0 | MIT |
+| @vitejs/plugin-react | 5.2.0 | MIT |
+| fast-check | 4.11.0 | MIT |
+| react | 19.3.1 | MIT |
+| react-dom | 19.3.1 | MIT |
+| typescript | 7.0.2 | Apache-2.0 |
+| vite | 7.3.8 | MIT |
+| vitest | 5.1.2 | MIT |
+
+Dependência indireta com licença que não é de software: `caniuse-lite` (CC-BY-4.0, dados de compatibilidade de navegadores, usada só no build). Licença do projeto: MIT. Nenhum componente copyleft.

@@ -1,0 +1,68 @@
+# Modelo de domínio (linguagem ubíqua, PT-BR). O código usa estes nomes, sem acento nos identificadores (`ConfirmacaoRecebida`).
+
+Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
+
+## Glossário
+| Termo | Significado |
+|---|---|
+| **Titular** | A pessoa dona do patrimônio, cliente do assessor |
+| **Família** | O titular e as pessoas ligadas a ele por **vínculos** |
+| **Vínculo** | cônjuge · companheiro (`comEscritura: boolean`) · filho · neto · outro |
+| **Bem** | Algo que o titular tem: previdência, conta, investimento, imóvel. Tem país e, às vezes, um beneficiário designado (previdência) |
+| **Plano** | O que o titular quer: beneficiários com %, instruções, tutores em ordem. É **versionado** |
+| **Sem plano** | A família ainda não tem plano. O ensaio usa a **regra padrão** da jurisdição |
+| **Jurisdição** | País fictício A, B ou C, com as suas **regras** |
+| **Regra** | Um dado, não código: id (ex.: `B-3`), versão, texto, condição e efeito (documentos, confirmações, prazo de contestação, prazo de recebimento por tipo de bem, exige representante local, reconhece união sem escritura, fórmula de penalidade) |
+| **Proposta de regra** | Uma regra sugerida pela LLM a partir do texto de uma lei. Estados: `proposta → aprovada | rejeitada`. Só uma regra aprovada entra no motor |
+| **Ensaio** | O resultado de aplicar as regras a (família, plano em uma versão, data-base). Lista **recebimentos** e **alertas** |
+| **Recebimento** | Por herdeiro: o que recebe, **quando** (faixa), custo (faixa), documentos que faltam, regra citada |
+| **Alerta** | Um problema achado pelo ensaio ou por uma checagem: tipo, gravidade, regra citada, explicação |
+| **Checagem "e se"** | Uma propriedade testada sobre futuros gerados (morte simultânea, tutor único, mudança de país). Só aparece quando quebra |
+| **Sinal** | Algo que pode indicar mudança de vida. Fonte: `suitability`, `reunião`, `cliente`, `lei` |
+| **Suspeita** | Um evento de vida **possível**, extraído de um sinal, com o trecho de origem. Nunca altera nada sozinha |
+| **Evento de vida** | Uma suspeita **confirmada pelo assessor**. Dispara um novo ensaio. Gera "último evento confirmado em [data]" |
+| **Carteira** | As famílias de um assessor, cada uma com o estado do plano: `ok-até-último-evento` · `pode-estar-velho` · `quebrado` |
+| **Caso sucessório** | A execução no cartório depois do óbito (simulado) |
+| **Confirmador** | A pessoa de confiança que confirma o óbito. **A mesma pessoa conta 1** |
+| **Contestação** | Uma objeção feita dentro do prazo da regra. Suspende o caso |
+| **Parecer** | A decisão por jurisdição: `aprova | nega | pede-documentos`, com a justificativa citando regra e versão |
+| **Saída** | `portabilidade` (assumir a posição) ou `resgate` (com penalidade fictícia calculada) |
+| **Registro de auditoria** | caso, ator, papel, ação, instante, estado anterior, estado novo, versão da regra, hash anterior |
+
+## Contextos (bounded contexts)
+1. **Cadastro** (Família, Bem, Plano e versões)
+2. **Regras** (Jurisdição, Regra, Proposta de regra)
+3. **Ensaio** (Ensaio, Recebimento, Alerta, Checagens)
+4. **Sinais** (Sinal, Suspeita, Evento de vida). A única dependência de LLM fica aqui e na proposta de regra, atrás de uma interface com resposta gravada de reserva
+5. **Carteira** (estado de cada família)
+6. **Cartório** (Caso sucessório, Confirmação, Contestação, Parecer, Saída)
+7. **Auditoria** (cadeia de registros)
+8. **Explicação** (Lina: transforma o resultado em texto, sem recomendar)
+
+**Princípio central:** o Ensaio e o Cartório chamam **a mesma função do motor**. A propriedade "ensaio = execução" garante isso.
+
+## Estados do caso sucessório
+```
+aberto → em-verificação → em-contestação → em-decisão → executado
+                ↘ pendente (faltam documentos ou o analista em B)   ↘ negado
+qualquer estado antes de "executado" → revogado (só se o titular estiver vivo; óbito simulado e contestado)
+```
+Papéis separados: **quem solicita ≠ quem confirma ≠ quem executa.**
+
+## Eventos
+`PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `ConfirmaçãoRecebida` · `ContestaçãoAberta` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`
+
+## Invariantes (viram testes)
+1. A soma dos % do plano é 100; não há beneficiário duplicado.
+2. Uma suspeita não altera o plano; só um evento confirmado dispara o ensaio.
+3. A mesma pessoa confirmando duas vezes conta como uma.
+4. No máximo uma execução por caso, mesmo com confirmações e contestações concorrentes.
+5. Não há mudança no plano depois de iniciada a análise do caso.
+6. **Ensaio = execução**: para os mesmos fatos e as mesmas versões de regra, a distribuição executada é igual à ensaiada.
+7. Todo parecer e todo alerta citam uma regra que existe, na versão vigente.
+8. Nenhum texto gerado contém linguagem de recomendação.
+9. Adulterar um registro de auditoria quebra a cadeia.
+10. Uma versão nova do plano preserva a anterior: o histórico só cresce.
+11. Uma jurisdição nova entra como dado (regras aprovadas), sem mudar código.
+12. Todo herdeiro do plano recebe exatamente um aviso por caso.
+13. Nenhuma transferência acontece fora das regras.
