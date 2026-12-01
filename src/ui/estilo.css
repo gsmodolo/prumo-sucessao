@@ -114,24 +114,60 @@ button {
 .barra__dentro {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 12px 24px;
+  padding: 14px 24px;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 4px 24px;
+  gap: 8px 24px;
 }
 .marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.marca__fundo {
+  fill: #f1ece2;
+}
+.marca__trave,
+.marca__fio,
+.marca__cinta {
+  fill: none;
+  stroke: var(--petroleo-escuro);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.marca__cinta {
+  stroke: #f1ece2;
+  stroke-width: 1.2;
+}
+.marca__peso {
+  fill: var(--laranja);
+}
+.marca__nome {
   font-family: var(--serifa);
-  font-size: 1.375rem;
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+}
+.marca__linha {
+  padding-left: 12px;
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
+  font-size: 0.875rem;
+  color: #c9d8da;
 }
 .ficticio {
-  font-size: 0.875rem;
+  padding: 3px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 3px;
+  font-size: 0.75rem;
   color: #d4e0e1;
 }
 .ficticio strong {
   color: #ffffff;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 
 /* Página */
@@ -952,6 +988,12 @@ h3 {
   }
   .barra__dentro {
     padding: 10px 16px;
+  }
+  .marca__linha {
+    display: none;
+  }
+  .marca__nome {
+    font-size: 1.625rem;
   }
   .alternar {
     width: 100%;
