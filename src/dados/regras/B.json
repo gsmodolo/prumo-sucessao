@@ -1,0 +1,54 @@
+{
+  "pais": "B",
+  "nome": "País B (FICTÍCIO)",
+  "aviso": "País inventado para a demonstração. Nenhuma destas regras descreve a lei de um país real.",
+  "regras": [
+    {
+      "id": "B-1", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "Partilha sem plano",
+      "texto": "Sem plano, um quarto do patrimônio fica com o cônjuge ou companheiro, e o resto é dividido em partes iguais entre os filhos.",
+      "efeito": { "tipo": "partilha-padrao", "fracaoConjuge": 0.25 }
+    },
+    {
+      "id": "B-2", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "Imposto de entrada",
+      "texto": "Quem mora no país B e recebe herança de bens que estão em outro país paga de 2% a 3% de imposto de entrada.",
+      "efeito": { "tipo": "imposto-de-entrada", "custoExtraPercentual": { "min": 2, "max": 3 } }
+    },
+    {
+      "id": "B-3", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "Representante local",
+      "texto": "Quem mora no país B só recebe bens vindos de outro país por meio de um representante local, constituído por procuração. Sem representante, o recebimento fica parado: soma de 3 a 6 meses e de 1% a 2% de custo.",
+      "efeito": {
+        "tipo": "exige-representante-local",
+        "prazoExtraMeses": { "min": 3, "max": 6 },
+        "custoExtraPercentual": { "min": 1, "max": 2 },
+        "documento": "Procuração para representante local no país B"
+      }
+    },
+    {
+      "id": "B-4", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "Inventário no país B",
+      "texto": "Bens que estão no país B, sem beneficiário designado, passam pelo inventário de B: de 3 a 8 meses, com custo de 4% a 7%.",
+      "efeito": {
+        "tipo": "prazo-de-recebimento",
+        "tiposDeBem": ["conta", "investimento", "imovel", "previdencia"],
+        "comBeneficiarioDesignado": false,
+        "prazoMeses": { "min": 3, "max": 8 },
+        "custoPercentual": { "min": 4, "max": 7 }
+      }
+    },
+    {
+      "id": "B-5", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "Previdência com beneficiário designado no país B",
+      "texto": "No país B, a previdência com beneficiário designado é paga direto a ele: de 1 a 3 meses, com custo de até 1%.",
+      "efeito": {
+        "tipo": "prazo-de-recebimento",
+        "tiposDeBem": ["previdencia"],
+        "comBeneficiarioDesignado": true,
+        "prazoMeses": { "min": 1, "max": 3 },
+        "custoPercentual": { "min": 0, "max": 1 }
+      }
+    }
+  ]
+}

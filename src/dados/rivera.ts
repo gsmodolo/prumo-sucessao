@@ -1,0 +1,40 @@
+// Família Rivera: FICTÍCIA. Nomes, datas, valores e países são inventados para a demonstração.
+// Estado da história da demo depois de a Ana se mudar para o país B: a união do Carlos com a Helena
+// não tem escritura, e o plano v1 indica um só tutor para a neta Sofia.
+import type { Familia, Plano } from "../dominio";
+
+export const familiaRivera: Familia = {
+  id: "rivera",
+  nome: "Rivera",
+  titular: { id: "carlos", nome: "Carlos Rivera", nascimento: "1957-03-12", residencia: "A" },
+  pessoas: [
+    { id: "helena", nome: "Helena Duarte", nascimento: "1962-08-25", residencia: "A" },
+    { id: "ana", nome: "Ana Rivera", nascimento: "1990-04-17", residencia: "B" },
+    { id: "bruno", nome: "Bruno Rivera", nascimento: "1987-11-03", residencia: "A" },
+    { id: "sofia", nome: "Sofia Rivera", nascimento: "2018-06-02", residencia: "A" },
+  ],
+  vinculos: [
+    { pessoaId: "helena", tipo: "companheiro", comEscritura: false },
+    { pessoaId: "ana", tipo: "filho" },
+    { pessoaId: "bruno", tipo: "filho" },
+    { pessoaId: "sofia", tipo: "neto", filhoDe: "bruno" },
+  ],
+  bens: [
+    { id: "previdencia", descricao: "Previdência privada", tipo: "previdencia", pais: "A", valor: 600_000, beneficiarioDesignado: "helena" },
+    { id: "investimentos", descricao: "Carteira de investimentos", tipo: "investimento", pais: "A", valor: 1_200_000 },
+    { id: "apartamento", descricao: "Apartamento da família", tipo: "imovel", pais: "A", valor: 900_000 },
+  ],
+};
+
+export const planoRiveraV1: Plano = {
+  versao: 1,
+  beneficiarios: [
+    { pessoaId: "helena", percentual: 40 },
+    { pessoaId: "ana", percentual: 25 },
+    { pessoaId: "bruno", percentual: 25 },
+    { pessoaId: "sofia", percentual: 10 },
+  ],
+  tutores: ["bruno"],
+  representantes: [],
+  instrucoes: ["Avisar os herdeiros primeiro pela assessoria, antes de qualquer outro canal."],
+};
