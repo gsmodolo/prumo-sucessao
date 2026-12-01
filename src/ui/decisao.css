@@ -1,0 +1,232 @@
+/* Decisão, saída e auditoria do caso. Reaproveita os tokens de estilo.css; nada de paleta nova.
+   A ousadia da auditoria é o fio de prumo que liga os registros e muda de cor onde a cadeia quebra. */
+
+/* Parecer: uma coluna por país, separadas por espaço; cada uma abre com o filete escuro de relatório */
+.pareceres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 32px 48px;
+}
+.parecer {
+  border-top: 1.5px solid var(--tinta);
+  padding-top: 12px;
+}
+.parecer__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.parecer__topo h3 {
+  font-size: 15px;
+  font-weight: 650;
+}
+.parecer__texto {
+  max-width: 60ch;
+  margin-top: 8px;
+}
+.parecer__texto--vazio {
+  color: var(--tinta-2);
+}
+.parecer__regras {
+  margin-top: 10px;
+  list-style: none;
+  font-size: 13.5px;
+}
+.parecer__regras li + li {
+  margin-top: 2px;
+}
+.parecer__assinatura {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--tinta-2);
+}
+
+/* Saída */
+.saida {
+  width: 100%;
+  min-width: 640px;
+  border-top: 1.5px solid var(--tinta);
+}
+.saida td,
+.saida th {
+  vertical-align: middle;
+}
+.saida tbody .saida__grupo th,
+.saida tbody .saida__grupo td {
+  border-top: 1px solid var(--linha-forte);
+}
+.saida__recebe {
+  font-weight: 650;
+}
+.saida__motivo {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--tinta-2);
+}
+.saida__zero {
+  color: var(--tinta-3);
+}
+.saida__so {
+  color: var(--tinta-2);
+}
+.saida__contas {
+  margin-top: 12px;
+  padding-left: 18px;
+  max-width: 72ch;
+  font-size: 13.5px;
+}
+.saida__prova {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 72ch;
+  margin-block: 4px 16px;
+  font-weight: 650;
+  color: var(--ok);
+}
+.saida__prova svg {
+  flex: none;
+  margin-top: 3px;
+}
+.saida__prova--difere {
+  margin-top: 16px;
+  color: var(--atrasa);
+}
+
+/* Escolha: dois rádios lado a lado, alvo de 44 px, sem menu */
+.escolha {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--linha-controle);
+  border-radius: var(--r-controle);
+  overflow: hidden;
+}
+.escolha__opcao {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.escolha__opcao + .escolha__opcao {
+  border-left: 1px solid var(--linha-controle);
+}
+.escolha__opcao input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.escolha__opcao:hover {
+  background: var(--petroleo-50);
+}
+.escolha__opcao:has(input:checked) {
+  background: var(--petroleo-700);
+  color: var(--sobre-escuro);
+  font-weight: 650;
+}
+.escolha__opcao:has(input:focus-visible) {
+  outline: 2px solid var(--petroleo-700);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+/* Auditoria: a cadeia é uma tabela; o fio de prumo corre pela primeira coluna e liga os marcos */
+.auditoria__quebrada {
+  color: var(--atrasa);
+}
+.cadeia {
+  width: 100%;
+  min-width: 860px;
+  border-top: 1.5px solid var(--tinta);
+  font-size: 13.5px;
+}
+.cadeia td,
+.cadeia th {
+  vertical-align: middle;
+}
+.cadeia .cadeia__n {
+  position: relative;
+  width: 64px;
+  padding-left: 28px;
+}
+/* O fio: atravessa a célula inteira, de cima a baixo, e encosta no fio da linha seguinte */
+.cadeia__n::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: 6px;
+  border-left: 1.5px solid var(--tinta);
+}
+.cadeia tbody tr:first-child .cadeia__n::before {
+  top: 50%;
+}
+.cadeia tbody tr:last-child .cadeia__n::before {
+  bottom: 50%;
+}
+.cadeia__marco {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 9.5px;
+  height: 9.5px;
+  margin-top: -4.75px;
+  border-radius: 50%;
+  background: var(--tinta);
+}
+.cadeia tbody tr:last-child .cadeia__marco {
+  /* O último marco é o peso do prumo */
+  left: 1px;
+  width: 11.5px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 0;
+  background: var(--marca);
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+.cadeia__registro--quebra .cadeia__n::before,
+.cadeia__registro--depois .cadeia__n::before {
+  border-left: 1.5px dashed var(--atrasa-barra);
+}
+.cadeia__registro--quebra .cadeia__marco {
+  background: var(--atrasa-barra);
+  box-shadow: 0 0 0 3px var(--atrasa-fundo);
+}
+.cadeia__registro--depois .cadeia__marco {
+  background: var(--papel);
+  border: 1.5px solid var(--atrasa-barra);
+}
+.cadeia__registro--quebra {
+  background: var(--atrasa-fundo);
+  color: var(--atrasa);
+}
+.cadeia__registro--depois {
+  color: var(--tinta-2);
+}
+.cadeia__data {
+  white-space: nowrap;
+}
+.cadeia__hash {
+  white-space: nowrap;
+}
+.cadeia__hash span {
+  display: block;
+}
+.cadeia__anterior {
+  font-size: 12.5px;
+  color: var(--tinta-3);
+}
+.cadeia__registro--quebra .cadeia__anterior {
+  color: inherit;
+}
+.cadeia__regras {
+  max-width: 16ch;
+}

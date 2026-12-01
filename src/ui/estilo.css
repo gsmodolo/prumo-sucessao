@@ -1025,11 +1025,15 @@ a.estado:hover .estado__regra {
   .mastro__barra {
     justify-content: space-between;
   }
+  /* Cinco abas não cabem em 390 px: a fileira rola sozinha, sem empurrar a página */
   .abas {
     margin-top: 22px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .abas__aba {
-    padding: 0 14px;
+    flex: none;
+    padding: 0 12px;
   }
   .veredito__resumo {
     font-size: 19px;
@@ -1166,10 +1170,10 @@ a.estado:hover .estado__regra {
   margin-top: 24px;
 }
 
-/* Trilho: os quatro estados numa linha, marcos ligados por um fio. */
+/* Trilho: os cinco estados numa linha, marcos ligados por um fio. */
 .trilho {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin-top: 36px;
   padding-top: 34px;
   list-style: none;

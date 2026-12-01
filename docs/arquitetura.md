@@ -37,6 +37,7 @@ flowchart LR
 - **Ensaio = execução** (invariante 6) é arquitetura, não só teste: o cartório **chama a mesma função** do ensaio para distribuir. Não existe um segundo cálculo.
 - A transição do caso devolve **eventos de domínio** com os nomes do `dominio.md`. A auditoria anexa um registro por evento.
 - **Tempo, aleatoriedade, LLM e hash** entram por parâmetro: a data-base, o gerador, a porta do extrator e a função de hash. Por isso o motor é determinístico e testável com fast-check.
+- O hash do navegador é `src/adaptadores/sha256.ts` (SHA-256 síncrono, porque o `crypto.subtle` é assíncrono), conferido contra o SHA-256 do Node em teste. Nos testes do motor, o hash é o do Node.
 
 ## Guardas automáticas (`src/arquitetura.test.ts`, rodam no CI)
 1. O motor só importa o próprio motor: nada de React, UI, adaptadores ou pacotes.

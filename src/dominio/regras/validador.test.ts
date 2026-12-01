@@ -115,3 +115,33 @@ describe("validador: regra de verificação do óbito (cartório)", () => {
     expect(validarRegra({ ...verificacaoA, efeito }).ok).toBe(false);
   });
 });
+
+describe("validador: regra de penalidade de resgate (saída do caso)", () => {
+  const resgateA = {
+    id: "A-7",
+    pais: "A",
+    versao: 1,
+    vigenteDesde: "2020-01-01",
+    titulo: "Resgate antecipado da previdência",
+    texto: "Quem herda previdência no país A e prefere resgatar em vez de manter a posição paga 3% do valor resgatado.",
+    ficticia: true,
+    efeito: { tipo: "penalidade-de-resgate", tiposDeBem: ["previdencia"], percentual: 3 },
+  };
+
+  it("aceita os tipos de bem e o percentual da penalidade como dado", () => {
+    const r = validarRegra(resgateA);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.regra.efeito).toEqual(resgateA.efeito);
+  });
+
+  it("recusa percentual negativo ou acima de 100", () => {
+    for (const percentual of [-1, 101, Number.NaN]) {
+      expect(validarRegra({ ...resgateA, efeito: { ...resgateA.efeito, percentual } }).ok).toBe(false);
+    }
+  });
+
+  it("recusa penalidade sem tipo de bem conhecido", () => {
+    expect(validarRegra({ ...resgateA, efeito: { ...resgateA.efeito, tiposDeBem: ["barco"] } }).ok).toBe(false);
+    expect(validarRegra({ ...resgateA, efeito: { ...resgateA.efeito, tiposDeBem: [] } }).ok).toBe(false);
+  });
+});

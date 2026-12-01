@@ -5,12 +5,15 @@ import { useId, useState } from "react";
 import { cartorioRivera } from "../dados";
 import type { Caso, Comando, EstadoCaso, EventoCaso, Familia, Plano, Regra } from "../dominio";
 import { abrirCasoDemo, adiantarDias, executar, nomeNoCaso, reiniciarCaso, useCasoDemo } from "./casoDemo";
+import { DecisaoDoCaso } from "./Decisao";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
 import { dataLonga, diasEntre, eventoPorExtenso, faltasDoCaso, NOME_DO_CANAL, NOME_DO_ESTADO, resumoDoCaso } from "./formatoCartorio";
 import { dataPorExtenso, vinculoPorExtenso } from "./formato";
 
 const nomeDe = nomeNoCaso;
-const ETAPAS: EstadoCaso[] = ["aberto", "em-verificacao", "em-contestacao", "em-decisao"];
+const ETAPAS: EstadoCaso[] = ["aberto", "em-verificacao", "em-contestacao", "em-decisao", "executado"];
+/** Estados em que o caso acabou sem execução: o trilho fica tracejado. */
+const INTERROMPIDO: Partial<Record<EstadoCaso, string>> = { revogado: "Revogado", negado: "Negado" };
 
 export function Cartorio({ familia, plano, regras, data }: { familia: Familia; plano: Plano; regras: Regra[]; data: string }) {
   const demo = useCasoDemo();
@@ -42,7 +45,8 @@ export function Cartorio({ familia, plano, regras, data }: { familia: Familia; p
     );
   }
 
-  const { caso, eventos, dia, retorno } = demo;
+  const { caso, eventos, dia, retorno, escolhas } = demo;
+  const naDecisao = caso.estado === "em-decisao" || caso.estado === "executado" || caso.estado === "negado";
   const regra = regras.find((r) => r.id === caso.regra.id && r.versao === caso.regra.versao);
 
   return (
@@ -79,6 +83,8 @@ export function Cartorio({ familia, plano, regras, data }: { familia: Familia; p
 
       <Trilho caso={caso} eventos={eventos} />
 
+      {naDecisao && <DecisaoDoCaso caso={caso} familia={familia} plano={plano} regras={regras} escolhas={escolhas} />}
+
       <div className="caso__colunas">
         <div>
           <Verificacao caso={caso} regra={regra} />
@@ -91,7 +97,8 @@ export function Cartorio({ familia, plano, regras, data }: { familia: Familia; p
       <p className="laudo">
         Caso aberto em {dataPorExtenso(caso.abertoEm)} sobre o plano{" "}
         {caso.planoVersao === null ? "padrão (sem plano)" : `versão ${caso.planoVersao}, travado enquanto o caso existir`}, pela regra{" "}
-        {caso.regra.id} versão {caso.regra.versao} (FICTÍCIA). Quem pede, quem confirma e quem decide são pessoas diferentes.
+        {caso.regra.id} versão {caso.regra.versao} (FICTÍCIA). Quem pede, quem confirma, quem decide e quem executa são pessoas
+        diferentes.
       </p>
     </div>
   );
@@ -101,7 +108,9 @@ export function Cartorio({ familia, plano, regras, data }: { familia: Familia; p
 export function Trilho({ caso, eventos }: { caso: Caso; eventos: EventoCaso[] }) {
   const atual = caso.estado === "pendente" ? "em-verificacao" : caso.estado;
   const posicao = ETAPAS.indexOf(atual as EstadoCaso);
-  const revogado = caso.estado === "revogado";
+  const interrompido = INTERROMPIDO[caso.estado];
+  const revogado = interrompido !== undefined;
+  const fim = caso.estado === "revogado" ? caso.revogacao?.data : caso.pareceres.at(-1)?.data;
   const chegada = (e: EstadoCaso) => eventos.find((x) => x.para === e)?.data;
   const legenda = (e: EstadoCaso, i: number): string => {
     if (e === "em-contestacao" && caso.prazoContestacaoAte) return `até ${dataPorExtenso(caso.prazoContestacaoAte)}`;
@@ -133,7 +142,7 @@ export function Trilho({ caso, eventos }: { caso: Caso; eventos: EventoCaso[] })
       })}
       {revogado && (
         <li className="trilho__revogado" aria-current="step">
-          <IconeAtencao /> Revogado em {dataPorExtenso(caso.revogacao!.data)}
+          <IconeAtencao /> {interrompido} em {dataPorExtenso(fim ?? caso.abertoEm)}
         </li>
       )}
     </ol>
@@ -298,7 +307,7 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
   const prazo = caso.prazoContestacaoAte;
   const aberta = caso.contestacoes.find((c) => c.decisao === "aberta");
   const noPrazo = caso.estado === "em-contestacao";
-  const encerrado = caso.estado === "em-decisao" || caso.estado === "revogado";
+  const encerrado = ["em-decisao", "executado", "negado", "revogado"].includes(caso.estado);
   let situacao: string;
   if (!prazo) situacao = `Abre quando a verificação terminar: ${caso.prazoContestacaoDias} dias para qualquer interessado contestar.`;
   else if (noPrazo && !aberta) {

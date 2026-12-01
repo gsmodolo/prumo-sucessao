@@ -35,6 +35,13 @@ function faixa(v: unknown, campo: string, erros: string[], teto = Infinity): Fai
   return { min: v.min, max: v.max };
 }
 
+function tiposDeBem(tipos: unknown, erros: string[]): TipoBem[] {
+  if (!Array.isArray(tipos) || tipos.length === 0 || !tipos.every((t) => TIPOS_DE_BEM.includes(t as TipoBem))) {
+    erros.push(`efeito.tiposDeBem deve listar tipos entre ${TIPOS_DE_BEM.join(", ")}`);
+  }
+  return tipos as TipoBem[];
+}
+
 function efeito(v: unknown, erros: string[]): Efeito | undefined {
   if (!ehObjeto(v)) {
     erros.push("efeito ausente");
@@ -54,14 +61,11 @@ function efeito(v: unknown, erros: string[]): Efeito | undefined {
       break;
     }
     case "prazo-de-recebimento": {
-      const tipos = v.tiposDeBem;
-      if (!Array.isArray(tipos) || tipos.length === 0 || !tipos.every((t) => TIPOS_DE_BEM.includes(t as TipoBem))) {
-        erros.push(`efeito.tiposDeBem deve listar tipos entre ${TIPOS_DE_BEM.join(", ")}`);
-      }
+      const tipos = tiposDeBem(v.tiposDeBem, erros);
       if (typeof v.comBeneficiarioDesignado !== "boolean") erros.push("efeito.comBeneficiarioDesignado deve ser true ou false");
       e = {
         tipo: v.tipo,
-        tiposDeBem: tipos as TipoBem[],
+        tiposDeBem: tipos,
         comBeneficiarioDesignado: v.comBeneficiarioDesignado as boolean,
         prazoMeses: faixa(v.prazoMeses, "prazoMeses", erros)!,
         custoPercentual: faixa(v.custoPercentual, "custoPercentual", erros, 100)!,
@@ -105,6 +109,12 @@ function efeito(v: unknown, erros: string[]): Efeito | undefined {
         prazoContestacaoDias: prazo as number,
         documentos: documentos as string[],
       };
+      break;
+    }
+    case "penalidade-de-resgate": {
+      const p = v.percentual;
+      if (typeof p !== "number" || !(p >= 0 && p <= 100)) erros.push("efeito.percentual deve estar entre 0 e 100");
+      e = { tipo: v.tipo, tiposDeBem: tiposDeBem(v.tiposDeBem, erros), percentual: p as number };
       break;
     }
     default:

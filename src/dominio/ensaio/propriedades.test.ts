@@ -113,14 +113,15 @@ describe("propriedades do ensaio", () => {
     );
   });
 
-  it("cada bem é distribuído inteiro: as frações somam 1 e os valores somam o valor do bem", () => {
+  it("cada bem é distribuído inteiro: as frações somam 1 e os valores somam o valor do bem, centavo por centavo", () => {
     fc.assert(
       fc.property(casoArb, ({ familia, plano, data }) => {
         const e = ensaiar(familia, plano, REGRAS, data);
         for (const bem of familia.bens) {
           const parcelas = e.recebimentos.flatMap((r) => r.parcelas).filter((p) => p.bemId === bem.id);
           expect(parcelas.reduce((s, p) => s + p.fracao, 0)).toBeCloseTo(1, 9);
-          expect(Math.abs(parcelas.reduce((s, p) => s + p.valor, 0) - bem.valor)).toBeLessThanOrEqual(0.01 * parcelas.length);
+          // Em centavos exatos: o arredondamento de cada parte não pode criar nem sumir com um centavo.
+          expect(parcelas.reduce((s, p) => s + Math.round(p.valor * 100), 0)).toBe(Math.round(bem.valor * 100));
         }
       }),
       { numRuns: NUM_RUNS },

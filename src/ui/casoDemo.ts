@@ -2,22 +2,72 @@
 // página do herdeiro. O motor decide tudo: aqui só se guarda o que ele devolve e o "dia" simulado do caso.
 import { useSyncExternalStore } from "react";
 import { gravar, ler } from "../adaptadores/armazenamento";
+import { sha256 } from "../adaptadores/sha256";
 import { cartorioRivera, familiaRivera, regrasDemo } from "../dados";
-import { type Caso, type Comando, type EventoCaso, type Familia, type Plano, abrirCaso, somarDias, transicionar } from "../dominio";
+import {
+  type Caso,
+  type Ancora,
+  type Comando,
+  type EscolhaDeSaida,
+  type EventoCaso,
+  type Familia,
+  type PedidoDeParecer,
+  type Plano,
+  type Registro,
+  type ResultadoCaso,
+  abrirCaso,
+  anexar,
+  emitirParecer,
+  executarSaida,
+  lancamentosDoCaso,
+  somarDias,
+  transicionar,
+} from "../dominio";
 
 export interface CasoDemo {
   caso: Caso;
   eventos: EventoCaso[];
+  /** A trilha de auditoria como gravada: um registro por evento. A adulteração simulada mexe só nela. */
+  cadeia: Registro[];
+  /** O ponto de controle guardado "fora do sistema": avança só com registro legítimo, nunca com a adulteração. */
+  ancora: Ancora;
+  /** O que cada herdeiro escolheu para a saída antes da execução (sem escolha = portabilidade). */
+  escolhas: EscolhaDeSaida[];
   /** O dia simulado do caso: cada ação acontece nele; "passar o prazo" o adianta. */
   dia: string;
   /** O retorno da última ação: a recusa do motor (com o porquê) ou "nada mudou" (ação repetida). */
   retorno: { tipo: "recusa" | "nada-mudou"; texto: string } | null;
 }
 
-const CHAVE = "prumo:caso-rivera:v2";
+const CHAVE = "prumo:caso-rivera:v4";
+const CHAVE_SEGREDO = "prumo:segredo-do-cartorio";
+
+/**
+ * O segredo do cartório que entra nos pseudônimos: sorteado uma vez por navegador e guardado à parte do caso.
+ * Sem ele, quem lê o registro público não refaz os pseudônimos com um dicionário de nomes.
+ */
+function segredoDoCartorio(): string {
+  const guardado = ler<string>(CHAVE_SEGREDO);
+  if (typeof guardado === "string" && guardado.length >= 32) return guardado;
+  const novo = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  gravar(CHAVE_SEGREDO, novo);
+  return novo;
+}
+export const SEGREDO = segredoDoCartorio();
 /** O que vem do navegador pode estar velho ou adulterado: sem o formato mínimo, a demo recomeça. */
 function valido(d: CasoDemo | null): CasoDemo | null {
-  const ok = d && typeof d.dia === "string" && Array.isArray(d.eventos) && d.caso && typeof d.caso.estado === "string" && Array.isArray(d.caso.avisos);
+  const ok =
+    d &&
+    typeof d.dia === "string" &&
+    Array.isArray(d.eventos) &&
+    Array.isArray(d.cadeia) &&
+    d.ancora &&
+    typeof d.ancora.ultimo === "string" &&
+    Array.isArray(d.escolhas) &&
+    d.caso &&
+    typeof d.caso.estado === "string" &&
+    Array.isArray(d.caso.avisos) &&
+    Array.isArray(d.caso.jurisdicoes);
   return ok ? d : null;
 }
 
@@ -44,20 +94,78 @@ export function useCasoDemo(): CasoDemo | null {
 export function abrirCasoDemo(familia: Familia, plano: Plano, data: string): string | null {
   const r = abrirCaso({ id: "rivera-1", familia, plano, regras: regrasDemo, data, ...cartorioRivera });
   if (!r.ok) return r.motivo;
-  publicar({ caso: r.caso, eventos: r.eventos, dia: data, retorno: null });
+  const cadeia = registrar([], r.caso, r.eventos);
+  publicar({ caso: r.caso, eventos: r.eventos, cadeia, ancora: ancoraDe(cadeia), escolhas: [], dia: data, retorno: null });
   return null;
 }
 
-/** Aplica um comando no dia simulado (a data do comando é ignorada e trocada por ele). */
-export function executar(cmd: Comando): void {
+/** Cada evento novo vira um registro na trilha de auditoria. */
+function registrar(cadeia: Registro[], caso: Caso, eventos: readonly EventoCaso[]): Registro[] {
+  return lancamentosDoCaso(caso, eventos, sha256, SEGREDO).reduce((c, l) => anexar(c, l, sha256), cadeia);
+}
+
+const ancoraDe = (cadeia: Registro[]): Ancora => ({ registros: cadeia.length, ultimo: cadeia.at(-1)?.hash ?? "" });
+
+/** Registro legítimo: a cadeia cresce e a âncora guardada fora acompanha. */
+const comRegistros = (cadeia: Registro[]) => ({ cadeia, ancora: ancoraDe(cadeia) });
+
+function aplicar(r: ResultadoCaso): void {
   if (!atual) return;
-  const r = transicionar(atual.caso, { ...cmd, data: atual.dia });
   if (!r.ok) {
     publicar({ ...atual, retorno: { tipo: "recusa", texto: r.motivo } });
     return;
   }
   const retorno = r.eventos.length === 0 ? { tipo: "nada-mudou" as const, texto: "Nada mudou: o caso já tinha esse registro, e cada pessoa conta uma vez." } : null;
-  publicar({ caso: r.caso, eventos: [...atual.eventos, ...r.eventos], dia: atual.dia, retorno });
+  publicar({
+    ...atual,
+    caso: r.caso,
+    eventos: [...atual.eventos, ...r.eventos],
+    ...comRegistros(registrar(atual.cadeia, r.caso, r.eventos)),
+    retorno,
+  });
+}
+
+/** Aplica um comando no dia simulado (a data do comando é ignorada e trocada por ele). */
+export function executar(cmd: Comando): void {
+  if (atual) aplicar(transicionar(atual.caso, { ...cmd, data: atual.dia }));
+}
+
+export function emitirParecerDemo(p: Omit<PedidoDeParecer, "data" | "por">): void {
+  if (atual) aplicar(emitirParecer(atual.caso, { ...p, por: atual.caso.analistaId, data: atual.dia }, regrasDemo));
+}
+
+/** Guarda a escolha de um herdeiro; a prévia e a execução usam a mesma conta do motor. */
+export function escolherSaida(e: EscolhaDeSaida): void {
+  if (!atual) return;
+  const escolhas = [...atual.escolhas.filter((x) => !(x.herdeiroId === e.herdeiroId && x.bemId === e.bemId)), e];
+  publicar({ ...atual, escolhas, retorno: null });
+}
+
+export function executarSaidaDemo(familia: Familia, plano: Plano, por: string): void {
+  if (atual) aplicar(executarSaida(atual.caso, { por, data: atual.dia, escolhas: atual.escolhas }, { familia, plano, regras: regrasDemo }));
+}
+
+export type Adulteracao = "antedatar" | "antedatar-e-refazer-o-hash" | "antedatar-e-refazer-tudo" | "apagar-o-ultimo";
+
+/**
+ * Simula alguém mexendo direto no banco da trilha: antedata o registro `n` em 30 dias (e, para disfarçar,
+ * refaz o hash dele ou a cadeia inteira dali em diante) ou apaga o último registro. A âncora não muda.
+ */
+export function adulterarRegistro(n: number, como: Adulteracao): void {
+  if (!atual || !atual.cadeia[n]) return;
+  const { cadeia } = atual;
+  const falso = { ...cadeia[n]!, instante: somarDias(cadeia[n]!.instante, -30) };
+  let nova: Registro[];
+  if (como === "apagar-o-ultimo") nova = cadeia.slice(0, -1);
+  else if (como === "antedatar") nova = cadeia.map((r, i) => (i === n ? falso : r));
+  else if (como === "antedatar-e-refazer-o-hash") nova = cadeia.map((r, i) => (i === n ? anexar(cadeia.slice(0, n), falso, sha256)[n]! : r));
+  else nova = cadeia.map((r, i) => (i === n ? falso : r)).reduce<Registro[]>((c, l) => anexar(c, l, sha256), []);
+  publicar({ ...atual, cadeia: nova, retorno: null });
+}
+
+/** Refaz a trilha a partir dos eventos do caso: a cópia íntegra. */
+export function restaurarCadeia(): void {
+  if (atual) publicar({ ...atual, ...comRegistros(registrar([], atual.caso, atual.eventos)), retorno: null });
 }
 
 export function adiantarDias(dias: number): void {
@@ -73,5 +181,7 @@ export function nomeNoCaso(id: string): string {
   if (id === familiaRivera.titular.id) return familiaRivera.titular.nome.split(" ")[0]!;
   const p = familiaRivera.pessoas.find((x) => x.id === id) ?? cartorioRivera.deFora.find((x) => x.id === id);
   if (!p) return id;
-  return id === cartorioRivera.analistaId ? "o analista" : p.nome.split(" ")[0]!;
+  if (id === cartorioRivera.analistaId) return "o analista";
+  if (id === cartorioRivera.executorId) return "Operações";
+  return p.nome.split(" ")[0]!;
 }

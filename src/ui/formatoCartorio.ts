@@ -1,6 +1,6 @@
 // Textos do cartório: só descrevem o caso que o motor devolveu. Nada aqui decide nem recomenda.
-import type { Canal, Caso, EstadoCaso, EventoCaso } from "../dominio";
-import { juntar } from "./formato";
+import { type Canal, type Caso, type Decisao, type EstadoCaso, type EventoCaso, type Papel, type Regra, type Verificacao, parecerVigente } from "../dominio";
+import { juntar, reais } from "./formato";
 
 type NomeDe = (id: string) => string;
 
@@ -24,8 +24,68 @@ export const NOME_DO_ESTADO: Record<EstadoCaso, string> = {
   pendente: "Pendente",
   "em-contestacao": "Em contestação",
   "em-decisao": "Em decisão",
+  executado: "Executado",
+  negado: "Negado",
   revogado: "Revogado",
 };
+
+/** Soma valores em reais sem erro de ponto flutuante: em centavos inteiros, e volta para reais. */
+export const somarEmCentavos = (valores: readonly number[]) => valores.reduce((t, v) => t + Math.round(v * 100), 0) / 100;
+
+const MOEDA = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+/** Valor exato da saída, com centavos: "R$ 18.000,00". O espaço do Intl vira espaço comum. */
+export const dinheiro = (v: number) => MOEDA.format(v).replace(/\s/g, " ");
+
+export const NOME_DA_DECISAO: Record<Decisao, string> = { aprova: "Aprova", nega: "Nega", "pede-documentos": "Pede documentos" };
+
+export const NOME_DO_PAPEL: Record<Papel, string> = {
+  titular: "Titular",
+  solicitante: "Quem pediu",
+  confirmador: "Pessoa de confiança",
+  herdeiro: "Herdeiro",
+  interessado: "Interessado",
+  analista: "Analista",
+  operacoes: "Operações",
+  sistema: "Sistema",
+};
+
+/** O nome de cada evento de domínio, como aparece na trilha de auditoria. */
+export const NOME_DA_ACAO: Record<EventoCaso["tipo"], string> = {
+  CasoAberto: "Caso aberto",
+  HerdeiroAvisado: "Herdeiro avisado",
+  DocumentoRecebido: "Documento recebido",
+  BiometriaConfirmada: "Biometria conferida",
+  ConfirmacaoRecebida: "Óbito confirmado",
+  DocumentoPedido: "Documento pedido",
+  VerificacaoConcluida: "Verificação concluída",
+  ContestacaoAberta: "Contestação aberta",
+  ContestacaoDecidida: "Contestação decidida",
+  PrazoEncerrado: "Prazo encerrado",
+  CasoRevogado: "Caso revogado",
+  ParecerEmitido: "Parecer emitido",
+  SaidaExecutada: "Saída executada",
+};
+
+const regraPorExtenso = (r: Regra) => `${r.id} v${r.versao} (${minuscula(r.titulo)})`;
+
+/** A justificativa do parecer, montada só das regras citadas. Afirma o que a regra diz; não recomenda nada. */
+export function justificativaDoParecer(pais: string, decisao: Decisao, regras: readonly Regra[], documentos: readonly string[] = []): string {
+  const citadas = juntar(regras.map(regraPorExtenso));
+  switch (decisao) {
+    case "aprova":
+      return `No país ${pais}, o caso atende às regras ${citadas}, nas versões vigentes na abertura do caso.`;
+    case "pede-documentos":
+      return `No país ${pais}, falta ${juntar(documentos.map(minuscula))} para atender às regras ${citadas}.`;
+    case "nega":
+      return `No país ${pais}, o caso não atende às regras ${citadas}, nas versões vigentes na abertura do caso.`;
+  }
+}
+
+/** A frase da trilha de auditoria. */
+export function resumoDaCadeia(v: Verificacao): string {
+  if (v.ok) return v.registros === 1 ? "Cadeia íntegra: 1 registro conferido." : `Cadeia íntegra: ${v.registros} registros conferidos, do primeiro ao último hash.`;
+  return `Cadeia quebrada no registro ${v.n}. ${v.motivo}`;
+}
 
 export const NOME_DO_CANAL: Record<Canal, string> = { assessor: "pela assessoria", "e-mail": "por e-mail", app: "pelo app" };
 
@@ -56,8 +116,23 @@ export function resumoDoCaso(caso: Caso, nomeDe: NomeDe, dia?: string): string {
       if (dia && dia > prazo) return `O prazo de contestação venceu em ${dataLonga(prazo)}. O caso pode seguir para decisão.`;
       return `Verificação concluída. Até ${dataLonga(prazo)}, qualquer interessado pode contestar.`;
     }
-    case "em-decisao":
-      return "Prazo de contestação encerrado. O caso aguarda o parecer.";
+    case "em-decisao": {
+      const faltam = caso.jurisdicoes.filter((p) => parecerVigente(caso, p)?.decisao !== "aprova");
+      if (faltam.length === 0) return `Pareceres aprovados ${juntar(caso.jurisdicoes.map((p) => `em ${p}`))}. A saída aguarda Operações.`;
+      if (caso.documentosPedidos.length > 0) return `Em decisão. O analista pediu ${juntar(caso.documentosPedidos.map(minuscula))}.`;
+      return `Prazo de contestação encerrado. Falta o parecer ${juntar(faltam.map((p) => `do país ${p}`))}.`;
+    }
+    case "executado": {
+      const x = caso.execucao!;
+      const total = somarEmCentavos(x.saidas.map((s) => s.liquido));
+      const penalidade = somarEmCentavos(x.saidas.map((s) => s.penalidade));
+      const pessoas = new Set(x.saidas.map((s) => s.herdeiroId)).size;
+      return `Executado em ${dataLonga(x.data)}: ${reais(total)} a ${pessoas} pessoas${penalidade > 0 ? `, depois de ${reais(penalidade)} de penalidade de resgate` : ", tudo por portabilidade"}.`;
+    }
+    case "negado": {
+      const p = caso.pareceres.at(-1)!;
+      return `Negado no parecer do país ${p.pais}, em ${dataLonga(p.data)}. Nada foi executado.`;
+    }
     case "revogado": {
       const r = caso.revogacao!;
       return `Caso revogado em ${dataLonga(r.data)} por ${nomeDe(r.por)}: ${r.motivo}. O plano volta a poder mudar.`;
@@ -89,5 +164,9 @@ export function eventoPorExtenso(e: EventoCaso, nomeDe: NomeDe): string {
       return "Prazo de contestação encerrado";
     case "CasoRevogado":
       return `Caso revogado por ${nomeDe(e.por)}: ${e.motivo}`;
+    case "ParecerEmitido":
+      return `Parecer do país ${e.pais}: ${NOME_DA_DECISAO[e.decisao].toLowerCase()} (${juntar(e.regras.map((r) => r.id))})`;
+    case "SaidaExecutada":
+      return `Saída executada por ${nomeDe(e.por)}${e.regras.length > 0 ? `, com resgate pela regra ${juntar(e.regras.map((r) => r.id))}` : ", tudo por portabilidade"}`;
   }
 }

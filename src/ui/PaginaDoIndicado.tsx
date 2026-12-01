@@ -150,7 +150,7 @@ function Conteudo({ herdeiroId, titular }: { herdeiroId: string; titular: string
           </>
         ) : (
           <p className="caso__texto">
-            {caso.estado === "revogado" || caso.estado === "em-decisao"
+            {["revogado", "em-decisao", "executado", "negado"].includes(caso.estado)
               ? "O prazo de contestação já se encerrou."
               : `Quando a verificação terminar, abre um prazo de ${caso.prazoContestacaoDias} dias para qualquer interessado contestar.`}
           </p>
