@@ -101,3 +101,28 @@ describe("arquitetura", () => {
     expect(violacoes).toEqual([]);
   });
 });
+
+describe("arquitetura: servidor e segredos (regra 5 do edital)", () => {
+  const API = resolve(SRC, "..", "api");
+  const doServidor = arquivos(API);
+
+  it("a função do servidor (api/) não importa nada de src/", () => {
+    expect(doServidor.length).toBeGreaterThan(0);
+    const violacoes = doServidor.flatMap((arquivo) =>
+      importacoes(semComentarios(readFileSync(arquivo, "utf8")))
+        .filter((alvo) => !alvo.startsWith(".") || resolve(dirname(arquivo), alvo).startsWith(SRC + sep))
+        .map((alvo) => `${relative(API, arquivo)} importa "${alvo}"`),
+    );
+    expect(violacoes).toEqual([]);
+  });
+
+  it("o navegador não lê segredo: nada de process.env, e nenhuma variável VITE_ com cara de chave", () => {
+    const violacoes = todos.flatMap((arquivo) => {
+      const codigo = semComentarios(readFileSync(arquivo, "utf8"));
+      const ruins = [...codigo.matchAll(/import\.meta\.env\.(\w+)/g)].map((m) => m[1]!).filter((nome) => /KEY|CHAVE|SECRET|SEGREDO|TOKEN|DEEPSEEK/i.test(nome));
+      if (/\bprocess\.env\b/.test(codigo)) ruins.push("process.env");
+      return ruins.map((r) => `${rel(arquivo)} lê ${r}`);
+    });
+    expect(violacoes).toEqual([]);
+  });
+});

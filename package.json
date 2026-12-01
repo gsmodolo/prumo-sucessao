@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm test && npm run licencas && npm run build",
+    "check": "npm run segredos && npm run typecheck && npm test && npm run licencas && npm run build",
+    "segredos": "node scripts/sem-segredos.mjs",
     "licencas": "node scripts/licencas.mjs"
   },
   "dependencies": {
