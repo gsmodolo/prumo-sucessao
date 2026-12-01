@@ -1,0 +1,46 @@
+# Tecnologia × lei
+
+O que o software do Prumo garante sozinho, como isso se prova e o que continua dependendo da lei e de pessoas.
+**Os países A, B e C e todas as regras da demo são FICTÍCIOS**, como o D-6 pede. Nada aqui é orientação jurídica.
+
+## A divisão de trabalho
+- **A IA suspeita e explica.** Ela aponta que a vida pode ter mudado e explica o ensaio em linguagem simples. Nunca decide, nunca recomenda.
+- **O motor calcula.** É uma função pura, `ensaiar(família, plano, regras, data)`, sem rede, relógio ou sorteio. Um teste de arquitetura garante isso.
+- **O humano decide.** O assessor confirma o evento de vida. A regra nova só vale depois de aprovada. O analista emite o parecer, e Operações executa.
+- **Funções separadas.** Quem pede a abertura não confirma o óbito; quem decide não pede, não confirma e não executa. O caso recusa a abertura que misture os papéis.
+
+## O que a tecnologia garante, e como se prova
+Cada linha é uma invariante de [`dominio.md`](dominio.md), testada a cada envio pelo CI. Uma propriedade roda centenas ou milhares de casos gerados ao acaso. Se um falhar, o fast-check mostra o menor contraexemplo.
+
+| Garantia | Como se prova | O que a tecnologia não substitui |
+|---|---|---|
+| **O que se executa é o que se ensaiou** (inv. 6): a distribuição executada é a do ensaio, com as regras do dia do óbito. Uma versão nova de regra que entra depois não muda o caso. | 1000 famílias, planos e regras novas gerados ([`src/provas/provas.test.ts`](../src/provas/provas.test.ts)), mais 1000 casos da família Rivera. Mutação conferida à mão em 01/12: com a execução recalculada pela data dela, o teste quebra. | Dizer **qual** regra vale para um óbito real é questão de direito intertemporal e cabe ao jurista. O motor só garante que usa a mesma regra no ensaio e na execução. |
+| **Uma execução por caso** (inv. 4): com a execução pedida mais de uma vez e confirmações, contestações, revogações e pareceres em qualquer ordem, só um pedido passa. | 1000 casos gerados, mais 1000 da Rivera. | O teste aplica os comandos em série, na ordem em que chegam ao registro do caso, como a demo faz num navegador só. Com vários servidores gravando ao mesmo tempo, o banco precisa de controle de concorrência (versão do caso a cada gravação). Isso fica para a versão real. |
+| **Nenhuma transferência fora das regras** (inv. 13): nada sai antes da certidão, da biometria, das confirmações, do prazo de contestação e do parecer de cada país. Cada centavo vai para quem o plano ou a regra indica, com a penalidade da regra do país do bem. | 1000 casos gerados. O oráculo lê as regras direto do JSON, sem passar pelo motor. Testes de dente: transferência a quem não herda, um centavo trocado, penalidade errada e execução antes do prazo são todos pegos. | A transferência de verdade depende de alvará, escritura ou ordem da instituição. Na demo, ela é simulada. |
+| A mesma pessoa confirmando duas vezes conta uma (inv. 3). | 300 casos. | A identidade de quem confirma (biometria, certificado digital) é simulada. |
+| O plano não muda depois de iniciada a análise (inv. 5). | 300 casos. | Se a mudança foi válida em vida é questão do caso concreto. |
+| Todo parecer e todo alerta citam uma regra que existe, na versão vigente (inv. 7). | 200 a 300 casos. | Se a regra está certa: ver "Regras" abaixo. |
+| Nenhum texto recomenda investimento (inv. 8). | Checagem estática em todo o código, mais teste da Lina. | Revisão humana dos textos antes de produção. |
+| Adulterar um registro de auditoria quebra a cadeia (inv. 9). | 300 casos; SHA-256 com âncora fora da trilha. | Guarda da âncora em lugar independente (cartório, carimbo de tempo). |
+| País novo entra como dado, sem mudar código (inv. 11). | Teste com o país C só em JSON. | Alguém precisa escrever e aprovar a regra do país novo. |
+| Todo herdeiro recebe exatamente um aviso por caso (inv. 12). | 200 casos. | Achar e contatar o herdeiro de verdade. |
+
+A aba **Provas** da demo roda as três primeiras garantias no navegador de quem avalia: 1000 famílias novas a cada clique, com semente para reproduzir.
+
+## Regras: inventadas, mas com inspiração real
+O teste confere o plano **contra** a regra, e não a regra em si. As regras de A e B são fictícias. Algumas foram inspiradas em fatos reais, que o time conferiu:
+- **Previdência com beneficiário designado sai antes e fora do inventário** (regra A-3). Inspiração: o entendimento do STJ de que o VGBL não entra no inventário.
+- **Herdeiro menor exige tutor e atrasa a partilha** (regra A-4). Inspiração: a Resolução CNJ 571/2024, que permite inventário em cartório com menor, mediante manifestação do Ministério Público.
+- **Custos do inventário pagos antes do fim** (contexto do problema). A Res. CNJ 571/2024 (art. 11-A da Res. 35) permite vender bem por escritura para pagar ITCMD, honorários e custas. A Res. CNJ 695/2026, que deixa a escritura sair antes do ITCMD pago, ainda está **[NÃO CONFERIDO]** no texto oficial.
+- **Suitability** (sensores, fatia 8): a Resolução CVM 30 obriga a verificar a adequação do investimento ao perfil do cliente. O Prumo lê essa atualização como sinal de que a vida pode ter mudado, e não como recomendação.
+
+Numa versão real, cada regra cita a fonte (lei, artigo, data) e passa por revisão de advogado antes de entrar. É o mesmo fluxo da lei nova: a regra é proposta, validada, aprovada por um humano e só então vale.
+
+## O que a demo simula
+- O óbito, a certidão, a biometria, as confirmações e os avisos.
+- A execução da saída (portabilidade ou resgate). Nenhum dinheiro se move.
+- A penalidade de resgate é um percentual fictício. O motor **não** calcula imposto real (ITCMD, IR): os custos são faixas fictícias.
+- Integrações citadas como futuro e não implementadas: certidões do registro civil, CENSEC (testamentos), Open Finance e assinatura digital.
+
+## Dados pessoais
+A demo não guarda dado pessoal real. A família Rivera e as famílias das provas são inventadas, e o que se cria fica só no navegador de quem usa, com um botão para reiniciar. Uma versão real trataria dados de saúde e de família de pessoas vivas e mortas, e precisaria de base legal na LGPD (Lei 13.709/2018), consentimento do titular para o ensaio e sigilo do caso entre os papéis.

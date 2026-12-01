@@ -1,6 +1,6 @@
 // Família Rivera (FICTÍCIA): o ensaio "e se fosse hoje?" e a ficha, na tela do assessor.
 // A tela não decide nada: chama `ensaiar` e mostra o resultado.
-import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
+import { type KeyboardEvent, Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { carregarHistorico, guardarHistorico, refazerHistorico } from "../adaptadores/historico";
 import { hoje } from "../adaptadores/relogio";
 import { carregarSinais, guardarSinais } from "../adaptadores/sinais";
@@ -28,7 +28,10 @@ import { Sinais } from "./Sinais";
 import { Versoes } from "./Versoes";
 import { dataPorExtenso, idadeEm, reais } from "./formato";
 
-type Aba = "ensaio" | "sinais" | "familia" | "versoes" | "cartorio" | "auditoria";
+// O fast-check e os geradores só baixam quando a aba Provas abre.
+const Provas = lazy(() => import("./Provas"));
+
+type Aba = "ensaio" | "sinais" | "familia" | "versoes" | "cartorio" | "auditoria" | "provas";
 export type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
 
 function tentar(fazer: () => Ensaio): Resultado {
@@ -47,6 +50,7 @@ const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "versoes", rotulo: "Versões" },
   { id: "cartorio", rotulo: "Cartório" },
   { id: "auditoria", rotulo: "Auditoria" },
+  { id: "provas", rotulo: "Provas" },
 ];
 
 export function App() {
@@ -54,7 +58,7 @@ export function App() {
   const [modo, setModo] = useState<Modo>("com-plano");
   const [aba, setAba] = useState<Aba>(() => {
     const h = window.location.hash.slice(1);
-    return h === "cartorio" || h === "auditoria" || h === "sinais" ? h : "ensaio";
+    return h === "cartorio" || h === "auditoria" || h === "sinais" || h === "provas" ? h : "ensaio";
   });
   // Os fatos da família vêm do cadastro mais os eventos de vida confirmados; o plano versiona por cima.
   const [sinais, setSinais] = useState<EstadoSinais>(carregarSinais);
@@ -63,6 +67,11 @@ export function App() {
   );
   const { familia, plano } = historico.at(-1)!;
   const demo = useCasoDemo();
+  // Depois de aberta, a aba Provas fica montada: trocar de aba não perde a rodada.
+  const [provasAbertas, setProvasAbertas] = useState(aba === "provas");
+  useEffect(() => {
+    if (aba === "provas") setProvasAbertas(true);
+  }, [aba]);
   // No celular a fileira de abas rola: a aba escolhida precisa ficar à vista.
   useEffect(() => {
     const el = document.getElementById(`aba-${aba}`);
@@ -253,6 +262,14 @@ export function App() {
 
         <section id="painel-auditoria" role="tabpanel" tabIndex={0} aria-labelledby="aba-auditoria" hidden={aba !== "auditoria"}>
           <Auditoria />
+        </section>
+
+        <section id="painel-provas" role="tabpanel" tabIndex={0} aria-labelledby="aba-provas" hidden={aba !== "provas"}>
+          {aba === "provas" || provasAbertas ? (
+            <Suspense fallback={<p className="secao__nota">Carregando as provas…</p>}>
+              <Provas ativo={aba === "provas"} />
+            </Suspense>
+          ) : null}
         </section>
       </main>
 

@@ -1,0 +1,124 @@
+/* Aba Provas: a régua de 1.000 traços (uma família por traço) e as três garantias em lista de relatório. */
+.provas__frase {
+  max-width: 34em;
+  margin-bottom: 28px;
+}
+
+.tapete {
+  margin: 0;
+  padding-top: 18px;
+  border-top: 1.5px solid var(--tinta);
+}
+.tapete__regua {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tapete__base {
+  stroke: var(--linha-forte);
+  stroke-width: 1.2;
+}
+.tapete__traco {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: butt;
+}
+.tapete__traco--executado {
+  stroke: var(--petroleo-700);
+}
+.tapete__traco--parado {
+  stroke: var(--linha-controle);
+}
+.tapete__traco--falha {
+  stroke: var(--atrasa-barra);
+}
+.tapete__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.tapete__legenda > span {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 7px;
+}
+.tapete__legenda svg {
+  flex: none;
+}
+.tapete__legenda .tapete__traco {
+  stroke-width: 3;
+}
+.tapete__legenda-falha {
+  color: var(--atrasa);
+}
+
+.provas__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 22px;
+}
+.provas__acoes .botao:disabled {
+  border-color: var(--linha-controle);
+  background: var(--papel-2);
+  color: var(--tinta-2);
+  cursor: progress;
+}
+
+.provas__garantia h3 {
+  font-size: 15px;
+}
+.provas__conferindo {
+  font-weight: 500;
+  color: var(--tinta-2);
+}
+.provas__medida {
+  margin-top: 8px !important;
+  color: var(--tinta) !important;
+  font-weight: 500;
+}
+.provas__invariante {
+  padding-top: 2px;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+  white-space: nowrap;
+}
+
+.provas__exemplo {
+  margin-top: 56px;
+}
+.provas__dados {
+  margin: 0;
+  border-top: 1.5px solid var(--tinta);
+}
+.provas__dados > div {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 4px 24px;
+  padding-block: 11px;
+  border-bottom: 1px solid var(--linha);
+}
+.provas__dados dt {
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.provas__dados dd {
+  margin: 0;
+  max-width: 68ch;
+}
+.provas .laudo code {
+  font-size: 12.5px;
+}
+
+@media (max-width: 640px) {
+  .provas__dados > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .provas__invariante {
+    display: none;
+  }
+}
