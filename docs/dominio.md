@@ -16,6 +16,9 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Proposta de regra** | Uma regra sugerida pela LLM a partir do texto de uma lei. Estados: `proposta → aprovada | rejeitada`. Só uma regra aprovada entra no motor |
 | **Ensaio** | O resultado de aplicar as regras a (família, plano em uma versão, data-base). Lista **recebimentos** e **alertas** |
 | **Recebimento** | Por herdeiro: o que recebe, **quando** (faixa), custo (faixa), documentos que faltam, regra citada |
+| **Parcela** | A parte de um bem que chega a um herdeiro: fração, valor, prazo e custo em faixa, regras citadas. Um recebimento soma as parcelas |
+| **Faixa** | Intervalo `{ min, max }` de prazo (meses) ou de custo. O ensaio nunca promete número exato |
+| **Efeito** | O que uma regra faz, num vocabulário fixo que o motor interpreta: `partilha-padrao`, `prazo-de-recebimento`, `exige-representante-local`, `imposto-de-entrada`, `uniao-sem-escritura`, `menor-exige-tutor`. Vale no país do titular, do bem ou de residência do herdeiro, conforme o efeito. Um país novo combina esses efeitos em JSON (invariante 11) |
 | **Alerta** | Um problema achado pelo ensaio ou por uma checagem: tipo, gravidade, regra citada, explicação |
 | **Checagem "e se"** | Uma propriedade testada sobre futuros gerados (morte simultânea, tutor único, mudança de país). Só aparece quando quebra |
 | **Sinal** | Algo que pode indicar mudança de vida. Fonte: `suitability`, `reunião`, `cliente`, `lei` |

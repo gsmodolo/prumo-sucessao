@@ -42,7 +42,14 @@ export function ensaiar(familia: Familia, plano: Plano | null, regras: readonly 
   const doPais = <T extends Efeito["tipo"]>(pais: string, tipo: T): Vigente<T>[] =>
     vigentes.filter((r): r is Vigente<T> => r.pais === pais && r.efeito.tipo === tipo);
 
+  if (plano) {
+    const soma = plano.beneficiarios.reduce((s, b) => s + b.percentual, 0);
+    if (Math.abs(soma - 100) > 1e-6) throw new EnsaioImpossivel(`Os percentuais do plano somam ${soma}, e não 100.`);
+  }
   const destinos = familia.bens.flatMap((bem) => destinar(familia, plano, bem, doPais));
+  const naFamilia = new Set(familia.pessoas.map((p) => p.id));
+  const estranho = destinos.find((d) => !naFamilia.has(d.pessoaId));
+  if (estranho) throw new EnsaioImpossivel(`${estranho.pessoaId} recebe ${estranho.bem.descricao}, mas não está na família.`);
 
   const alertas = new Map<string, Alerta>();
   const documentos = new Map<string, Set<string>>();
@@ -52,8 +59,8 @@ export function ensaiar(familia: Familia, plano: Plano | null, regras: readonly 
 
   const parcelasPorPessoa = new Map<string, Parcela[]>();
   for (const d of destinos) {
-    const pessoa = familia.pessoas.find((p) => p.id === d.pessoaId);
-    const nome = pessoa?.nome ?? d.pessoaId;
+    const pessoa = familia.pessoas.find((p) => p.id === d.pessoaId)!;
+    const nome = pessoa.nome;
     const prazoBase = regraDePrazo(d.bem, doPais);
     const valor = centavos(d.bem.valor * d.fracao);
     let prazo = prazoBase.efeito.prazoMeses;
@@ -66,7 +73,7 @@ export function ensaiar(familia: Familia, plano: Plano | null, regras: readonly 
     };
 
     // País onde o herdeiro mora, quando o bem vem de fora.
-    if (pessoa && pessoa.residencia !== d.bem.pais) {
+    if (pessoa.residencia !== d.bem.pais) {
       const pais = pessoa.residencia;
       for (const r of doPais(pais, "imposto-de-entrada")) aplicar(r, ZERO, r.efeito.custoExtraPercentual);
       const temRepresentante = plano?.representantes.some((x) => x.herdeiroId === d.pessoaId && x.pais === pais) ?? false;
@@ -100,31 +107,29 @@ export function ensaiar(familia: Familia, plano: Plano | null, regras: readonly 
         });
       }
     }
-    if (pessoa) {
-      for (const r of doPais(paisTitular, "menor-exige-tutor")) {
-        if (idade(pessoa.nascimento, data) >= r.efeito.maioridade) continue;
-        const tutores = (plano?.tutores ?? []).filter((t) => t !== d.pessoaId);
-        if (tutores.length >= 2) {
-          regrasDaParcela.push(citar(r));
-        } else if (tutores.length === 1) {
-          regrasDaParcela.push(citar(r));
-          alertar({
-            tipo: "tutor-reserva-ausente",
-            gravidade: "media",
-            herdeiroId: d.pessoaId,
-            regra: citar(r),
-            explicacao: `${nome} é menor de idade e o plano indica um só tutor. Se esse tutor faltar, a regra ${r.id} manda o juiz nomear outro, e o recebimento atrasa.`,
-          });
-        } else {
-          aplicar(r, r.efeito.prazoExtraSemTutorMeses, ZERO);
-          alertar({
-            tipo: "tutor-ausente",
-            gravidade: "alta",
-            herdeiroId: d.pessoaId,
-            regra: citar(r),
-            explicacao: `${nome} é menor de idade e não há tutor indicado. Pela regra ${r.id}, o juiz nomeia um tutor, e o recebimento atrasa.`,
-          });
-        }
+    for (const r of doPais(paisTitular, "menor-exige-tutor")) {
+      if (idade(pessoa.nascimento, data) >= r.efeito.maioridade) continue;
+      const tutores = (plano?.tutores ?? []).filter((t) => t !== d.pessoaId);
+      if (tutores.length === 0) {
+        aplicar(r, r.efeito.prazoExtraSemTutorMeses, ZERO);
+        alertar({
+          tipo: "tutor-ausente",
+          gravidade: "alta",
+          herdeiroId: d.pessoaId,
+          regra: citar(r),
+          explicacao: `${nome} é menor de idade e não há tutor indicado. Pela regra ${r.id}, o juiz nomeia um tutor, e o recebimento atrasa.`,
+        });
+        continue;
+      }
+      regrasDaParcela.push(citar(r));
+      if (tutores.length === 1) {
+        alertar({
+          tipo: "tutor-reserva-ausente",
+          gravidade: "media",
+          herdeiroId: d.pessoaId,
+          regra: citar(r),
+          explicacao: `${nome} é menor de idade e o plano indica um só tutor, sem reserva. Se esse tutor faltar, a regra ${r.id} manda o juiz nomear outro, e o recebimento atrasa.`,
+        });
       }
     }
 
@@ -192,8 +197,10 @@ function regraDePrazo(bem: Bem, doPais: <T extends Efeito["tipo"]>(pais: string,
   return regra;
 }
 
+/** O custo nunca passa do valor recebido, mesmo quando várias regras somam percentuais. */
 function custoEmDinheiro(valor: number, percentual: Faixa): Faixa {
-  return { min: centavos((valor * percentual.min) / 100), max: centavos((valor * percentual.max) / 100) };
+  const ate100 = (p: number) => Math.min(p, 100);
+  return { min: centavos((valor * ate100(percentual.min)) / 100), max: centavos((valor * ate100(percentual.max)) / 100) };
 }
 
 function resumir(familia: Familia, pessoaId: string, parcelas: Parcela[], documentosFaltando: string[]): Recebimento {

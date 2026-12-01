@@ -36,7 +36,7 @@
     {
       "id": "A-4", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Herdeiro menor e tutor",
-      "texto": "Herdeiro com menos de 18 anos recebe por meio de tutor. O plano indica os tutores em ordem. Se nenhum tutor indicado puder assumir, o juiz nomeia um, o que soma de 6 a 12 meses ao recebimento.",
+      "texto": "Herdeiro com menos de 18 anos recebe por meio de tutor. O plano indica os tutores em ordem: o primeiro e os reservas, que assumem se o anterior faltar. Se nenhum tutor indicado puder assumir, o juiz nomeia um, o que soma de 6 a 12 meses ao recebimento.",
       "efeito": { "tipo": "menor-exige-tutor", "maioridade": 18, "prazoExtraSemTutorMeses": { "min": 6, "max": 12 } }
     },
     {

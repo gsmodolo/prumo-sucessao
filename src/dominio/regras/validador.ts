@@ -15,9 +15,12 @@ export function ehDataIso(v: unknown): v is string {
   if (typeof v !== "string") return false;
   const m = DATA_ISO.exec(v);
   if (!m) return false;
+  const ano = Number(m[1]);
   const mes = Number(m[2]);
   const dia = Number(m[3]);
-  return mes >= 1 && mes <= 12 && dia >= 1 && dia <= 31;
+  const bissexto = (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
+  const diasNoMes = [31, bissexto ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1];
+  return diasNoMes !== undefined && dia >= 1 && dia <= diasNoMes;
 }
 
 function faixa(v: unknown, campo: string, erros: string[], teto = Infinity): Faixa | undefined {
@@ -129,7 +132,7 @@ export function validarJurisdicao(dado: unknown): ResultadoJurisdicao {
   if (!ehObjeto(dado)) return { ok: false, erros: ["a jurisdição deve ser um objeto"] };
   const erros: string[] = [];
   const { pais, nome, regras } = dado;
-  if (!ehTexto(pais)) erros.push("pais é obrigatório");
+  if (!ehTexto(pais) || !/^[A-Z]{1,3}$/.test(pais)) erros.push("pais deve ser um código de 1 a 3 letras maiúsculas");
   if (!ehTexto(nome)) erros.push("nome é obrigatório");
   if (!Array.isArray(regras)) return { ok: false, erros: [...erros, "regras deve ser uma lista"] };
 

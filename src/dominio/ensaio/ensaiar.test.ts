@@ -183,3 +183,28 @@ describe("alertas do ensaio", () => {
     });
   });
 });
+
+describe("dados inconsistentes não passam em silêncio", () => {
+  it("recusa plano com beneficiário que não está na família", () => {
+    const plano = { ...planoBase, beneficiarios: [{ pessoaId: "fantasma", percentual: 100 }] };
+    expect(() => ensaiar(familiaSimples, plano, REGRAS, "2026-11-30")).toThrow(/fantasma/);
+  });
+
+  it("recusa plano cujos percentuais não somam 100", () => {
+    const plano = { ...planoBase, beneficiarios: [{ pessoaId: "c", percentual: 40 }, { pessoaId: "f1", percentual: 50 }] };
+    expect(() => ensaiar(familiaSimples, plano, REGRAS, "2026-11-30")).toThrow(/100/);
+  });
+
+  it("o custo nunca passa do valor recebido, mesmo somando regras", () => {
+    const caras: Regra[] = REGRAS.map((r) =>
+      r.efeito.tipo === "prazo-de-recebimento" ? { ...r, efeito: { ...r.efeito, custoPercentual: { min: 90, max: 100 } } } : r,
+    );
+    const comEntrada: Regra[] = [
+      ...caras,
+      { ...fic, id: "B-2", pais: "B", titulo: "Entrada", texto: "Entrada.", efeito: { tipo: "imposto-de-entrada", custoExtraPercentual: { min: 50, max: 50 } } },
+    ];
+    const familia: Familia = { ...familiaSimples, pessoas: [pessoa("c", "B"), pessoa("f1"), pessoa("f2")] };
+    const c = ensaiar(familia, null, comEntrada, "2026-11-30").recebimentos.find((r) => r.herdeiroId === "c");
+    expect(c?.custo).toEqual({ min: 500, max: 500 });
+  });
+});

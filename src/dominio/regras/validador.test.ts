@@ -42,6 +42,9 @@ describe("validador de regra", () => {
 
   it("recusa data de vigência inválida", () => {
     expect(validarRegra({ ...representanteB, vigenteDesde: "31/12/2020" }).ok).toBe(false);
+    expect(validarRegra({ ...representanteB, vigenteDesde: "2026-02-31" }).ok).toBe(false);
+    expect(validarRegra({ ...representanteB, vigenteDesde: "2023-02-29" }).ok).toBe(false);
+    expect(validarRegra({ ...representanteB, vigenteDesde: "2024-02-29" }).ok).toBe(true);
   });
 
   it("exige fonte (artigo e link) de toda regra que não seja fictícia", () => {
@@ -61,6 +64,10 @@ describe("validador de regra", () => {
     expect(ok.ok).toBe(true);
     const repetida = validarJurisdicao({ pais: "B", nome: "País B", regras: [representanteB, representanteB] });
     expect(repetida.ok).toBe(false);
+  });
+
+  it("recusa jurisdição com código de país fora do formato", () => {
+    expect(validarJurisdicao({ pais: "b", nome: "País b", regras: [] }).ok).toBe(false);
   });
 
   it("recusa regra de outro país dentro da jurisdição", () => {

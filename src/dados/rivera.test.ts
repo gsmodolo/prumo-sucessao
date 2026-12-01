@@ -32,6 +32,15 @@ describe("família Rivera, plano v1", () => {
     ]);
   });
 
+  it("todo alerta cita uma regra dos JSON de A e B, na versão vigente, e o texto da regra sustenta o alerta", () => {
+    for (const a of e.alertas) {
+      const regra = regrasDemo.find((r) => r.id === a.regra.id && r.versao === a.regra.versao);
+      expect(regra, a.regra.id).toBeDefined();
+      expect(regra!.vigenteDesde <= HOJE).toBe(true);
+    }
+    expect(regrasDemo.find((r) => r.id === "A-4")?.texto).toMatch(/reserva/);
+  });
+
   it("a Ana, no país B, recebe R$ 525 mil em 9 a 18 meses, com custo de R$ 47.250 a R$ 78.750", () => {
     expect(de("ana")?.valor).toBe(525_000);
     expect(de("ana")?.prazoMeses).toEqual({ min: 9, max: 18 });
@@ -59,5 +68,23 @@ describe("família Rivera, sem plano", () => {
     const valores = Object.fromEntries(e.recebimentos.map((r) => [r.herdeiroId, r.valor]));
     expect(valores).toEqual({ helena: 1_650_000, ana: 525_000, bruno: 525_000 });
     expect(e.alertas.map((a) => a.regra.id).sort()).toEqual(["A-5", "B-3"]);
+  });
+});
+
+describe("bens no país B", () => {
+  it("um imóvel no país B segue o inventário de B (B-4), e a previdência designada lá segue o B-5", () => {
+    const familia = {
+      ...familiaRivera,
+      bens: [
+        { id: "casa-b", descricao: "Casa no país B", tipo: "imovel" as const, pais: "B", valor: 100_000 },
+        { id: "prev-b", descricao: "Previdência no país B", tipo: "previdencia" as const, pais: "B", valor: 50_000, beneficiarioDesignado: "ana" },
+      ],
+    };
+    const e = ensaiar(familia, planoRiveraV1, regrasDemo, HOJE);
+    const ana = e.recebimentos.find((r) => r.herdeiroId === "ana");
+    // A Ana mora em B e os bens estão em B: sem imposto de entrada nem representante.
+    expect(ana?.parcelas.find((p) => p.bemId === "casa-b")).toMatchObject({ valor: 25_000, prazoMeses: { min: 3, max: 8 }, custo: { min: 1_000, max: 1_750 }, regras: [{ id: "B-4", versao: 1 }] });
+    expect(ana?.parcelas.find((p) => p.bemId === "prev-b")).toMatchObject({ valor: 50_000, prazoMeses: { min: 1, max: 3 }, regras: [{ id: "B-5", versao: 1 }] });
+    expect(e.alertas.filter((a) => a.herdeiroId === "ana")).toEqual([]);
   });
 });
