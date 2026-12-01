@@ -58,10 +58,9 @@ export function App() {
 
       <main className="pagina">
         <div className="cabecalho">
-          <p className="cabecalho__contexto">Carteira do assessor</p>
           <h1>Família {familia.nome}</h1>
           <p className="cabecalho__titular">
-            Titular: {titular.nome}, {idadeEm(titular.nascimento, data)} anos, mora no país {titular.residencia}.
+            Titular {titular.nome}, {idadeEm(titular.nascimento, data)} anos, país {titular.residencia}
           </p>
         </div>
 
@@ -71,7 +70,8 @@ export function App() {
               <div>
                 <h2 id="titulo-ensaio">E se fosse hoje?</h2>
                 <p className="ensaio__data">
-                  Ensaio com data-base de <time dateTime={data}>{dataPorExtenso(data)}</time>, pelas regras vigentes nesse dia.
+                  Regras vigentes em <time dateTime={data}>{dataPorExtenso(data)}</time>
+                  {modo === "sem-plano" && <>, partilha padrão do país {titular.residencia}</>}
                 </p>
               </div>
               <fieldset className="alternar">
