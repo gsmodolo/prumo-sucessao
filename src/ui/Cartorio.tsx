@@ -261,7 +261,9 @@ function Verificacao({ caso, regra }: { caso: Caso; regra: Regra | undefined }) 
                 : "Nenhum documento extra pedido até agora."
             }
           >
+            {/* A procuração só faz sentido quando a Ana mora no país B (evento confirmado na aba Sinais). */}
             {emVerificacao &&
+              caso.jurisdicoes.includes("B") &&
               (caso.documentosPedidos.includes(procuracao) ? (
                 <Alavanca cmd={{ tipo: "enviar-documento", documento: procuracao, por: "ana", data: SEM_DATA }}>
                   Ana envia a procuração

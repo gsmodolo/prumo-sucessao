@@ -30,7 +30,7 @@ export function extrairPorPalavras(texto: string, familia: Familia): SuspeitaExt
     if (!pista) continue;
     const posPista = limpa.search(pista[1]);
     const citadas = pessoas
-      .map((p) => ({ ...p, pos: limpa.search(new RegExp(`\\b${p.primeiro}\\b`)) }))
+      .map((p) => ({ ...p, pos: limpa.search(new RegExp(`\\b${p.primeiro.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`)) }))
       .filter((p) => p.pos >= 0);
     // Quem vem antes da pista é o sujeito ("a Ana vai morar"); sem ninguém antes, o primeiro citado.
     const antes = citadas.filter((p) => p.pos < posPista).sort((a, b) => b.pos - a.pos)[0];

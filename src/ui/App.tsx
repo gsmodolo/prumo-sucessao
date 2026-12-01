@@ -83,6 +83,8 @@ export function App() {
     }
   };
   const abertas = sinais.suspeitas.filter((x) => x.estado === "aberta").length;
+  // Com o caso sucessório aberto, os fatos ficam como estavam na abertura: o caso executa o que ensaiou.
+  const fatosTravados = demo && planoTravado(demo.caso) ? "Há um caso sucessório aberto: os fatos da família ficam como estavam na abertura do caso." : null;
   const ultimoEvento = sinais.eventos.at(-1)?.confirmadoEm;
   const aoVersionar = (mudancas: Mudanca[]): string[] => {
     // Com um caso sucessório aberto, quem diz se o plano pode mudar é o cartório (invariante 5).
@@ -215,6 +217,7 @@ export function App() {
             regras={regrasDemo}
             data={data}
             sinais={sinais}
+            travado={fatosTravados}
             anotacaoExemplo={anotacaoReuniaoRivera}
             aoMudar={mudarSinais}
             aoRecomecar={() => {

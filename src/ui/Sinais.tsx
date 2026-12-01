@@ -35,6 +35,8 @@ interface Props {
   regras: readonly Regra[];
   data: string;
   sinais: EstadoSinais;
+  /** Por que confirmar está bloqueado agora (caso sucessório aberto), ou null. */
+  travado: string | null;
   /** Texto de exemplo da história da demo (FICTÍCIO). */
   anotacaoExemplo: string;
   aoMudar: (sinais: EstadoSinais) => void;
@@ -74,7 +76,7 @@ function alertas(familia: Familia, plano: Plano, regras: readonly Regra[], data:
   }
 }
 
-export function Sinais({ familia, plano, regras, data, sinais, anotacaoExemplo, aoMudar, aoRecomecar, aoVerEnsaio }: Props) {
+export function Sinais({ familia, plano, regras, data, sinais, travado, anotacaoExemplo, aoMudar, aoRecomecar, aoVerEnsaio }: Props) {
   const paises = useMemo(() => [...new Set(regras.map((r) => r.pais))].sort(), [regras]);
   const [nota, setNota] = useState("");
   const [lendo, setLendo] = useState(false);
@@ -103,7 +105,11 @@ export function Sinais({ familia, plano, regras, data, sinais, anotacaoExemplo, 
     return r.recusadas.map((x) => x.motivo);
   };
 
+  // Depois de decidir, o item some da lista: o foco volta ao título, para quem navega por teclado.
+  const focarTitulo = () => requestAnimationFrame(() => document.getElementById("titulo-suspeitas")?.focus());
+
   const confirmar = (s: Suspeita) => {
+    if (travado || lendo) return;
     const r = confirmarSuspeita(sinais, s.id, data);
     if (!r.ok) return;
     const antes = alertas(familia, plano, regras, data);
@@ -112,24 +118,33 @@ export function Sinais({ familia, plano, regras, data, sinais, anotacaoExemplo, 
     const tem = new Set(depois.map(chaveDoAlerta));
     setRetorno({ evento: r.evento, novos: depois.filter((a) => !tinha.has(chaveDoAlerta(a))), resolvidos: antes.filter((a) => !tem.has(chaveDoAlerta(a))) });
     aoMudar(r.sinais);
+    focarTitulo();
   };
 
   const descartar = (s: Suspeita) => {
+    if (lendo) return;
     const r = descartarSuspeita(sinais, s.id);
     if (!r.ok) return;
     setRetorno({ descartada: s });
     aoMudar(r.sinais);
+    focarTitulo();
   };
 
   return (
     <div className="sinais">
       <section aria-labelledby="titulo-suspeitas">
         <div className="secao__topo">
-          <h2 id="titulo-suspeitas">Suspeitas para confirmar</h2>
+          <h2 id="titulo-suspeitas" tabIndex={-1}>
+            Suspeitas para confirmar
+          </h2>
           <p className="secao__nota">Nada muda no plano nem no ensaio até você confirmar</p>
         </div>
 
-        {retorno && <RetornoDaDecisao retorno={retorno} familia={familia} aoVerEnsaio={aoVerEnsaio} />}
+        {/* Região viva sempre montada: o leitor de tela anuncia o que a decisão fez. */}
+        <div role="status">
+          {travado && abertas.length > 0 && <p className="sinais__retorno">{travado}</p>}
+          {retorno && <RetornoDaDecisao retorno={retorno} familia={familia} aoVerEnsaio={aoVerEnsaio} />}
+        </div>
 
         {abertas.length === 0 ? (
           <p className="vazio">
@@ -152,10 +167,16 @@ export function Sinais({ familia, plano, regras, data, sinais, anotacaoExemplo, 
                   </figure>
                 </div>
                 <div className="suspeita__acoes">
-                  <button type="button" className="botao botao--principal" onClick={() => confirmar(s)}>
+                  <button
+                    type="button"
+                    className="botao botao--principal"
+                    disabled={travado !== null || lendo}
+                    aria-label={`Confirmar: ${tituloDaSuspeita(s, familia)}`}
+                    onClick={() => confirmar(s)}
+                  >
                     Confirmar
                   </button>
-                  <button type="button" className="botao" onClick={() => descartar(s)}>
+                  <button type="button" className="botao" disabled={lendo} aria-label={`Descartar: ${tituloDaSuspeita(s, familia)}`} onClick={() => descartar(s)}>
                     Descartar
                   </button>
                 </div>
@@ -257,6 +278,7 @@ export function Sinais({ familia, plano, regras, data, sinais, anotacaoExemplo, 
             <button
               type="button"
               className="botao-texto"
+              disabled={travado !== null}
               onClick={() => {
                 setRetorno(null);
                 setLeitura(null);
@@ -274,10 +296,12 @@ export function Sinais({ familia, plano, regras, data, sinais, anotacaoExemplo, 
 
 /** O texto da anotação com os trechos que viraram suspeita marcados: a origem fica à vista. */
 function TextoMarcado({ texto, trechos }: { texto: string; trechos: readonly string[] }) {
-  const baixo = texto.toLocaleLowerCase("pt-BR");
+  // Como o motor, compara sem diferenciar maiúsculas e com qualquer espaço entre as palavras.
+  const escapar = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const faixas = trechos
-    .map((t) => ({ ini: baixo.indexOf(t.toLocaleLowerCase("pt-BR")), tam: t.length }))
-    .filter((f) => f.ini >= 0)
+    .map((t) => new RegExp(t.trim().split(/\s+/).map(escapar).join("\\s+"), "i").exec(texto))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => ({ ini: m.index, tam: m[0].length }))
     .sort((a, b) => a.ini - b.ini);
   const partes: { texto: string; marcado: boolean }[] = [];
   let pos = 0;
@@ -297,7 +321,7 @@ function TextoMarcado({ texto, trechos }: { texto: string; trechos: readonly str
 function RetornoDaDecisao({ retorno, familia, aoVerEnsaio }: { retorno: Retorno; familia: Familia; aoVerEnsaio: () => void }) {
   if ("descartada" in retorno) {
     return (
-      <p className="sinais__retorno" role="status">
+      <p className="sinais__retorno">
         Suspeita descartada: {tituloDaSuspeita(retorno.descartada, familia)}. O plano e o ensaio continuam como estavam.
       </p>
     );
@@ -311,7 +335,7 @@ function RetornoDaDecisao({ retorno, familia, aoVerEnsaio }: { retorno: Retorno;
       ? `O ensaio foi refeito com ${nome} no país ${evento.pais}, e os alertas não mudaram.`
       : `O ensaio foi refeito com ${nome} no país ${evento.pais}: ${contar(novos.length, "alerta novo", "alertas novos")}${resolvidos.length ? ` e ${contar(resolvidos.length, "alerta resolvido", "alertas resolvidos")}` : ""}.`;
   return (
-    <div className={`sinais__retorno${novos.length ? " sinais__retorno--alerta" : ""}`} role="status">
+    <div className={`sinais__retorno${novos.length ? " sinais__retorno--alerta" : ""}`}>
       <p>
         <strong>Evento confirmado.</strong> {resumo}
       </p>

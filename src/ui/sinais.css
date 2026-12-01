@@ -228,3 +228,10 @@ ul.leitura__recusas {
   font-size: 12.5px;
   font-weight: 650;
 }
+
+.sinais .botao:disabled {
+  border-color: var(--linha-controle);
+  background: var(--papel-2);
+  color: var(--tinta-3);
+  cursor: not-allowed;
+}

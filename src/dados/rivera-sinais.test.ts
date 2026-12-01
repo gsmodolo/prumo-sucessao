@@ -2,8 +2,9 @@
 // fica vermelho com o alerta B-3. Família, países e regras FICTÍCIOS.
 import { describe, expect, it } from "vitest";
 import { criarExtrator } from "../adaptadores/extrator";
-import { aplicarEventos, confirmarSuspeita, descartarSuspeita, ensaiar, receberSinal, sinaisVazios } from "../dominio";
-import { anotacaoReuniaoRivera, familiaRivera, familiaRiveraCadastrada, planoRiveraV1, regrasDemo } from "./index";
+import { refazerHistorico } from "../adaptadores/historico";
+import { aplicarEventos, confirmarSuspeita, descartarSuspeita, ensaiar, iniciarHistorico, receberSinal, sinaisVazios, versionar } from "../dominio";
+import { anotacaoReuniaoRivera, correcaoRivera, dataPlanoRiveraV1, familiaRivera, familiaRiveraCadastrada, planoRiveraV1, regrasDemo } from "./index";
 
 const HOJE = "2026-12-01";
 const PAISES = [...new Set(regrasDemo.map((r) => r.pais))];
@@ -39,5 +40,18 @@ describe("família Rivera: 'a Ana vai morar no país B'", async () => {
     const d = descartarSuspeita(recebido.sinais, "s1");
     if (!d.ok) throw new Error(d.motivo);
     expect(alertas(aplicarEventos(familiaRiveraCadastrada, d.sinais.eventos))).toEqual(["A-4:sofia", "A-5:helena"]);
+  });
+});
+
+describe("correção feita antes de confirmar o evento", () => {
+  it("a v2 sobrevive ao evento: as mesmas correções são refeitas sobre a família com a Ana no país B", () => {
+    const h1 = iniciarHistorico(familiaRiveraCadastrada, planoRiveraV1, dataPlanoRiveraV1);
+    if (!h1.ok) throw new Error(h1.motivos.join());
+    const h2 = versionar(h1.historico, correcaoRivera, HOJE);
+    if (!h2.ok) throw new Error(h2.motivos.join());
+    const depois = refazerHistorico(familiaRivera, planoRiveraV1, dataPlanoRiveraV1, h2.historico);
+    expect(depois.map((v) => v.versao)).toEqual([1, 2]);
+    expect(depois[1]!.plano).toEqual(h2.historico[1]!.plano);
+    expect(depois[1]!.familia.pessoas.find((p) => p.id === "ana")!.residencia).toBe("B");
   });
 });
