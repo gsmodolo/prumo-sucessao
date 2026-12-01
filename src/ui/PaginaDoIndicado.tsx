@@ -46,9 +46,13 @@ export function PaginaDoIndicado({ herdeiroId }: { herdeiroId: string }) {
         {!demo || !caso || !aviso ? (
           <section className="indicado__vazio">
             <h1 className="caso__frase">Não há aviso para esta pessoa.</h1>
-            <p className="caso__apoio">O link pode ser de um caso que já foi reiniciado na demonstração.</p>
+            <p className="caso__apoio">
+              {demo
+                ? "Esta pessoa não está entre os herdeiros avisados neste caso."
+                : "O caso sucessório da família Rivera ainda não foi aberto. Na demonstração, ele se abre na aba Cartório da ficha da família, e o aviso chega aqui."}
+            </p>
             <a className="link-texto" href="#cartorio">
-              Voltar para a tela do assessor
+              Abrir o caso na aba Cartório
             </a>
           </section>
         ) : (

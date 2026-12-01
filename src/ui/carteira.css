@@ -1,0 +1,181 @@
+/* Carteira: "quem precisa de atenção?". A resposta em uma frase, uma fileira com uma marca por família
+   (a mesma grade da régua do tempo) e a tabela de relatório, filtrada no que pede atenção. */
+.mastro__dados--fim {
+  padding-bottom: 30px;
+}
+.carteira__aviso {
+  margin-bottom: 28px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--petroleo-700);
+  background: var(--petroleo-50);
+  font-size: 15px;
+}
+.carteira__topo {
+  max-width: 46em;
+}
+.carteira__topo .veredito__resumo b {
+  font-weight: 650;
+}
+/* Uma marca por família, na ordem da tabela: a cor diz o estado; o texto ao lado já disse os números. */
+.carteira__fileira {
+  display: flex;
+  gap: 3px;
+  margin-top: 26px;
+  max-width: 560px;
+}
+.carteira__marca {
+  flex: 1 1 0;
+  max-width: 8px;
+  height: 26px;
+  border-radius: var(--r-marca);
+  background: var(--linha-forte);
+}
+.carteira__marca--pode-estar-velho {
+  background: var(--risco-barra);
+}
+.carteira__marca--quebrado {
+  background: var(--atrasa-barra);
+}
+.carteira__marca--ok-ate-ultimo-evento {
+  background: var(--petroleo-500);
+  height: 14px;
+  align-self: end;
+}
+.carteira__lista {
+  margin-top: 52px;
+}
+.carteira .carteira__tabela {
+  border-top: 1.5px solid var(--tinta);
+}
+.carteira .carteira__tabela thead th {
+  white-space: nowrap;
+}
+.carteira__familia {
+  display: block;
+  font-weight: 650;
+}
+a.carteira__familia {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: -6px;
+  color: var(--petroleo-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.carteira .carteira__linha--abre {
+  background: var(--petroleo-50);
+}
+.carteira .carteira__linha--abre > th {
+  padding-left: 10px;
+  box-shadow: inset 3px 0 0 var(--petroleo-700);
+}
+.carteira__motivo {
+  max-width: 34em;
+  color: var(--tinta-2);
+}
+.tabela__nota--linha {
+  display: inline;
+  font-size: 13.5px;
+}
+/* Filtro: duas opções lado a lado, como os cenários do ensaio, só que compactas. */
+.filtro {
+  display: flex;
+  gap: 6px;
+}
+.filtro__opcao {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--linha-controle);
+  border-radius: var(--r-controle);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.filtro__opcao input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.filtro__opcao:hover {
+  border-color: var(--petroleo-700);
+}
+.filtro__opcao:has(input:checked) {
+  border-color: var(--petroleo-700);
+  box-shadow: inset 0 0 0 1px var(--petroleo-700);
+  background: var(--petroleo-50);
+  font-weight: 650;
+}
+.filtro__opcao:has(input:focus-visible) {
+  outline: 2px solid var(--petroleo-700);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .filtro__opcao,
+  a.carteira__familia {
+    min-height: 44px;
+  }
+}
+/* Celular: cada família vira um bloco (nome e estado em cima, o porquê e as datas embaixo), sem rolar de lado. */
+@media (max-width: 720px) {
+  .carteira .carteira__tabela thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .carteira .carteira__tabela,
+  .carteira .carteira__tabela tbody {
+    display: block;
+  }
+  .carteira .carteira__tabela tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--linha);
+  }
+  .carteira .carteira__linha--abre {
+    padding-inline: 10px !important;
+    box-shadow: inset 3px 0 0 var(--petroleo-700);
+  }
+  .carteira .carteira__tabela th,
+  .carteira .carteira__tabela td {
+    padding: 0;
+    border: 0;
+  }
+  .carteira .carteira__linha--abre > th {
+    padding-left: 0;
+    box-shadow: none;
+  }
+  .carteira .carteira__tabela td:nth-child(3) {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+  .carteira .carteira__tabela td:nth-child(4),
+  .carteira .carteira__tabela td:nth-child(5) {
+    font-size: 13.5px;
+    color: var(--tinta-2);
+  }
+  .carteira .carteira__tabela td:nth-child(4)::before {
+    content: "Último evento confirmado ";
+  }
+  .carteira .carteira__tabela td.carteira__sem-evento::before {
+    content: "Último evento confirmado: ";
+  }
+  .carteira .carteira__tabela td:nth-child(5) {
+    text-align: right;
+  }
+  .carteira .carteira__tabela td:nth-child(5) .tabela__nota {
+    display: inline;
+  }
+  .carteira .carteira__tabela td:nth-child(5) .tabela__nota::before {
+    content: ", ";
+  }
+  .carteira .estado {
+    white-space: normal;
+  }
+}

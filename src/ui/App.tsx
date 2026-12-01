@@ -26,12 +26,12 @@ import { Ficha } from "./Ficha";
 import { Marca } from "./Marca";
 import { Sinais } from "./Sinais";
 import { Versoes } from "./Versoes";
+import type { Aba, Papel } from "./rota";
 import { dataPorExtenso, idadeEm, reais } from "./formato";
 
 // O fast-check e os geradores só baixam quando a aba Provas abre.
 const Provas = lazy(() => import("./Provas"));
 
-type Aba = "ensaio" | "sinais" | "familia" | "versoes" | "cartorio" | "auditoria" | "provas";
 export type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
 
 function tentar(fazer: () => Ensaio): Resultado {
@@ -53,13 +53,12 @@ const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "provas", rotulo: "Provas" },
 ];
 
-export function App() {
+/** A ficha da família Rivera. Cada papel vê só as abas que lhe cabem; o assessor vê todas. */
+export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel?: Papel; abaInicial?: Aba; abas?: readonly Aba[] }) {
   const data = useMemo(hoje, []);
   const [modo, setModo] = useState<Modo>("com-plano");
-  const [aba, setAba] = useState<Aba>(() => {
-    const h = window.location.hash.slice(1);
-    return h === "cartorio" || h === "auditoria" || h === "sinais" || h === "provas" ? h : "ensaio";
-  });
+  const [aba, setAba] = useState<Aba>(abaInicial);
+  const visiveis = abas ? ABAS.filter((a) => abas.includes(a.id)) : ABAS;
   // Os fatos da família vêm do cadastro mais os eventos de vida confirmados; o plano versiona por cima.
   const [sinais, setSinais] = useState<EstadoSinais>(carregarSinais);
   const [historico, setHistorico] = useState<Historico>(() =>
@@ -119,12 +118,12 @@ export function App() {
 
   // Teclado das abas (padrão WAI-ARIA): setas andam e dão a volta; Home e End vão às pontas.
   const teclaNaAba = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = ABAS.findIndex((a) => a.id === aba);
-    const n = ABAS.length;
+    const i = visiveis.findIndex((a) => a.id === aba);
+    const n = visiveis.length;
     const destino = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
     if (destino === undefined) return;
     e.preventDefault();
-    const proxima = ABAS[destino]!.id;
+    const proxima = visiveis[destino]!.id;
     setAba(proxima);
     document.getElementById(`aba-${proxima}`)?.focus();
   };
@@ -136,8 +135,12 @@ export function App() {
           <div className="mastro__barra">
             <Marca />
             <nav className="trilha" aria-label="Você está em">
-              <span>Carteira</span>
-              <span aria-hidden="true">/</span>
+              {papel === "assessor" && (
+                <>
+                  <a href="#/carteira">Carteira</a>
+                  <span aria-hidden="true">/</span>
+                </>
+              )}
               <span aria-current="page">Família {familia.nome}</span>
             </nav>
             <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
@@ -180,7 +183,7 @@ export function App() {
           </dl>
 
           <div className="abas" role="tablist" aria-label="Visões da família">
-            {ABAS.map((a) => (
+            {visiveis.map((a) => (
               <button
                 key={a.id}
                 id={`aba-${a.id}`}
