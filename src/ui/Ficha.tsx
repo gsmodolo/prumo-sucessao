@@ -7,20 +7,26 @@ import { nomeNaFamilia, reais } from "./formato";
 export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano | null; data: string }) {
   const nomeDe = (id: string) => nomeNaFamilia(familia, id);
   const total = familia.bens.reduce((s, b) => s + b.valor, 0);
+  const tem = (t: string) => familia.vinculos.some((v) => v.tipo === t);
+  const geracoes = 1 + (tem("filho") || tem("outro") ? 1 : 0) + (tem("neto") ? 1 : 0);
 
   return (
     <div className="ficha">
-      <section className="caixa" aria-labelledby="ficha-pessoas">
-        <div className="caixa__topo">
+      <section className="ficha__pessoas" aria-labelledby="ficha-pessoas">
+        <div className="secao__topo">
           <h2 id="ficha-pessoas">Pessoas</h2>
+          <p className="secao__nota">
+            {familia.pessoas.length + 1} pessoas, {geracoes} {geracoes === 1 ? "geração" : "gerações"}
+          </p>
         </div>
         <Arvore familia={familia} data={data} />
       </section>
 
-      <div className="ficha__lado">
-        <section className="caixa" aria-labelledby="ficha-bens">
-          <div className="caixa__topo">
+      <div className="ficha__colunas">
+        <section aria-labelledby="ficha-bens">
+          <div className="secao__topo">
             <h2 id="ficha-bens">Bens</h2>
+            <p className="secao__nota">{familia.bens.length} bens</p>
           </div>
           <table className="tabela">
             <thead>
@@ -55,13 +61,13 @@ export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano
           </table>
         </section>
 
-        <section className="caixa" aria-labelledby="ficha-plano">
-          <div className="caixa__topo">
+        <section aria-labelledby="ficha-plano">
+          <div className="secao__topo">
             <h2 id="ficha-plano">Plano</h2>
-            {plano && <span className="caixa__nota">Versão {plano.versao}</span>}
+            {plano && <p className="secao__nota">Versão {plano.versao}</p>}
           </div>
           {!plano ? (
-            <p className="caixa__vazio">Ainda não há plano. O ensaio usa a partilha padrão do país {familia.titular.residencia}.</p>
+            <p className="vazio">Ainda não há plano. O ensaio usa a partilha padrão do país {familia.titular.residencia}.</p>
           ) : (
             <>
               <table className="tabela">
@@ -97,7 +103,7 @@ export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano
                   <dd>
                     {plano.tutores.length === 0 ? "Nenhum" : plano.tutores.map(nomeDe).join(", depois ")}
                     {plano.tutores.length === 1 && (
-                      <span className="situacao situacao--media">
+                      <span className="estado estado--media">
                         <IconeRisco /> Sem reserva
                       </span>
                     )}
@@ -107,12 +113,16 @@ export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano
                   <dt>Representante no exterior</dt>
                   <dd>{plano.representantes.length === 0 ? "Nenhum" : plano.representantes.map((r) => `${r.nome} (país ${r.pais})`).join(", ")}</dd>
                 </div>
-                {plano.instrucoes.map((t, i) => (
-                  <div key={t}>
-                    <dt>{i === 0 ? "Instruções do titular" : ""}</dt>
-                    <dd className="dados__texto">{t}</dd>
+                {plano.instrucoes.length > 0 && (
+                  <div>
+                    <dt>Instruções do titular</dt>
+                    <dd>
+                      {plano.instrucoes.map((t) => (
+                        <p key={t}>{t}</p>
+                      ))}
+                    </dd>
                   </div>
-                ))}
+                )}
               </dl>
             </>
           )}

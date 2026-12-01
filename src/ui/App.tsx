@@ -10,7 +10,7 @@ import { Marca } from "./Marca";
 import { dataPorExtenso, idadeEm } from "./formato";
 
 type Aba = "ensaio" | "familia";
-type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
+export type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
 
 function tentar(fazer: () => Ensaio): Resultado {
   try {
@@ -34,21 +34,13 @@ export function App() {
   const plano = planoRiveraV1;
   const titular = familia.titular;
 
-  const resultados = useMemo(
+  const resultados = useMemo<Record<Modo, Resultado>>(
     () => ({
       "com-plano": tentar(() => ensaiar(familia, plano, regrasDemo, data)),
       "sem-plano": tentar(() => ensaiar(familia, null, regrasDemo, data)),
     }),
     [familia, plano, data],
   );
-
-  // A mesma escala nos dois cenários, para que a troca mostre o prazo andar, e não o eixo.
-  const escalaMeses = useMemo(() => {
-    const maximos = Object.values(resultados).flatMap((r) => (r.ok ? r.ensaio.recebimentos.map((x) => x.prazoMeses.max) : []));
-    return Math.max(12, Math.ceil(Math.max(0, ...maximos) / 12) * 12);
-  }, [resultados]);
-
-  const resultado = resultados[modo];
 
   const teclaNaAba = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -59,78 +51,76 @@ export function App() {
 
   return (
     <>
-      <header className="topo">
-        <div className="topo__dentro">
-          <Marca />
-          <p className="topo__aviso">
-            Demonstração: dados <strong>FICTÍCIOS</strong>
-          </p>
+      <header className="mastro">
+        <div className="mastro__dentro">
+          <div className="mastro__barra">
+            <Marca />
+            <nav className="trilha" aria-label="Você está em">
+              <span>Carteira</span>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">Família {familia.nome}</span>
+            </nav>
+            <p className="ficticio">Dados FICTÍCIOS</p>
+          </div>
+
+          <h1 className="mastro__titulo">Família {familia.nome}</h1>
+          <dl className="mastro__dados">
+            <div>
+              <dt>Titular</dt>
+              <dd>
+                {titular.nome}, {idadeEm(titular.nascimento, data)} anos
+              </dd>
+            </div>
+            <div>
+              <dt>Residência</dt>
+              <dd>País {titular.residencia}</dd>
+            </div>
+            <div>
+              <dt>Plano</dt>
+              <dd>Versão {plano.versao}</dd>
+            </div>
+            <div>
+              <dt>Data-base</dt>
+              <dd>
+                <time dateTime={data}>{dataPorExtenso(data)}</time>
+              </dd>
+            </div>
+          </dl>
+
+          <div className="abas" role="tablist" aria-label="Visões da família">
+            {ABAS.map((a) => (
+              <button
+                key={a.id}
+                id={`aba-${a.id}`}
+                type="button"
+                role="tab"
+                className="abas__aba"
+                aria-selected={aba === a.id}
+                aria-controls={`painel-${a.id}`}
+                tabIndex={aba === a.id ? 0 : -1}
+                onClick={() => setAba(a.id)}
+                onKeyDown={teclaNaAba}
+              >
+                {a.rotulo}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
       <main className="pagina">
-        <nav className="trilha" aria-label="Você está em">
-          <span>Carteira</span>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">Família {familia.nome}</span>
-        </nav>
-
-        <div className="cabecalho">
-          <h1>Família {familia.nome}</h1>
-          <p className="cabecalho__dados">
-            Titular: {titular.nome}, {idadeEm(titular.nascimento, data)} anos, residente no país {titular.residencia}
-          </p>
-        </div>
-
-        <div className="abas" role="tablist" aria-label="Visões da família">
-          {ABAS.map((a) => (
-            <button
-              key={a.id}
-              id={`aba-${a.id}`}
-              type="button"
-              role="tab"
-              className="abas__aba"
-              aria-selected={aba === a.id}
-              aria-controls={`painel-${a.id}`}
-              tabIndex={aba === a.id ? 0 : -1}
-              onClick={() => setAba(a.id)}
-              onKeyDown={teclaNaAba}
-            >
-              {a.rotulo}
-            </button>
-          ))}
-        </div>
-
-        <section id="painel-ensaio" role="tabpanel" aria-labelledby="aba-ensaio" hidden={aba !== "ensaio"} className="painel">
-          <div className="filtros">
-            <label className="campo">
-              <span className="campo__rotulo">Cenário</span>
-              <select value={modo} onChange={(e) => setModo(e.target.value as Modo)}>
-                <option value="com-plano">Plano atual (versão {plano.versao})</option>
-                <option value="sem-plano">Sem plano: partilha padrão do país {titular.residencia}</option>
-              </select>
-            </label>
-            <p className="campo">
-              <span className="campo__rotulo">Data-base</span>
-              <time dateTime={data} className="campo__valor">
-                {dataPorExtenso(data)}
-              </time>
-            </p>
-          </div>
-
-          {resultado.ok ? (
-            <EnsaioDaFamilia ensaio={resultado.ensaio} familia={familia} regras={regrasDemo} escalaMeses={escalaMeses} />
-          ) : (
-            <div className="aviso aviso--erro" role="alert">
-              <p>
-                <strong>Não foi possível ensaiar.</strong> {resultado.motivo}
-              </p>
-              <p>Corrija o cadastro da família ou o plano para refazer o ensaio.</p>
-            </div>
-          )}
+        <section id="painel-ensaio" role="tabpanel" aria-labelledby="aba-ensaio" hidden={aba !== "ensaio"}>
+          <EnsaioDaFamilia
+            resultados={resultados}
+            modo={modo}
+            aoTrocarModo={setModo}
+            familia={familia}
+            planoVersao={plano.versao}
+            regras={regrasDemo}
+          />
         </section>
 
-        <section id="painel-familia" role="tabpanel" aria-labelledby="aba-familia" hidden={aba !== "familia"} className="painel">
+        <section id="painel-familia" role="tabpanel" aria-labelledby="aba-familia" hidden={aba !== "familia"}>
           <Ficha familia={familia} plano={plano} data={data} />
         </section>
       </main>
