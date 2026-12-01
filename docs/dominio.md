@@ -26,7 +26,7 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Evento de vida** | Uma suspeita **confirmada pelo assessor**. Dispara um novo ensaio. Gera "último evento confirmado em [data]" |
 | **Carteira** | As famílias de um assessor, cada uma com o estado do plano: `ok-até-último-evento` · `pode-estar-velho` · `quebrado` |
 | **Caso sucessório** | A execução no cartório depois do óbito (simulado) |
-| **Confirmador** | A pessoa de confiança que confirma o óbito. **A mesma pessoa conta 1** |
+| **Confirmador** | Uma das pessoas de confiança indicadas, que confirma o óbito. **A mesma pessoa conta 1**; quem pediu a abertura não confirma |
 | **Contestação** | Uma objeção feita dentro do prazo da regra. Suspende o caso |
 | **Parecer** | A decisão por jurisdição: `aprova | nega | pede-documentos`, com a justificativa citando regra e versão |
 | **Saída** | `portabilidade` (assumir a posição) ou `resgate` (com penalidade fictícia calculada) |
@@ -52,8 +52,17 @@ qualquer estado antes de "executado" → revogado (só se o titular estiver vivo
 ```
 Papéis separados: **quem solicita ≠ quem confirma ≠ quem executa.**
 
+Precisões (fatia 4, `src/dominio/cartorio/`):
+- **A regra manda:** documentos, quantas confirmações (`2 de 3`) e o prazo de contestação vêm da regra `verificacao-do-obito` do país do titular (A-6), não do código.
+- **aberto → em-verificação** na primeira prova (documento, biometria de quem pediu ou confirmação). Com tudo o que a regra pede, a verificação conclui e abre o prazo (`em-contestação`, até a data + N dias, inclusive).
+- **pendente:** o analista pediu um documento; volta para em-verificação quando ele chega.
+- **Contestação** suspende sem mudar de estado: o prazo não se encerra enquanto houver uma aberta. Procedente → revogado; improcedente → o prazo segue.
+- **A análise começa na abertura:** do caso aberto até a revogação, o plano fica travado (`planoTravado`), e o caso guarda a versão em que abriu.
+- Os **herdeiros avisados** são os que o ensaio alcança (com ou sem plano), inclusive quem tem bem com beneficiário designado.
+- **Quem confirma** está entre as pessoas de confiança indicadas e não pediu a abertura; **quem decide** (analista) não pediu nem confirma; só o titular vivo ou o analista revogam.
+
 ## Eventos
-`PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `ConfirmaçãoRecebida` · `ContestaçãoAberta` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`
+`PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `DocumentoRecebido` · `BiometriaConfirmada` · `ConfirmaçãoRecebida` · `DocumentoPedido` · `VerificacaoConcluida` · `ContestaçãoAberta` · `ContestacaoDecidida` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`
 
 ## Invariantes (viram testes)
 1. A soma dos % do plano é 100; não há beneficiário duplicado.

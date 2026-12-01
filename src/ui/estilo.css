@@ -1104,3 +1104,357 @@ a.estado:hover .estado__regra {
     break-inside: avoid;
   }
 }
+
+/* Cartório: o caso sucessório. Mesma página branca e mesmos filetes; a ousadia é o trilho dos estados,
+   com o peso do prumo pendurado no estado atual. As alavancas da demonstração têm o tracejado do carimbo
+   "Demonstração", para nunca se confundirem com um botão do produto. */
+.caso__topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px 48px;
+  align-items: start;
+}
+.caso__estado {
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.caso__frase {
+  max-width: 34ch;
+  margin-top: 4px;
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 400;
+}
+.caso__apoio {
+  max-width: 64ch;
+  margin-top: 12px;
+  color: var(--tinta-2);
+}
+.caso__retorno {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin-top: 12px;
+  font-size: 13.5px;
+}
+.caso__retorno--recusa {
+  color: var(--atrasa);
+  font-weight: 650;
+}
+.caso__retorno--nada-mudou {
+  color: var(--ok);
+}
+.caso__retorno svg {
+  flex: none;
+}
+.caso__dia {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  text-align: right;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.caso__dia strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 650;
+  color: var(--tinta);
+}
+.caso-vazio .alavanca {
+  margin-top: 24px;
+}
+
+/* Trilho: os quatro estados numa linha, marcos ligados por um fio. */
+.trilho {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 36px;
+  padding-top: 34px;
+  list-style: none;
+}
+.trilho__etapa {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding-top: 18px;
+  padding-right: 12px;
+}
+.trilho__etapa::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: 0;
+  border-top: 1.5px solid var(--linha-forte);
+}
+.trilho__etapa--feita::before,
+.trilho__etapa--atual::before {
+  border-top-color: var(--petroleo-700);
+}
+.trilho__etapa--atual::before {
+  right: auto;
+  width: 6px;
+}
+.trilho__marco {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--linha-controle);
+  border-radius: 50%;
+  background: var(--papel);
+}
+.trilho__etapa--feita .trilho__marco {
+  border-color: var(--petroleo-700);
+  background: var(--petroleo-700);
+}
+.trilho__etapa--atual .trilho__marco {
+  border-color: var(--tinta);
+  background: var(--tinta);
+}
+.trilho__peso {
+  position: absolute;
+  top: -32px;
+  left: -1.5px;
+  color: var(--tinta);
+}
+.trilho__nome {
+  font-size: 15px;
+  color: var(--tinta-2);
+}
+.trilho__etapa--feita .trilho__nome {
+  color: var(--tinta);
+}
+.trilho__etapa--atual .trilho__nome {
+  font-weight: 650;
+  color: var(--tinta);
+}
+.trilho__data {
+  min-height: 1.4em;
+  text-align: left;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.trilho--revogado .trilho__etapa {
+  opacity: 0.55;
+}
+.trilho--revogado .trilho__etapa::before {
+  border-top-style: dashed;
+}
+.trilho__revogado {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-weight: 650;
+  color: var(--atrasa);
+}
+
+.caso__colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 0 56px;
+  align-items: start;
+}
+.caso__secao {
+  margin-top: 48px;
+}
+.caso__texto {
+  max-width: 68ch;
+  margin-bottom: 4px;
+}
+.pendencia--caso {
+  grid-template-columns: 96px minmax(0, 1fr);
+}
+.caso__contestacoes {
+  margin-block: 12px;
+  padding-left: 18px;
+  max-width: 68ch;
+}
+.caso__contestacoes li + li {
+  margin-top: 4px;
+}
+
+/* Alavancas da demonstração: tracejado e canto reto, como o carimbo. */
+.alavancas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.alavanca {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px dashed var(--linha-controle);
+  border-radius: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.alavanca:hover {
+  border-color: var(--petroleo-700);
+  background: var(--petroleo-50);
+}
+.alavanca:focus-visible,
+.link-texto:focus-visible {
+  outline: 2px solid var(--petroleo-700);
+  outline-offset: 2px;
+}
+.alavanca--forte {
+  border-color: var(--petroleo-700);
+  font-weight: 650;
+}
+
+.tabela td .link-texto {
+  margin-block: -12px;
+}
+.link-texto {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--petroleo-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Registro: a linha do tempo do caso, como um livro de protocolo. */
+.registro {
+  list-style: none;
+  border-top: 1.5px solid var(--tinta);
+}
+.registro__item {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 9px;
+  border-bottom: 1px solid var(--linha);
+  font-size: 13.5px;
+}
+.registro__data {
+  text-align: left;
+  color: var(--tinta-2);
+}
+.registro__mudanca {
+  display: block;
+  margin-top: 2px;
+  font-weight: 650;
+  color: var(--petroleo-700);
+}
+
+/* Página do herdeiro */
+.mastro--fino .mastro__dentro {
+  max-width: 820px;
+  padding-block: 14px;
+}
+.indicado {
+  max-width: 820px;
+}
+.indicado__abertura {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.indicado__lina {
+  width: 110px;
+  height: auto;
+}
+.indicado__titulo {
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 400;
+}
+.indicado__lina-fala {
+  max-width: 64ch;
+  margin-top: 14px;
+  padding-left: 12px;
+  border-left: 3px solid var(--marca);
+  font-size: 15px;
+}
+.indicado__lina-fala b {
+  font-weight: 650;
+}
+.indicado__numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 48px;
+  border-top: 1.5px solid var(--tinta);
+  padding-top: 14px;
+}
+.indicado__numeros dt {
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.indicado__numeros dd {
+  font-size: 19px;
+  font-weight: 650;
+}
+
+@media (max-width: 880px) {
+  .caso__colunas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .caso__topo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .caso__dia {
+    justify-items: start;
+    text-align: left;
+  }
+  .caso__frase,
+  .indicado__titulo {
+    font-size: 23px;
+  }
+  .trilho {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 0;
+    padding-left: 34px;
+  }
+  .trilho__etapa {
+    padding-top: 0;
+    padding-bottom: 18px;
+    padding-left: 18px;
+  }
+  .trilho__etapa::before {
+    top: 6px;
+    bottom: -6px;
+    left: 5px;
+    right: auto;
+    border-top: 0;
+    border-left: 1.5px solid var(--linha-forte);
+  }
+  .trilho__etapa--feita::before {
+    border-left-color: var(--petroleo-700);
+  }
+  .trilho__etapa--atual::before {
+    width: auto;
+    height: 0;
+  }
+  .trilho__etapa:last-child::before {
+    display: none;
+  }
+  .trilho__peso {
+    top: -12px;
+    left: -30px;
+    transform: rotate(-90deg);
+  }
+  .indicado__abertura {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .indicado__lina {
+    width: 72px;
+  }
+  .pendencia--caso {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

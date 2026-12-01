@@ -4,12 +4,13 @@ import { type KeyboardEvent, useMemo, useState } from "react";
 import { hoje } from "../adaptadores/relogio";
 import { familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
 import { type Ensaio, EnsaioImpossivel, ensaiar } from "../dominio";
+import { Cartorio } from "./Cartorio";
 import { EnsaioDaFamilia, type Modo } from "./Ensaio";
 import { Ficha } from "./Ficha";
 import { Marca } from "./Marca";
 import { dataPorExtenso, idadeEm, reais } from "./formato";
 
-type Aba = "ensaio" | "familia";
+type Aba = "ensaio" | "familia" | "cartorio";
 export type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
 
 function tentar(fazer: () => Ensaio): Resultado {
@@ -24,12 +25,13 @@ function tentar(fazer: () => Ensaio): Resultado {
 const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "ensaio", rotulo: "Ensaio" },
   { id: "familia", rotulo: "Família e plano" },
+  { id: "cartorio", rotulo: "Cartório" },
 ];
 
 export function App() {
   const data = useMemo(hoje, []);
   const [modo, setModo] = useState<Modo>("com-plano");
-  const [aba, setAba] = useState<Aba>("ensaio");
+  const [aba, setAba] = useState<Aba>(() => (window.location.hash === "#cartorio" ? "cartorio" : "ensaio"));
   const familia = familiaRivera;
   const plano = planoRiveraV1;
   const titular = familia.titular;
@@ -137,6 +139,10 @@ export function App() {
 
         <section id="painel-familia" role="tabpanel" tabIndex={0} aria-labelledby="aba-familia" hidden={aba !== "familia"}>
           <Ficha familia={familia} plano={plano} data={data} />
+        </section>
+
+        <section id="painel-cartorio" role="tabpanel" tabIndex={0} aria-labelledby="aba-cartorio" hidden={aba !== "cartorio"}>
+          <Cartorio familia={familia} regras={regrasDemo} data={data} />
         </section>
       </main>
 
