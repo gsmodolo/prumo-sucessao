@@ -2,11 +2,12 @@
 // os dois cenários lado a lado, a resposta em uma frase, a régua do tempo (uma raia por herdeiro, com o fio de prumo
 // no mês em que o último termina de receber) e as pendências, cada uma citando a regra.
 // Os textos de explicação vêm do motor; aqui só se arruma, se desenha e se escreve faixa.
-import { type CSSProperties, Fragment, type JSX, useId, useMemo, useState } from "react";
+import { type CSSProperties, Fragment, type JSX, type ReactNode, useId, useMemo, useState } from "react";
 import type { Alerta, Citacao, Ensaio, Familia, Recebimento, Regra } from "../dominio";
 import { IconeAtencao, IconeDocumento, IconeOk, IconeRisco } from "./Icones";
 import {
   agruparPorPrazo,
+  comparar,
   custoTotal,
   faixaDeMeses,
   faixaDeReais,
@@ -46,6 +47,7 @@ export function EnsaioDaFamilia({ resultados, modo, aoTrocarModo, familia, plano
     return Math.max(12, Math.ceil(maximo / 6) * 6 + 6);
   }, [resultados]);
 
+  const [destaque, setDestaque] = useState<string | null>(null);
   const resultado = resultados[modo];
   const outro = resultados[modo === "com-plano" ? "sem-plano" : "com-plano"];
   const regraDe = (c: Citacao) => regras.find((r) => r.id === c.id && r.versao === c.versao);
@@ -54,7 +56,7 @@ export function EnsaioDaFamilia({ resultados, modo, aoTrocarModo, familia, plano
     <div className="ensaio">
       <div className="topo-ensaio">
         <Cenarios resultados={resultados} modo={modo} aoTrocar={aoTrocarModo} planoVersao={planoVersao} pais={familia.titular.residencia} />
-        {resultado.ok && <Veredito ensaio={resultado.ensaio} familia={familia} />}
+        {resultado.ok && <Veredito ensaio={resultado.ensaio} outro={outro.ok ? outro.ensaio : null} familia={familia} />}
       </div>
 
       {resultado.ok ? (
@@ -65,8 +67,9 @@ export function EnsaioDaFamilia({ resultados, modo, aoTrocarModo, familia, plano
             escala={escala}
             prumoDoOutro={outro.ok ? ultimoMes(outro.ensaio) : null}
             regraDe={regraDe}
+            destaque={destaque}
           />
-          <Pendencias ensaio={resultado.ensaio} familia={familia} regraDe={regraDe} />
+          <Pendencias ensaio={resultado.ensaio} familia={familia} regraDe={regraDe} aoDestacar={setDestaque} />
         </>
       ) : (
         <div className="erro" role="alert">
@@ -118,12 +121,31 @@ function Cenarios({
   );
 }
 
-function Veredito({ ensaio, familia }: { ensaio: Ensaio; familia: Familia }) {
-  const { resumo, atencao } = veredito(ensaio, familia);
+/** Põe em seminegrito, na ordem, cada número que aparece no texto: leitura rápida, como num relatório. */
+function comDados(texto: string, dados: readonly string[]): ReactNode[] {
+  const pedacos: ReactNode[] = [];
+  let resto = texto;
+  dados.forEach((d, i) => {
+    const k = resto.indexOf(d);
+    if (k < 0) return;
+    pedacos.push(resto.slice(0, k), <b key={i}>{d}</b>);
+    resto = resto.slice(k + d.length);
+  });
+  return [...pedacos, resto];
+}
+
+function Veredito({ ensaio, outro, familia }: { ensaio: Ensaio; outro: Ensaio | null; familia: Familia }) {
+  const { resumo, atencao, dados } = veredito(ensaio, familia);
   return (
     <div className="veredito" aria-live="polite">
-      <p className="veredito__resumo">{resumo}</p>
+      <p className="veredito__resumo">{comDados(resumo, dados)}</p>
       <p className="veredito__atencao">{atencao}</p>
+      {outro && (
+        <p className="veredito__comparacao">
+          <span className="veredito__traco" aria-hidden="true" />
+          {comparar(ensaio, outro, familia)}
+        </p>
+      )}
     </div>
   );
 }
@@ -134,12 +156,14 @@ function Regua({
   escala,
   prumoDoOutro,
   regraDe,
+  destaque,
 }: {
   ensaio: Ensaio;
   familia: Familia;
   escala: number;
   prumoDoOutro: number | null;
   regraDe: (c: Citacao) => Regra | undefined;
+  destaque: string | null;
 }) {
   const total = ensaio.recebimentos.reduce((s, r) => s + r.valor, 0);
   const recebem = new Set(ensaio.recebimentos.map((r) => r.herdeiroId));
@@ -179,8 +203,7 @@ function Regua({
               Todos recebem em até {prumo} meses
             </span>
           </span>
-          <span className="num">Recebe</span>
-          <span className="num">Custo estimado</span>
+          <span className="num">Recebe e custo estimado</span>
         </div>
 
         <ul className="raias">
@@ -196,6 +219,7 @@ function Regua({
               alertas={ensaio.alertas.filter((a) => a.herdeiroId === r.herdeiroId)}
               escala={escala}
               regraDe={regraDe}
+              destacada={destaque === r.herdeiroId}
             />
           ))}
           {deFora.map((p) => (
@@ -205,8 +229,9 @@ function Regua({
                 <span className="raia__vinculo">Não recebe neste cenário</span>
               </span>
               <span className="tempo" aria-hidden="true" />
-              <span className="num">R$ 0</span>
-              <span className="num" />
+              <span className="num raia__valor">
+                <strong>R$ 0</strong>
+              </span>
             </li>
           ))}
         </ul>
@@ -214,8 +239,10 @@ function Regua({
         <div className="raia raia--total">
           <span>Total</span>
           <span className="tempo" aria-hidden="true" />
-          <span className="num">{reais(total)}</span>
-          <span className="num">{faixaDeReais(custoTotal(ensaio))}</span>
+          <span className="num raia__valor">
+            <strong>{reais(total)}</strong>
+            <span>custo {faixaDeReais(custoTotal(ensaio))}</span>
+          </span>
         </div>
       </div>
       {outro !== null && (
@@ -234,6 +261,7 @@ function Raia({
   alertas,
   escala,
   regraDe,
+  destacada,
 }: {
   recebimento: Recebimento;
   parte: number;
@@ -241,6 +269,7 @@ function Raia({
   alertas: Alerta[];
   escala: number;
   regraDe: (c: Citacao) => Regra | undefined;
+  destacada: boolean;
 }) {
   const [aberta, setAberta] = useState(false);
   const id = useId();
@@ -250,17 +279,24 @@ function Raia({
   const Icone = ICONE[situacao];
 
   return (
-    <li className={`raia raia--${situacao}${aberta ? " raia--aberta" : ""}`}>
+    <li className={`raia raia--${situacao}${aberta ? " raia--aberta" : ""}${destacada ? " raia--destacada" : ""}`}>
       <span className="raia__quem">
         <button type="button" className="raia__nome" aria-expanded={aberta} aria-controls={id} onClick={() => setAberta(!aberta)}>
           {r.nome}
         </button>
         <span className="raia__vinculo">{vinculo}</span>
-        <span className={`estado estado--${situacao}`}>
-          <Icone />
-          {SITUACAO[situacao]}
-          {alertas.length > 0 && <span className="estado__regra">, regra {alertas.map((a) => a.regra.id).join(" e ")}</span>}
-        </span>
+        {alertas.length > 0 ? (
+          <a className={`estado estado--${situacao}`} href={`#${idDaPendencia(alertas[0]!)}`}>
+            <Icone />
+            {SITUACAO[situacao]}
+            <span className="estado__regra">, regra {alertas.map((a) => a.regra.id).join(" e ")}</span>
+          </a>
+        ) : (
+          <span className={`estado estado--${situacao}`}>
+            <Icone />
+            {SITUACAO[situacao]}
+          </span>
+        )}
       </span>
 
       <span className="tempo">
@@ -282,8 +318,8 @@ function Raia({
       <span className="num raia__valor">
         <strong>{reais(r.valor)}</strong>
         <span>{Math.round(parte * 100)}% do total</span>
+        <span>custo {faixaDeReais(r.custo)}</span>
       </span>
-      <span className="num raia__custo">{faixaDeReais(r.custo)}</span>
 
       <div id={id} hidden={!aberta} className="raia__detalhe">
         {r.documentosFaltando.length > 0 && (
@@ -340,7 +376,19 @@ function Raia({
   );
 }
 
-function Pendencias({ ensaio, familia, regraDe }: { ensaio: Ensaio; familia: Familia; regraDe: (c: Citacao) => Regra | undefined }) {
+const idDaPendencia = (a: Alerta) => `pendencia-${a.tipo}-${a.herdeiroId}`;
+
+function Pendencias({
+  ensaio,
+  familia,
+  regraDe,
+  aoDestacar,
+}: {
+  ensaio: Ensaio;
+  familia: Familia;
+  regraDe: (c: Citacao) => Regra | undefined;
+  aoDestacar: (herdeiroId: string | null) => void;
+}) {
   const docsDe = (id: string) => ensaio.recebimentos.find((r) => r.herdeiroId === id)?.documentosFaltando ?? [];
   const n = ensaio.alertas.length;
   return (
@@ -364,6 +412,7 @@ function Pendencias({ ensaio, familia, regraDe }: { ensaio: Ensaio; familia: Fam
                 nome={nomeNaFamilia(familia, a.herdeiroId)}
                 regra={regraDe(a.regra)}
                 documentos={a.gravidade === "alta" ? docsDe(a.herdeiroId) : []}
+                aoDestacar={aoDestacar}
               />
             ))}
         </ol>
@@ -372,12 +421,31 @@ function Pendencias({ ensaio, familia, regraDe }: { ensaio: Ensaio; familia: Fam
   );
 }
 
-function Pendencia({ alerta, nome, regra, documentos }: { alerta: Alerta; nome: string; regra: Regra | undefined; documentos: string[] }) {
+function Pendencia({
+  alerta,
+  nome,
+  regra,
+  documentos,
+  aoDestacar,
+}: {
+  alerta: Alerta;
+  nome: string;
+  regra: Regra | undefined;
+  documentos: string[];
+  aoDestacar: (herdeiroId: string | null) => void;
+}) {
   const [aberta, setAberta] = useState(false);
   const id = useId();
   const Icone = ICONE[alerta.gravidade];
   return (
-    <li className={`pendencia pendencia--${alerta.gravidade}`}>
+    <li
+      id={idDaPendencia(alerta)}
+      className={`pendencia pendencia--${alerta.gravidade}`}
+      onMouseEnter={() => aoDestacar(alerta.herdeiroId)}
+      onMouseLeave={() => aoDestacar(null)}
+      onFocus={() => aoDestacar(alerta.herdeiroId)}
+      onBlur={() => aoDestacar(null)}
+    >
       <span className={`estado estado--${alerta.gravidade}`}>
         <Icone />
         {SITUACAO[alerta.gravidade]}

@@ -111,7 +111,7 @@ export const custoTotal = (ensaio: Ensaio): Faixa =>
  * A resposta à pergunta da tela ("e se fosse hoje?") em duas frases: o resumo e o que pede atenção.
  * Só lê o ensaio; não julga nem recomenda.
  */
-export function veredito(ensaio: Ensaio, familia: Familia): { resumo: string; atencao: string } {
+export function veredito(ensaio: Ensaio, familia: Familia): { resumo: string; atencao: string; dados: string[] } {
   const total = ensaio.recebimentos.reduce((s, r) => s + r.valor, 0);
   const n = ensaio.recebimentos.length;
   const resumo =
@@ -131,5 +131,36 @@ export function veredito(ensaio: Ensaio, familia: Familia): { resumo: string; at
   if (risco.length) frases.push(`${juntar(risco)} ${risco.length === 1 ? "fica" : "ficam"} em risco.`);
   if (fora.length) frases.push(`${juntar(fora)} não ${fora.length === 1 ? "recebe" : "recebem"} neste cenário.`);
   if (!frases.length) frases.push("Nenhuma pendência: todos recebem no prazo normal das regras.");
-  return { resumo, atencao: frases.join(" ") };
+  const pessoas = `${n} ${n === 1 ? "pessoa" : "pessoas"}`;
+  return { resumo, atencao: frases.join(" "), dados: [reais(total), pessoas, `${ultimoMes(ensaio)} meses`, faixaDeReais(custoTotal(ensaio))] };
+}
+
+/**
+ * O que muda do cenário que está na tela para o outro: custo, prazo final e quem entra ou sai.
+ * É a diferença que o plano faz, dita sem julgamento.
+ */
+export function comparar(atual: Ensaio, outro: Ensaio, familia: Familia): string {
+  const condicao = outro.modo === "sem-plano" ? "Sem o plano" : "Com o plano atual";
+  const a = custoTotal(atual);
+  const b = custoTotal(outro);
+  const d = [b.min - a.min, b.max - a.max].sort((x, y) => x - y) as [number, number];
+  const custo =
+    d[0] >= 0 && d[1] > 0
+      ? `a família pagaria de ${faixaDeReais({ min: d[0], max: d[1] })} a mais`
+      : d[1] <= 0 && d[0] < 0
+        ? `a família pagaria de ${faixaDeReais({ min: -d[1], max: -d[0] })} a menos`
+        : "a família pagaria quase o mesmo";
+  const meses = ultimoMes(outro) - ultimoMes(atual);
+  const prazo =
+    meses === 0 ? "o último a receber esperaria o mesmo tempo" : `o último a receber esperaria ${Math.abs(meses)} ${Math.abs(meses) === 1 ? "mês" : "meses"} ${meses > 0 ? "a mais" : "a menos"}`;
+
+  const ids = (e: Ensaio) => new Set(e.recebimentos.map((r) => r.herdeiroId));
+  const [emA, emB] = [ids(atual), ids(outro)];
+  const nome = (id: string) => primeiroNome(nomeNaFamilia(familia, id));
+  const saem = [...emA].filter((id) => !emB.has(id)).map(nome);
+  const entram = [...emB].filter((id) => !emA.has(id)).map(nome);
+  const partes = [custo, prazo];
+  if (saem.length) partes.push(`${juntar(saem)} ${saem.length === 1 ? "ficaria" : "ficariam"} de fora`);
+  if (entram.length) partes.push(`${juntar(entram)} ${entram.length === 1 ? "passaria" : "passariam"} a receber`);
+  return `${condicao}, ${juntar(partes)}.`;
 }

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ensaiar } from "../dominio";
 import { familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { agruparPorPrazo, faixaDeMeses, faixaDeReais, juntar, reais, veredito } from "./formato";
+import { agruparPorPrazo, comparar, faixaDeMeses, faixaDeReais, juntar, reais, veredito } from "./formato";
 
 describe("faixas, nunca número exato", () => {
   it("o prazo sai como intervalo de meses", () => {
@@ -77,5 +77,27 @@ describe("a resposta em uma frase", () => {
     const v = veredito(semPlano, familiaRivera);
     expect(v.resumo).toContain("a 3 pessoas");
     expect(v.atencao).toBe("Helena e Ana recebem com atraso. Sofia não recebe neste cenário.");
+  });
+});
+
+describe("a diferença entre os cenários, que é o valor do plano", () => {
+  const data = "2026-11-30";
+  const comPlano = ensaiar(familiaRivera, planoRiveraV1, regrasDemo, data);
+  const semPlano = ensaiar(familiaRivera, null, regrasDemo, data);
+
+  it("vendo o plano, diz o que mudaria sem ele", () => {
+    expect(comparar(comPlano, semPlano, familiaRivera)).toBe(
+      "Sem o plano, a família pagaria de R$ 6 mil a R$ 13 mil a mais, o último a receber esperaria o mesmo tempo e Sofia ficaria de fora.",
+    );
+  });
+
+  it("vendo a partilha padrão, diz o que o plano atual muda", () => {
+    expect(comparar(semPlano, comPlano, familiaRivera)).toBe(
+      "Com o plano atual, a família pagaria de R$ 6 mil a R$ 13 mil a menos, o último a receber esperaria o mesmo tempo e Sofia passaria a receber.",
+    );
+  });
+
+  it("os números da frase de resposta são marcados para leitura rápida", () => {
+    expect(veredito(comPlano, familiaRivera).dados).toEqual(["R$ 2,7 milhões", "4 pessoas", "36 meses", "R$ 166 mil a R$ 293 mil"]);
   });
 });
