@@ -28,6 +28,14 @@ export function parecerVigente(caso: Caso, pais: string): Parecer | undefined {
  */
 const vigentesNoCaso = (caso: Caso, regras: readonly Regra[]) => regrasVigentes(regras, caso.abertoEm);
 
+/** As regras que o caso aplicou num país, em ordem de id (A-2, A-3, …, A-10). */
+export function regrasDoPais(caso: Caso, regras: readonly Regra[], pais: string): Regra[] {
+  return caso.regrasAplicadas
+    .map((c) => regras.find((r) => r.id === c.id && r.versao === c.versao))
+    .filter((r): r is Regra => r !== undefined && r.pais === pais)
+    .sort((a, b) => a.id.localeCompare(b.id, "pt-BR", { numeric: true }));
+}
+
 export function emitirParecer(caso: Caso, p: PedidoDeParecer, regras: readonly Regra[]): ResultadoCaso {
   if (caso.estado !== "em-decisao") return recusa("O parecer só sai com o caso em decisão.");
   if (p.data < caso.abertoEm) return recusa("A data é anterior à abertura do caso.");
@@ -42,11 +50,16 @@ export function emitirParecer(caso: Caso, p: PedidoDeParecer, regras: readonly R
     const regra = vigentes.find((r) => r.id === c.id && r.versao === c.versao);
     if (!regra) return recusa(`A regra ${c.id} versão ${c.versao} não existe ou não estava vigente na abertura do caso.`);
     if (regra.pais !== p.pais) return recusa(`A regra ${c.id} é do país ${regra.pais}, não de ${p.pais}.`);
+    if (!caso.regrasAplicadas.some((x) => x.id === c.id && x.versao === c.versao)) {
+      return recusa(`A regra ${c.id} não foi aplicada neste caso; o parecer cita as regras que decidem a sucessão.`);
+    }
   }
   const documentos = p.decisao === "pede-documentos" ? (p.documentos ?? []).filter((d) => d.trim() !== "") : [];
   if (p.decisao === "pede-documentos" && documentos.length === 0) return recusa("Pedir documentos exige dizer quais.");
-  if (p.decisao === "aprova" && caso.documentosPedidos.length > 0) {
-    return recusa(`Ainda falta: ${caso.documentosPedidos.join("; ")}.`);
+  // Só segura a aprovação o que o parecer deste país pediu e ainda não chegou.
+  const pendentes = (anterior?.documentos ?? []).filter((d) => caso.documentosPedidos.includes(d));
+  if (p.decisao === "aprova" && pendentes.length > 0) {
+    return recusa(`No país ${p.pais}, ainda falta: ${pendentes.join("; ")}.`);
   }
 
   const parecer: Parecer = { pais: p.pais, decisao: p.decisao, regras: [...p.regras], justificativa: p.justificativa.trim(), documentos, por: p.por, data: p.data };
@@ -144,6 +157,6 @@ export function executarSaida(caso: Caso, x: PedidoDeExecucao, ctx: ContextoDaEx
   return {
     ok: true,
     caso: { ...caso, estado: "executado", execucao },
-    eventos: [{ tipo: "SaidaExecutada", data: x.data, de: "em-decisao", para: "executado", por: x.por, planoVersao: caso.planoVersao, regras: [...usadas.values()] }],
+    eventos: [{ tipo: "SaidaExecutada", data: x.data, de: "em-decisao", para: "executado", por: x.por, planoVersao: caso.planoVersao, regras: [...usadas.values()], saidas: r.saidas }],
   };
 }

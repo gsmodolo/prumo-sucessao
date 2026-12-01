@@ -52,7 +52,7 @@ describe("textos do cartório", () => {
     expect(eventoPorExtenso({ ...base, tipo: "ParecerEmitido", por: "analista", pais: "B", decisao: "pede-documentos", regras: [{ id: "B-3", versao: 1 }] }, nomeDe)).toBe(
       "Parecer do país B: pede documentos (B-3)",
     );
-    expect(eventoPorExtenso({ ...base, para: "executado", tipo: "SaidaExecutada", por: "Operações", planoVersao: 1, regras: [{ id: "A-7", versao: 1 }] }, nomeDe)).toBe(
+    expect(eventoPorExtenso({ ...base, para: "executado", tipo: "SaidaExecutada", por: "Operações", planoVersao: 1, regras: [{ id: "A-7", versao: 1 }], saidas: [] }, nomeDe)).toBe(
       "Saída executada por Operações, com resgate pela regra A-7",
     );
   });
@@ -64,9 +64,9 @@ describe("textos da decisão, da saída e da auditoria", () => {
 
   it("a justificativa do parecer cita as regras pelo id e pelo título, sem recomendar nada", () => {
     const aprova = justificativaDoParecer("A", "aprova", [regra("A-6"), regra("A-2")]);
-    expect(aprova).toBe("No país A, o caso atende às regras A-6 (verificação do óbito) e A-2 (inventário), na versão 1 vigente na abertura.");
+    expect(aprova).toBe("No país A, o caso atende às regras A-6 v1 (verificação do óbito) e A-2 v1 (inventário), nas versões vigentes na abertura do caso.");
     const pede = justificativaDoParecer("B", "pede-documentos", [regra("B-3")], ["Procuração para representante local no país B"]);
-    expect(pede).toBe("No país B, falta procuração para representante local no país B para atender às regras B-3 (representante local).");
+    expect(pede).toBe("No país B, falta procuração para representante local no país B para atender às regras B-3 v1 (representante local).");
     for (const t of [aprova, pede, justificativaDoParecer("B", "nega", [regra("B-2")])]) expect(linguagemDeRecomendacao(t)).toEqual([]);
   });
 

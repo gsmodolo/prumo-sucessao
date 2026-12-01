@@ -17,6 +17,7 @@ import {
   emitirParecer,
   ensaiar,
   executarSaida,
+  regrasDoPais,
   transicionar,
 } from "../index";
 
@@ -93,7 +94,8 @@ function emDecisao(f: Familia, p: Plano): Caso {
 
 function aprovar(caso: Caso): Caso {
   for (const pais of caso.jurisdicoes) {
-    const r = emitirParecer(caso, { pais, decisao: "aprova", regras: [{ id: `${pais}-1`, versao: 1 }], justificativa: "ok", por: "analista", data: DECISAO }, regrasDemo);
+    const regras = regrasDoPais(caso, regrasDemo, pais).map((x) => ({ id: x.id, versao: x.versao }));
+    const r = emitirParecer(caso, { pais, decisao: "aprova", regras, justificativa: "ok", por: "analista", data: DECISAO }, regrasDemo);
     if (!r.ok) throw new Error(r.motivo);
     caso = r.caso;
   }
@@ -102,13 +104,13 @@ function aprovar(caso: Caso): Caso {
 
 /** Ações em qualquer ordem, com atores e citações às vezes errados, para exercitar as recusas. */
 /** Citações quase sempre certas para o país do parecer; às vezes inexistentes, de versão errada ou de outro país. */
-const VALIDAS: Record<string, string[]> = { A: ["A-1", "A-2", "A-7"], B: ["B-2", "B-3"], C: ["C-1"] };
+const VALIDAS: Record<string, string[]> = { A: ["A-2", "A-6"], B: ["B-2"], C: ["C-1"] };
 const citacoesPara = (pais: string): fc.Arbitrary<Citacao[]> =>
   fc.oneof(
     { weight: 5, arbitrary: fc.array(fc.record({ id: fc.constantFrom(...VALIDAS[pais]!), versao: fc.constant(1) }), { minLength: 1, maxLength: 2 }) },
     {
       weight: 1,
-      arbitrary: fc.array(fc.record({ id: fc.constantFrom("A-1", "A-99", "B-2", "C-1"), versao: fc.constantFrom(1, 2) }), { maxLength: 2 }),
+      arbitrary: fc.array(fc.record({ id: fc.constantFrom("A-1", "A-7", "A-99", "B-2", "C-1"), versao: fc.constantFrom(1, 2) }), { maxLength: 2 }),
     },
   );
 type Acao =
@@ -158,21 +160,30 @@ function rodar(f: Familia, p: Plano, acoes: Acao[]) {
 }
 
 describe("propriedades da decisão e da saída", () => {
-  it("ensaio = execução: a distribuição executada é a do ensaio na data do óbito, com o mesmo plano e as mesmas regras (invariante 6)", () => {
+  it("ensaio = execução: a distribuição executada é a do ensaio feito na abertura, mesmo com regra nova vigente depois do óbito (invariante 6)", () => {
+    // Uma versão 2 da A-2 (inventário mais caro e mais lento) passa a valer entre o óbito e a execução.
+    const a2 = regrasDemo.find((r) => r.id === "A-2")!;
+    if (a2.efeito.tipo !== "prazo-de-recebimento") throw new Error("A-2 mudou de efeito");
+    const a2v2 = { ...a2, versao: 2, vigenteDesde: "2026-12-20", efeito: { ...a2.efeito, prazoMeses: { min: 9, max: 18 }, custoPercentual: { min: 8, max: 14 } } };
+    const regrasNaExecucao = [...regrasDemo, a2v2];
     let executados = 0;
     fc.assert(
       fc.property(familia, plano, escolhas, (f, p, e) => {
-        const r = executarSaida(aprovar(emDecisao(f, p)), { por: "operacoes", data: DECISAO, escolhas: e }, { familia: f, plano: p, regras: regrasDemo });
+        // O oráculo é o ensaio que o assessor viu na abertura, antes de a versão 2 existir.
+        const naAbertura = ensaiar(f, p, regrasDemo, ABERTURA);
+        const r = executarSaida(aprovar(emDecisao(f, p)), { por: "operacoes", data: DECISAO, escolhas: e }, { familia: f, plano: p, regras: regrasNaExecucao });
         if (!r.ok) return; // escolha impossível (resgate de imóvel, parcela que não existe): recusada inteira
         executados++;
-        expect(r.caso.execucao!.distribuicao).toEqual(ensaiar(f, p, regrasDemo, ABERTURA));
+        expect(r.caso.execucao!.distribuicao).toEqual(naAbertura);
+        // A versão nova mudaria o resultado se a execução usasse a data de hoje: a propriedade tem dente.
+        expect(ensaiar(f, p, regrasNaExecucao, DECISAO)).not.toEqual(naAbertura);
       }),
       { numRuns: 1000 },
     );
     expect(executados).toBeGreaterThan(200); // a propriedade não é vazia
   });
 
-  it("a soma das saídas é a posição: penalidade + líquido = posição, em centavos exatos, com o percentual da regra do país do bem", () => {
+  it("a soma das saídas é a posição: por bem, as posições somam o valor do bem, e penalidade + líquido = posição, em centavos exatos, com o percentual da regra do país do bem", () => {
     let resgates = 0;
     fc.assert(
       fc.property(familia, plano, escolhas, (f, p, e) => {
@@ -200,7 +211,10 @@ describe("propriedades da decisão e da saída", () => {
           expect(c(s.penalidade)).toBe(Math.round((c(s.posicao) * pct) / 100));
           expect(s.penalidade).toBeGreaterThanOrEqual(0);
         }
-        expect(saidas.reduce((t, s) => t + c(s.posicao), 0)).toBe(parcelas.reduce((t, q) => t + c(q.valor), 0));
+        // A posição de cada bem, somada entre os herdeiros, é o valor do bem, centavo por centavo.
+        for (const bem of f.bens) {
+          expect(saidas.filter((x) => x.bemId === bem.id).reduce((t, x) => t + c(x.posicao), 0)).toBe(c(bem.valor));
+        }
       }),
       { numRuns: 300 },
     );
@@ -226,14 +240,20 @@ describe("propriedades da decisão e da saída", () => {
     expect(executados).toBeGreaterThan(50);
   });
 
-  it("todo parecer emitido cita só regras que existem, do próprio país, na versão vigente (invariante 7)", () => {
+  it("todo parecer emitido cita só regras que existem, do próprio país, na versão vigente e aplicadas pelo caso (invariante 7)", () => {
     fc.assert(
       fc.property(familia, plano, fc.array(acao, { minLength: 12, maxLength: 30 }), (f, p, acoes) => {
         const { eventos } = rodar(f, p, acoes);
+        // Oráculo de pertinência: o que o ensaio da abertura citou, mais a verificação do óbito (A-6).
+        const ensaio = ensaiar(f, p, regrasDemo, ABERTURA);
+        const aplicadas = new Set(["A-6@1", ...[...ensaio.recebimentos.flatMap((r) => r.regras), ...ensaio.alertas.map((a) => a.regra)].map((c) => `${c.id}@${c.versao}`)]);
         for (const e of eventos) {
           if (e.tipo !== "ParecerEmitido") continue;
           expect(e.regras.length).toBeGreaterThan(0);
-          for (const c of e.regras) expect(EXISTENTES.has(`${c.id}@${c.versao}@${e.pais}`)).toBe(true);
+          for (const c of e.regras) {
+            expect(EXISTENTES.has(`${c.id}@${c.versao}@${e.pais}`)).toBe(true);
+            expect(aplicadas.has(`${c.id}@${c.versao}`)).toBe(true);
+          }
         }
       }),
       { numRuns: 300 },

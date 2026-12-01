@@ -2,16 +2,22 @@
 // verifica de novo a cada vez que a tela desenha. O fio de prumo liga os registros: onde a cadeia quebra,
 // ele fica tijolo e tracejado dali para baixo.
 import { sha256 } from "../adaptadores/sha256";
-import { type Papel, type Registro, verificar } from "../dominio";
-import { adulterarRegistro, restaurarCadeia, useCasoDemo } from "./casoDemo";
+import { type Registro, conferirEventos, verificar } from "../dominio";
+import { type Adulteracao, SEGREDO, adulterarRegistro, restaurarCadeia, useCasoDemo } from "./casoDemo";
 import { IconeAtencao, IconeOk } from "./Icones";
 import { dataPorExtenso } from "./formato";
 import { NOME_DA_ACAO, NOME_DO_ESTADO, NOME_DO_PAPEL, resumoDaCadeia } from "./formatoCartorio";
 import "./decisao.css";
 
 const curto = (hash: string) => hash.slice(0, 10);
-const nomeDaAcao = (acao: string) => NOME_DA_ACAO[acao as keyof typeof NOME_DA_ACAO] ?? acao;
-const nomeDoEstado = (e: string | null) => (e === null ? "" : (NOME_DO_ESTADO[e as keyof typeof NOME_DO_ESTADO] ?? e).toLowerCase());
+const nomeDoEstado = (e: Registro["de"]) => (e === null ? "" : NOME_DO_ESTADO[e].toLowerCase());
+
+const ADULTERACOES: { como: Adulteracao; rotulo: (n: number) => string }[] = [
+  { como: "antedatar", rotulo: (n) => `alguém antedata o registro ${n} no banco` },
+  { como: "antedatar-e-refazer-o-hash", rotulo: () => "antedata e refaz o hash dele" },
+  { como: "antedatar-e-refazer-tudo", rotulo: () => "antedata e refaz todos os hashes até o fim" },
+  { como: "apagar-o-ultimo", rotulo: () => "apaga o último registro" },
+];
 
 export function Auditoria() {
   const demo = useCasoDemo();
@@ -27,8 +33,10 @@ export function Auditoria() {
       </section>
     );
   }
-  const { cadeia } = demo;
-  const v = verificar(cadeia, sha256);
+  const { cadeia, ancora, caso, eventos } = demo;
+  const naCadeia = verificar(cadeia, sha256, ancora);
+  // Com a cadeia íntegra, os eventos guardados (com valores e motivos) ainda precisam bater com ela.
+  const v = naCadeia.ok ? ((c) => (c.ok ? naCadeia : c))(conferirEventos(cadeia, caso, eventos, sha256, SEGREDO)) : naCadeia;
   const quebra = v.ok ? null : v.n;
   const alvo = Math.min(5, cadeia.length - 1);
 
@@ -45,12 +53,11 @@ export function Auditoria() {
             versão. Nome, documento e motivo escrito ficam fora.
           </p>
           <div className="alavancas">
-            <button type="button" className="alavanca" onClick={() => adulterarRegistro(alvo, false)}>
-              Simular: alguém antedata o registro {alvo} no banco
-            </button>
-            <button type="button" className="alavanca" onClick={() => adulterarRegistro(alvo, true)}>
-              Simular: antedata e refaz o hash dele
-            </button>
+            {ADULTERACOES.map((a) => (
+              <button key={a.como} type="button" className="alavanca" onClick={() => adulterarRegistro(alvo, a.como)}>
+                Simular: {a.rotulo(alvo)}
+              </button>
+            ))}
             {!v.ok && (
               <button type="button" className="alavanca alavanca--forte" onClick={restaurarCadeia}>
                 Simular: restaurar a cópia íntegra
@@ -97,12 +104,14 @@ export function Auditoria() {
         {v.ok && cadeia.length > 0 && (
           <p className="saida__prova">
             <IconeOk />
-            Último hash: <span className="num">{curto(v.ultimo)}</span>. Quem guarda este número confere, depois, que nada antes dele mudou.
+            Último hash: <span className="num">{curto(v.ultimo)}</span>, igual à âncora guardada fora do sistema. Os eventos guardados
+            conferem com o hash de conteúdo de cada registro.
           </p>
         )}
         <p className="laudo">
-          Limite conhecido: quem refizer todos os hashes, do registro alterado até o último, passa nesta conferência. Por isso o
-          último hash precisa ser guardado fora do sistema (na demonstração, não é).
+          A âncora (quantos registros e o hash do último) avança a cada registro legítimo e fica fora da trilha: sem ela, quem
+          apagasse o fim ou refizesse todos os hashes passaria na conferência. Na demonstração, ela fica no navegador, separada da
+          trilha; o pseudônimo leva um segredo do cartório, que não vai para o registro.
         </p>
       </section>
     </div>
@@ -110,7 +119,7 @@ export function Auditoria() {
 }
 
 function Linha({ r, situacao }: { r: Registro; situacao: "ok" | "quebra" | "depois" }) {
-  const papel = NOME_DO_PAPEL[r.papel as Papel] ?? r.papel;
+  const papel = NOME_DO_PAPEL[r.papel];
   return (
     <tr className={`cadeia__registro cadeia__registro--${situacao}`} aria-current={situacao === "quebra" ? "true" : undefined}>
       <th scope="row" className="cadeia__n">
@@ -120,7 +129,7 @@ function Linha({ r, situacao }: { r: Registro; situacao: "ok" | "quebra" | "depo
         {situacao === "depois" && <span className="so-leitor"> (não confiável)</span>}
       </th>
       <td className="num cadeia__data">{dataPorExtenso(r.instante)}</td>
-      <td>{nomeDaAcao(r.acao)}</td>
+      <td>{NOME_DA_ACAO[r.acao]}</td>
       <td>
         {papel}
         {r.ator !== "sistema" && <span className="saida__motivo">{r.ator}</span>}

@@ -7,6 +7,7 @@ import {
   type Citacao,
   type Decisao as TipoDecisao,
   type Ensaio,
+  type EscolhaDeSaida,
   type Familia,
   type Plano,
   type Regra,
@@ -15,11 +16,12 @@ import {
   calcularSaidas,
   ensaiar,
   parecerVigente,
+  regrasDoPais,
 } from "../dominio";
 import { emitirParecerDemo, escolherSaida, executar, executarSaidaDemo, nomeNoCaso } from "./casoDemo";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
 import { dataPorExtenso } from "./formato";
-import { NOME_DA_DECISAO, dinheiro, justificativaDoParecer } from "./formatoCartorio";
+import { NOME_DA_DECISAO, dinheiro, justificativaDoParecer, somarEmCentavos } from "./formatoCartorio";
 import "./decisao.css";
 
 const nomeDe = nomeNoCaso;
@@ -32,17 +34,6 @@ function distribuicaoDoCaso(familia: Familia, plano: Plano, regras: Regra[], cas
     if (erro instanceof EnsaioImpossivel) return null;
     throw erro;
   }
-}
-
-/** As regras do país que o ensaio do caso aplicou (e a regra de verificação, no país do titular). */
-function regrasDoPais(caso: Caso, ensaio: Ensaio | null, regras: Regra[], pais: string): Regra[] {
-  const citadas = [caso.regra, ...(ensaio?.recebimentos.flatMap((r) => r.regras) ?? []), ...(ensaio?.alertas.map((a) => a.regra) ?? [])];
-  const unicas = new Map<string, Regra>();
-  for (const c of citadas) {
-    const r = regras.find((x) => x.id === c.id && x.versao === c.versao);
-    if (r && r.pais === pais) unicas.set(chave(c), r);
-  }
-  return [...unicas.values()].sort((a, b) => a.id.localeCompare(b.id, "pt-BR", { numeric: true }));
 }
 
 const ESTADO_DO_PARECER: Record<TipoDecisao | "falta", { classe: string; icone: ReactNode; rotulo: string }> = {
@@ -63,7 +54,7 @@ export function DecisaoDoCaso({
   familia: Familia;
   plano: Plano;
   regras: Regra[];
-  escolhas: { herdeiroId: string; bemId: string; tipo: "portabilidade" | "resgate" }[];
+  escolhas: EscolhaDeSaida[];
 }) {
   const ensaio = distribuicaoDoCaso(familia, plano, regras, caso);
   return (
@@ -75,7 +66,7 @@ export function DecisaoDoCaso({
         </div>
         <div className="pareceres">
           {caso.jurisdicoes.map((pais) => (
-            <ParecerDoPais key={pais} caso={caso} pais={pais} regras={regras} citaveis={regrasDoPais(caso, ensaio, regras, pais)} familia={familia} />
+            <ParecerDoPais key={pais} caso={caso} pais={pais} regras={regras} citaveis={regrasDoPais(caso, regras, pais)} familia={familia} />
           ))}
         </div>
       </section>
@@ -90,8 +81,7 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
   const aberto = caso.estado === "em-decisao" && parecer?.decisao !== "aprova";
   const citadas = (parecer?.regras ?? []).map((c) => regras.find((r) => r.id === c.id && r.versao === c.versao)!).filter(Boolean);
   // O documento que uma regra do país pede (ex.: a procuração da B-3), para o analista poder pedi-lo.
-  const comDocumento = regras.find((r) => r.pais === pais && "documento" in r.efeito && citaveis.some((c) => c.id === r.id)) ??
-    regras.find((r) => r.pais === pais && r.efeito.tipo === "exige-representante-local");
+  const comDocumento = citaveis.find((r) => "documento" in r.efeito);
   const documento = comDocumento && "documento" in comDocumento.efeito ? comDocumento.efeito.documento : null;
   const pedido = documento !== null && caso.documentosPedidos.includes(documento);
   const recebido = documento !== null && caso.documentosRecebidos.includes(documento);
@@ -141,7 +131,7 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
               type="button"
               className="alavanca alavanca--forte"
               onClick={() =>
-                emitirParecerDemo({ pais, decisao: "aprova", regras: citaveis.map(citar), justificativa: justificativaDoParecer(pais, "aprova", citaveis) })
+                emitirParecerDemo({ pais, decisao: "aprova", regras: citaveis.map(citacaoDe), justificativa: justificativaDoParecer(pais, "aprova", citaveis) })
               }
             >
               Simular: o analista aprova ({ids})
@@ -155,7 +145,7 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
                 emitirParecerDemo({
                   pais,
                   decisao: "pede-documentos",
-                  regras: [citar(comDocumento)],
+                  regras: [citacaoDe(comDocumento)],
                   documentos: [documento],
                   justificativa: justificativaDoParecer(pais, "pede-documentos", [comDocumento], [documento]),
                 })
@@ -167,7 +157,7 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
           <button
             type="button"
             className="alavanca"
-            onClick={() => emitirParecerDemo({ pais, decisao: "nega", regras: citaveis.map(citar), justificativa: justificativaDoParecer(pais, "nega", citaveis) })}
+            onClick={() => emitirParecerDemo({ pais, decisao: "nega", regras: citaveis.map(citacaoDe), justificativa: justificativaDoParecer(pais, "nega", citaveis) })}
           >
             Simular: o analista nega
           </button>
@@ -184,7 +174,7 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
   );
 }
 
-const citar = (r: Regra): Citacao => ({ id: r.id, versao: r.versao });
+const citacaoDe = (r: Regra): Citacao => ({ id: r.id, versao: r.versao });
 const juntarIds = (rs: Regra[]) => {
   const ids = rs.map((r) => r.id);
   return ids.length <= 1 ? (ids[0] ?? "") : `${ids.slice(0, -1).join(", ")} e ${ids.at(-1)}`;
@@ -203,14 +193,14 @@ function SaidaDoCaso({
   plano: Plano;
   regras: Regra[];
   ensaio: Ensaio;
-  escolhas: { herdeiroId: string; bemId: string; tipo: "portabilidade" | "resgate" }[];
+  escolhas: EscolhaDeSaida[];
 }) {
   const executado = caso.execucao;
   const previa = calcularSaidas(ensaio, familia, regras, escolhas);
   const saidas: Saida[] = executado ? executado.saidas : previa.ok ? previa.saidas : [];
   const podeResgatar = (s: Saida) => calcularSaidas(ensaio, familia, regras, [{ herdeiroId: s.herdeiroId, bemId: s.bemId, tipo: "resgate" }]).ok;
   const bem = (id: string) => familia.bens.find((b) => b.id === id)!;
-  const soma = (f: (s: Saida) => number) => Math.round(saidas.reduce((t, s) => t + Math.round(f(s) * 100), 0)) / 100;
+  const soma = (f: (s: Saida) => number) => somarEmCentavos(saidas.map(f));
   const total = { posicao: soma((s) => s.posicao), penalidade: soma((s) => s.penalidade), liquido: soma((s) => s.liquido) };
   const resgates = saidas.filter((s) => s.tipo === "resgate");
   const igualAoEnsaio = executado ? JSON.stringify(executado.distribuicao) === JSON.stringify(ensaiar(familia, plano, regras, caso.abertoEm)) : null;

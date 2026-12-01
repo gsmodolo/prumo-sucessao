@@ -29,6 +29,9 @@ export const NOME_DO_ESTADO: Record<EstadoCaso, string> = {
   revogado: "Revogado",
 };
 
+/** Soma valores em reais sem erro de ponto flutuante: em centavos inteiros, e volta para reais. */
+export const somarEmCentavos = (valores: readonly number[]) => valores.reduce((t, v) => t + Math.round(v * 100), 0) / 100;
+
 const MOEDA = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 /** Valor exato da saída, com centavos: "R$ 18.000,00". O espaço do Intl vira espaço comum. */
 export const dinheiro = (v: number) => MOEDA.format(v).replace(/\s/g, " ");
@@ -63,19 +66,18 @@ export const NOME_DA_ACAO: Record<EventoCaso["tipo"], string> = {
   SaidaExecutada: "Saída executada",
 };
 
-const regraPorExtenso = (r: Regra) => `${r.id} (${minuscula(r.titulo)})`;
+const regraPorExtenso = (r: Regra) => `${r.id} v${r.versao} (${minuscula(r.titulo)})`;
 
 /** A justificativa do parecer, montada só das regras citadas. Afirma o que a regra diz; não recomenda nada. */
 export function justificativaDoParecer(pais: string, decisao: Decisao, regras: readonly Regra[], documentos: readonly string[] = []): string {
   const citadas = juntar(regras.map(regraPorExtenso));
-  const versao = regras.every((r) => r.versao === 1) ? "versão 1" : "versões citadas";
   switch (decisao) {
     case "aprova":
-      return `No país ${pais}, o caso atende às regras ${citadas}, na ${versao} vigente na abertura.`;
+      return `No país ${pais}, o caso atende às regras ${citadas}, nas versões vigentes na abertura do caso.`;
     case "pede-documentos":
       return `No país ${pais}, falta ${juntar(documentos.map(minuscula))} para atender às regras ${citadas}.`;
     case "nega":
-      return `No país ${pais}, o caso não atende às regras ${citadas}, na ${versao} vigente na abertura.`;
+      return `No país ${pais}, o caso não atende às regras ${citadas}, nas versões vigentes na abertura do caso.`;
   }
 }
 
@@ -122,8 +124,8 @@ export function resumoDoCaso(caso: Caso, nomeDe: NomeDe, dia?: string): string {
     }
     case "executado": {
       const x = caso.execucao!;
-      const total = x.saidas.reduce((t, s) => t + s.liquido, 0);
-      const penalidade = x.saidas.reduce((t, s) => t + s.penalidade, 0);
+      const total = somarEmCentavos(x.saidas.map((s) => s.liquido));
+      const penalidade = somarEmCentavos(x.saidas.map((s) => s.penalidade));
       const pessoas = new Set(x.saidas.map((s) => s.herdeiroId)).size;
       return `Executado em ${dataLonga(x.data)}: ${reais(total)} a ${pessoas} pessoas${penalidade > 0 ? `, depois de ${reais(penalidade)} de penalidade de resgate` : ", tudo por portabilidade"}.`;
     }

@@ -87,6 +87,8 @@ export interface Caso {
   analistaId: string;
   /** Quem executa a saída (Operações): não pede, não confirma e não decide. */
   executorId: string;
+  /** As regras que o ensaio da abertura aplicou, mais a de verificação do óbito: o parecer só cita estas. */
+  regrasAplicadas: Citacao[];
   /** Países cujas regras o ensaio alcança: cada um precisa de parecer. O do titular vem primeiro. */
   jurisdicoes: string[];
   /** Os pareceres na ordem em que saíram; vale o último de cada país. */
@@ -143,6 +145,6 @@ export type EventoCaso =
   | (Base & { tipo: "PrazoEncerrado" })
   | (Base & { tipo: "CasoRevogado"; por: string; motivo: string })
   | (Base & { tipo: "ParecerEmitido"; por: string; pais: string; decisao: Decisao; regras: Citacao[] })
-  | (Base & { tipo: "SaidaExecutada"; por: string; planoVersao: number | null; regras: Citacao[] });
+  | (Base & { tipo: "SaidaExecutada"; por: string; planoVersao: number | null; regras: Citacao[]; saidas: Saida[] });
 
 export type ResultadoCaso = { ok: true; caso: Caso; eventos: EventoCaso[] } | { ok: false; motivo: string };

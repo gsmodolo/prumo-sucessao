@@ -7,12 +7,14 @@ import { familiaRivera, planoRiveraV1, regrasDemo } from "../../dados";
 import {
   type Caso,
   type Comando,
+  type EstadoCaso,
   type EventoCaso,
   type Lancamento,
   type Registro,
   GENESE,
   abrirCaso,
   anexar,
+  conferirEventos,
   emitirParecer,
   executarSaida,
   lancamentosDoCaso,
@@ -21,9 +23,11 @@ import {
 } from "../index";
 
 const sha256 = (texto: string) => createHash("sha256").update(texto, "utf8").digest("hex");
+/** O segredo do cartório: sem ele, ninguém refaz os pseudônimos por tentativa. */
+const SEGREDO = "segredo-de-teste-do-cartorio";
 
 /** A história inteira: abertura, verificação, uma contestação negada, prazo, pareceres e execução. */
-function historiaCompleta(): { caso: Caso; eventos: EventoCaso[]; estados: string[] } {
+function historiaCompleta(): { caso: Caso; eventos: EventoCaso[]; estados: EstadoCaso[] } {
   const r = abrirCaso({
     id: "rivera-1",
     familia: familiaRivera,
@@ -39,7 +43,7 @@ function historiaCompleta(): { caso: Caso; eventos: EventoCaso[]; estados: strin
   if (!r.ok) throw new Error(r.motivo);
   let caso = r.caso;
   const eventos = [...r.eventos];
-  const estados: string[] = [caso.estado];
+  const estados: EstadoCaso[] = [caso.estado];
   const passo = (res: ReturnType<typeof transicionar>) => {
     if (!res.ok) throw new Error(res.motivo);
     caso = res.caso;
@@ -72,10 +76,51 @@ function historiaCompleta(): { caso: Caso; eventos: EventoCaso[]; estados: strin
 }
 
 function cadeiaDa(h = historiaCompleta()): Registro[] {
-  return lancamentosDoCaso(h.caso, h.eventos, sha256).reduce<Registro[]>((c, l) => anexar(c, l, sha256), []);
+  return lancamentosDoCaso(h.caso, h.eventos, sha256, SEGREDO).reduce<Registro[]>((c, l) => anexar(c, l, sha256), []);
 }
 
 describe("cadeia de auditoria", () => {
+  const ancoraDe = (c: Registro[]) => ({ registros: c.length, ultimo: c.at(-1)!.hash });
+
+  it("com a âncora guardada fora, apagar os últimos registros é detectado", () => {
+    const cadeia = cadeiaDa();
+    expect(verificar(cadeia.slice(0, -2), sha256).ok).toBe(true); // sem âncora, o corte no fim passa
+    expect(verificar(cadeia.slice(0, -2), sha256, ancoraDe(cadeia)).ok).toBe(false);
+  });
+
+  it("com a âncora, adulterar o último registro e refazer o hash dele é detectado", () => {
+    const cadeia = cadeiaDa();
+    const n = cadeia.length - 1;
+    const refeita = anexar(cadeia.slice(0, n), { ...cadeia[n]!, instante: "2026-11-01" }, sha256);
+    expect(verificar(refeita, sha256).ok).toBe(true);
+    expect(verificar(refeita, sha256, ancoraDe(cadeia))).toMatchObject({ ok: false, n });
+  });
+
+  it("com a âncora, adulterar no meio e refazer todos os hashes até o fim é detectado", () => {
+    const cadeia = cadeiaDa();
+    const falsos = cadeia.map((r, i) => (i === 5 ? { ...r, instante: "2026-11-01" } : r));
+    const refeita = falsos.reduce<Registro[]>((c, l) => anexar(c, l, sha256), []);
+    expect(verificar(refeita, sha256).ok).toBe(true);
+    expect(verificar(refeita, sha256, ancoraDe(cadeia)).ok).toBe(false);
+  });
+
+  it("sem o segredo, o dicionário com os nomes do caso não reverte nenhum pseudônimo", () => {
+    const cadeia = cadeiaDa();
+    const ids = ["carlos", "helena", "ana", "bruno", "sofia", "marta", "analista", "operacoes"];
+    const palpites = new Set(ids.flatMap((id) => [sha256(`pessoa|rivera-1|${id}`), sha256(`pessoa||rivera-1|${id}`)].map((h) => `p-${h.slice(0, 8)}`)));
+    for (const r of cadeia) expect(palpites.has(r.ator)).toBe(false);
+  });
+
+  it("mudar o conteúdo de um evento guardado, como o valor de uma saída, é detectado ao conferir com a cadeia", () => {
+    const h = historiaCompleta();
+    const cadeia = cadeiaDa(h);
+    expect(conferirEventos(cadeia, h.caso, h.eventos, sha256, SEGREDO)).toEqual({ ok: true });
+    const eventos = h.eventos.map((e) =>
+      e.tipo === "SaidaExecutada" ? { ...e, saidas: e.saidas.map((s, i) => (i === 0 ? { ...s, liquido: s.liquido + 1000 } : s)) } : e,
+    );
+    expect(conferirEventos(cadeia, h.caso, eventos, sha256, SEGREDO)).toMatchObject({ ok: false, n: cadeia.length - 1 });
+  });
+
   it("uma cadeia íntegra verifica: o primeiro registro parte da gênese e cada um aponta o hash do anterior", () => {
     const cadeia = cadeiaDa();
     expect(cadeia[0]!.hashAnterior).toBe(GENESE);
@@ -114,7 +159,7 @@ describe("cadeia de auditoria", () => {
 
   it("adulterar um campo de um registro quebra a cadeia exatamente nele (invariante 9)", () => {
     const cadeia = cadeiaDa();
-    const adulterada = cadeia.map((r, i) => (i === 5 ? { ...r, para: "executado" } : r));
+    const adulterada = cadeia.map((r, i) => (i === 5 ? { ...r, para: "executado" as const } : r));
     expect(verificar(adulterada, sha256)).toMatchObject({ ok: false, n: 5 });
   });
 
@@ -135,6 +180,7 @@ describe("cadeia de auditoria", () => {
 
 const lancamento: fc.Arbitrary<Lancamento> = fc.record({
   caso: fc.constantFrom("c-1a2b3c4d"),
+  conteudo: fc.constantFrom("aa11", "bb22"),
   ator: fc.constantFrom("p-0000aaaa", "p-1111bbbb", "sistema"),
   papel: fc.constantFrom("solicitante", "confirmador", "analista", "operacoes", "interessado", "sistema"),
   acao: fc.constantFrom("CasoAberto", "ConfirmacaoRecebida", "ParecerEmitido", "SaidaExecutada"),
@@ -143,7 +189,7 @@ const lancamento: fc.Arbitrary<Lancamento> = fc.record({
   para: fc.constantFrom("aberto", "em-verificacao", "em-decisao", "executado"),
   regras: fc.array(fc.constantFrom("A-2@1", "A-7@1", "B-2@1"), { maxLength: 2 }),
 });
-const CAMPOS = ["caso", "ator", "papel", "acao", "instante", "de", "para", "regras", "n", "hashAnterior", "hash"] as const;
+const CAMPOS = ["caso", "conteudo", "ator", "papel", "acao", "instante", "de", "para", "regras", "n", "hashAnterior", "hash"] as const;
 
 describe("propriedades da cadeia de auditoria", () => {
   it("qualquer campo adulterado em qualquer registro quebra a cadeia exatamente nele (invariante 9)", () => {

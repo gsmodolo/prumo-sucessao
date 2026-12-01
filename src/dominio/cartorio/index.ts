@@ -26,4 +26,5 @@ export {
   emitirParecer,
   executarSaida,
   parecerVigente,
+  regrasDoPais,
 } from "./decisao";

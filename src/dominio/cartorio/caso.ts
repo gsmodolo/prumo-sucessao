@@ -64,12 +64,16 @@ export function abrirCaso(p: AberturaDeCaso): ResultadoCaso {
     throw erro;
   }
   const herdeiros = [...new Set(ensaio.recebimentos.map((r) => r.herdeiroId))];
-  const citadas = [...ensaio.recebimentos.flatMap((r) => r.regras), ...ensaio.alertas.map((a) => a.regra)];
+  const citacao: Citacao = { id: regra.id, versao: regra.versao };
+  const aplicadas = new Map<string, Citacao>();
+  for (const c of [citacao, ...ensaio.recebimentos.flatMap((r) => r.regras), ...ensaio.alertas.map((a) => a.regra)]) {
+    aplicadas.set(`${c.id}@${c.versao}`, c);
+  }
+  const regrasAplicadas = [...aplicadas.values()];
   const paisDe = new Map(p.regras.map((r) => [r.id, r.pais]));
-  const outros = new Set(citadas.map((c) => paisDe.get(c.id)).filter((x): x is string => x !== undefined && x !== titular.residencia));
+  const outros = new Set(regrasAplicadas.map((c) => paisDe.get(c.id)).filter((x): x is string => x !== undefined && x !== titular.residencia));
   const jurisdicoes = [titular.residencia, ...[...outros].sort()];
 
-  const citacao: Citacao = { id: regra.id, versao: regra.versao };
   const caso: Caso = {
     id: p.id,
     familiaId: p.familia.id,
@@ -81,6 +85,7 @@ export function abrirCaso(p: AberturaDeCaso): ResultadoCaso {
     confirmadores: [...confirmadores],
     analistaId: p.analistaId,
     executorId: p.executorId,
+    regrasAplicadas,
     jurisdicoes,
     pareceres: [],
     execucao: null,

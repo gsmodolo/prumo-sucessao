@@ -6,6 +6,7 @@ import { sha256 } from "../adaptadores/sha256";
 import { cartorioRivera, familiaRivera, regrasDemo } from "../dados";
 import {
   type Caso,
+  type Ancora,
   type Comando,
   type EscolhaDeSaida,
   type EventoCaso,
@@ -28,6 +29,8 @@ export interface CasoDemo {
   eventos: EventoCaso[];
   /** A trilha de auditoria como gravada: um registro por evento. A adulteração simulada mexe só nela. */
   cadeia: Registro[];
+  /** O ponto de controle guardado "fora do sistema": avança só com registro legítimo, nunca com a adulteração. */
+  ancora: Ancora;
   /** O que cada herdeiro escolheu para a saída antes da execução (sem escolha = portabilidade). */
   escolhas: EscolhaDeSaida[];
   /** O dia simulado do caso: cada ação acontece nele; "passar o prazo" o adianta. */
@@ -36,7 +39,21 @@ export interface CasoDemo {
   retorno: { tipo: "recusa" | "nada-mudou"; texto: string } | null;
 }
 
-const CHAVE = "prumo:caso-rivera:v3";
+const CHAVE = "prumo:caso-rivera:v4";
+const CHAVE_SEGREDO = "prumo:segredo-do-cartorio";
+
+/**
+ * O segredo do cartório que entra nos pseudônimos: sorteado uma vez por navegador e guardado à parte do caso.
+ * Sem ele, quem lê o registro público não refaz os pseudônimos com um dicionário de nomes.
+ */
+function segredoDoCartorio(): string {
+  const guardado = ler<string>(CHAVE_SEGREDO);
+  if (typeof guardado === "string" && guardado.length >= 32) return guardado;
+  const novo = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  gravar(CHAVE_SEGREDO, novo);
+  return novo;
+}
+export const SEGREDO = segredoDoCartorio();
 /** O que vem do navegador pode estar velho ou adulterado: sem o formato mínimo, a demo recomeça. */
 function valido(d: CasoDemo | null): CasoDemo | null {
   const ok =
@@ -44,6 +61,8 @@ function valido(d: CasoDemo | null): CasoDemo | null {
     typeof d.dia === "string" &&
     Array.isArray(d.eventos) &&
     Array.isArray(d.cadeia) &&
+    d.ancora &&
+    typeof d.ancora.ultimo === "string" &&
     Array.isArray(d.escolhas) &&
     d.caso &&
     typeof d.caso.estado === "string" &&
@@ -75,14 +94,20 @@ export function useCasoDemo(): CasoDemo | null {
 export function abrirCasoDemo(familia: Familia, plano: Plano, data: string): string | null {
   const r = abrirCaso({ id: "rivera-1", familia, plano, regras: regrasDemo, data, ...cartorioRivera });
   if (!r.ok) return r.motivo;
-  publicar({ caso: r.caso, eventos: r.eventos, cadeia: registrar([], r.caso, r.eventos), escolhas: [], dia: data, retorno: null });
+  const cadeia = registrar([], r.caso, r.eventos);
+  publicar({ caso: r.caso, eventos: r.eventos, cadeia, ancora: ancoraDe(cadeia), escolhas: [], dia: data, retorno: null });
   return null;
 }
 
 /** Cada evento novo vira um registro na trilha de auditoria. */
 function registrar(cadeia: Registro[], caso: Caso, eventos: readonly EventoCaso[]): Registro[] {
-  return lancamentosDoCaso(caso, eventos, sha256).reduce((c, l) => anexar(c, l, sha256), cadeia);
+  return lancamentosDoCaso(caso, eventos, sha256, SEGREDO).reduce((c, l) => anexar(c, l, sha256), cadeia);
 }
+
+const ancoraDe = (cadeia: Registro[]): Ancora => ({ registros: cadeia.length, ultimo: cadeia.at(-1)?.hash ?? "" });
+
+/** Registro legítimo: a cadeia cresce e a âncora guardada fora acompanha. */
+const comRegistros = (cadeia: Registro[]) => ({ cadeia, ancora: ancoraDe(cadeia) });
 
 function aplicar(r: ResultadoCaso): void {
   if (!atual) return;
@@ -95,7 +120,7 @@ function aplicar(r: ResultadoCaso): void {
     ...atual,
     caso: r.caso,
     eventos: [...atual.eventos, ...r.eventos],
-    cadeia: registrar(atual.cadeia, r.caso, r.eventos),
+    ...comRegistros(registrar(atual.cadeia, r.caso, r.eventos)),
     retorno,
   });
 }
@@ -120,21 +145,27 @@ export function executarSaidaDemo(familia: Familia, plano: Plano, por: string): 
   if (atual) aplicar(executarSaida(atual.caso, { por, data: atual.dia, escolhas: atual.escolhas }, { familia, plano, regras: regrasDemo }));
 }
 
+export type Adulteracao = "antedatar" | "antedatar-e-refazer-o-hash" | "antedatar-e-refazer-tudo" | "apagar-o-ultimo";
+
 /**
- * Simula alguém mexendo direto no banco: muda um campo do registro `n` gravado (a data, para antes),
- * e, se `refazerHash`, recalcula o hash dele para disfarçar. A verificação roda sobre o que está gravado.
+ * Simula alguém mexendo direto no banco da trilha: antedata o registro `n` em 30 dias (e, para disfarçar,
+ * refaz o hash dele ou a cadeia inteira dali em diante) ou apaga o último registro. A âncora não muda.
  */
-export function adulterarRegistro(n: number, refazerHash: boolean): void {
+export function adulterarRegistro(n: number, como: Adulteracao): void {
   if (!atual || !atual.cadeia[n]) return;
-  const original = atual.cadeia[n];
-  const falso = { ...original, instante: somarDias(original.instante, -30) };
-  const trocado = refazerHash ? anexar(atual.cadeia.slice(0, n), falso, sha256)[n]! : falso;
-  publicar({ ...atual, cadeia: atual.cadeia.map((r, i) => (i === n ? trocado : r)), retorno: null });
+  const { cadeia } = atual;
+  const falso = { ...cadeia[n]!, instante: somarDias(cadeia[n]!.instante, -30) };
+  let nova: Registro[];
+  if (como === "apagar-o-ultimo") nova = cadeia.slice(0, -1);
+  else if (como === "antedatar") nova = cadeia.map((r, i) => (i === n ? falso : r));
+  else if (como === "antedatar-e-refazer-o-hash") nova = cadeia.map((r, i) => (i === n ? anexar(cadeia.slice(0, n), falso, sha256)[n]! : r));
+  else nova = cadeia.map((r, i) => (i === n ? falso : r)).reduce<Registro[]>((c, l) => anexar(c, l, sha256), []);
+  publicar({ ...atual, cadeia: nova, retorno: null });
 }
 
 /** Refaz a trilha a partir dos eventos do caso: a cópia íntegra. */
 export function restaurarCadeia(): void {
-  if (atual) publicar({ ...atual, cadeia: registrar([], atual.caso, atual.eventos), retorno: null });
+  if (atual) publicar({ ...atual, ...comRegistros(registrar([], atual.caso, atual.eventos)), retorno: null });
 }
 
 export function adiantarDias(dias: number): void {

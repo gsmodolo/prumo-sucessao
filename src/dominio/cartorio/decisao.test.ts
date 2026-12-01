@@ -3,7 +3,7 @@
 // Família Rivera (FICTÍCIA), plano v1. Valores esperados tirados das regras A-7 (3%) e A-8 (1%).
 import { describe, expect, it } from "vitest";
 import { familiaRivera, planoRiveraV1, regrasDemo } from "../../dados";
-import { type Caso, type Comando, abrirCaso, emitirParecer, ensaiar, executarSaida, transicionar } from "../index";
+import { type Caso, type Comando, abrirCaso, emitirParecer, ensaiar, executarSaida, regrasDoPais, transicionar } from "../index";
 
 const ABERTURA = "2026-12-02";
 const DECISAO = "2027-01-05";
@@ -84,6 +84,18 @@ describe("parecer por jurisdição", () => {
     ]);
   });
 
+  it("o parecer só cita regras que o caso aplicou naquele país: a regra de resgate (A-7) não justifica a sucessão", () => {
+    const r = emitirParecer(emDecisao(), { ...aprovaA, decisao: "nega", regras: [{ id: "A-7", versao: 1 }] }, regrasDemo);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.motivo).toMatch(/A-7/);
+  });
+
+  it("as regras de cada país do caso são as que o ensaio da abertura aplicou, mais a verificação do óbito no país do titular", () => {
+    const caso = abrir();
+    expect(regrasDoPais(caso, regrasDemo, "A").map((r) => r.id)).toEqual(["A-2", "A-3", "A-4", "A-5", "A-6"]);
+    expect(regrasDoPais(caso, regrasDemo, "B").map((r) => r.id)).toEqual(["B-2", "B-3"]);
+  });
+
   it("parecer sem justificativa ou de país fora do caso é recusado", () => {
     expect(emitirParecer(emDecisao(), { ...aprovaA, justificativa: "  " }, regrasDemo).ok).toBe(false);
     expect(emitirParecer(emDecisao(), { ...aprovaA, pais: "C" }, regrasDemo).ok).toBe(false);
@@ -108,6 +120,12 @@ describe("parecer por jurisdição", () => {
     const chegou = aplicar(pede.caso, { tipo: "enviar-documento", documento: procuracao, por: "ana", data: DECISAO });
     expect(chegou.estado).toBe("em-decisao");
     expect(emitirParecer(chegou, aprovaB, regrasDemo).ok).toBe(true);
+  });
+
+  it("o documento pedido por um país não segura a aprovação do outro", () => {
+    const pedeB = emitirParecer(emDecisao(), { ...aprovaB, decisao: "pede-documentos", documentos: ["Procuração da Ana"] }, regrasDemo);
+    if (!pedeB.ok) throw new Error(pedeB.motivo);
+    expect(emitirParecer(pedeB.caso, aprovaA, regrasDemo).ok).toBe(true);
   });
 
   it("pedir documentos sem dizer quais é recusado", () => {
@@ -146,7 +164,7 @@ describe("saída do caso", () => {
     expect(r.caso.estado).toBe("executado");
     expect(r.caso.execucao!.distribuicao).toEqual(ensaiar(familiaRivera, planoRiveraV1, regrasDemo, ABERTURA));
     expect(r.eventos).toEqual([
-      { tipo: "SaidaExecutada", data: DECISAO, de: "em-decisao", para: "executado", por: "operacoes", planoVersao: 1, regras: [] },
+      { tipo: "SaidaExecutada", data: DECISAO, de: "em-decisao", para: "executado", por: "operacoes", planoVersao: 1, regras: [], saidas: r.caso.execucao!.saidas },
     ]);
   });
 

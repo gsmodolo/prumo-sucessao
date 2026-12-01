@@ -28,6 +28,24 @@ export class EnsaioImpossivel extends Error {
   override name = "EnsaioImpossivel";
 }
 
+/**
+ * Valor de cada fatia em centavos exatos: cada uma recebe o piso da sua conta, e os centavos que sobram vão,
+ * um a um, às maiores frações perdidas (empate: a ordem dos destinos). A soma é o valor do bem, sem sobra.
+ */
+function repartirEmCentavos(bem: Bem, destinos: Destino[]): (Destino & { valor: number })[] {
+  const total = Math.round(bem.valor * 100);
+  const exatos = destinos.map((d) => total * d.fracao);
+  const pisos = exatos.map(Math.floor);
+  const ordem = exatos.map((x, i) => ({ i, resto: x - pisos[i]! })).sort((a, b) => b.resto - a.resto || a.i - b.i);
+  let sobra = total - pisos.reduce((s, p) => s + p, 0);
+  for (const { i } of ordem) {
+    if (sobra <= 0) break;
+    pisos[i]!++;
+    sobra--;
+  }
+  return destinos.map((d, i) => ({ ...d, valor: pisos[i]! / 100 }));
+}
+
 /** Uma fatia de um bem destinada a uma pessoa, antes de prazos e custos. */
 interface Destino {
   pessoaId: string;
@@ -46,7 +64,7 @@ export function ensaiar(familia: Familia, plano: Plano | null, regras: readonly 
     const soma = plano.beneficiarios.reduce((s, b) => s + b.percentual, 0);
     if (Math.abs(soma - 100) > 1e-6) throw new EnsaioImpossivel(`Os percentuais do plano somam ${soma}, e não 100.`);
   }
-  const destinos = familia.bens.flatMap((bem) => destinar(familia, plano, bem, doPais));
+  const destinos = familia.bens.flatMap((bem) => repartirEmCentavos(bem, destinar(familia, plano, bem, doPais)));
   const naFamilia = new Set(familia.pessoas.map((p) => p.id));
   const estranho = destinos.find((d) => !naFamilia.has(d.pessoaId));
   if (estranho) throw new EnsaioImpossivel(`${estranho.pessoaId} recebe ${estranho.bem.descricao}, mas não está na família.`);
@@ -62,7 +80,7 @@ export function ensaiar(familia: Familia, plano: Plano | null, regras: readonly 
     const pessoa = familia.pessoas.find((p) => p.id === d.pessoaId)!;
     const nome = pessoa.nome;
     const prazoBase = regraDePrazo(d.bem, doPais);
-    const valor = centavos(d.bem.valor * d.fracao);
+    const valor = d.valor;
     let prazo = prazoBase.efeito.prazoMeses;
     let custoPct = prazoBase.efeito.custoPercentual;
     const regrasDaParcela: Citacao[] = [...(d.porRegra ? [citar(d.porRegra)] : []), citar(prazoBase)];
