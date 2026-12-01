@@ -12,12 +12,15 @@ export function faixaDeMeses({ min, max }: Faixa): string {
 
 /** Valor por extenso curto: R$ 800, R$ 525 mil, R$ 1,44 milhão. */
 export function reais(v: number, arredondar: (x: number) => number = Math.round): string {
-  if (v >= 1_000_000) {
+  // A unidade é escolhida depois de arredondar, para 999.600 virar "1 milhão", e não "1.000 mil".
+  const mil = arredondar(v / 1_000);
+  if (mil >= 1_000) {
     const milhoes = arredondar(v / 10_000) / 100;
     return `R$ ${decimal(milhoes, 2)} ${milhoes < 2 ? "milhão" : "milhões"}`;
   }
-  if (v >= 1_000) return `R$ ${decimal(arredondar(v / 1_000), 0)} mil`;
-  return `R$ ${decimal(arredondar(v), 0)}`;
+  const unidades = arredondar(v);
+  if (unidades >= 1_000) return `R$ ${decimal(Math.max(1, mil), 0)} mil`;
+  return `R$ ${decimal(unidades, 0)}`;
 }
 
 /** Arredonda para fora: a faixa escrita contém a faixa calculada. */
@@ -70,11 +73,6 @@ export function vinculoPorExtenso(v: Vinculo | undefined, nomeDe: (id: string) =
     case "outro":
       return "Outro vínculo";
   }
-}
-
-export function iniciais(nome: string): string {
-  const partes = nome.trim().split(/\s+/);
-  return ((partes[0]?.[0] ?? "") + (partes.length > 1 ? partes.at(-1)![0] : "")).toUpperCase();
 }
 
 export function idadeEm(nascimento: string, data: string): number {

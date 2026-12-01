@@ -35,14 +35,8 @@ export const IconeOk = () => (
   </svg>
 );
 
-export const IconeDocumento = () => (
-  <svg {...base}>
-    <path d="M4 1.75h5.5L12.25 4.5v9.75H4z" />
-    <path d="M9.25 1.75V4.75h3" />
-    <path d="M6 8h4M6 10.75h4" />
-  </svg>
-);
 
+// A seta de abrir e fechar (gira 90° quando abre). Nunca em fim de link.
 export const IconeSeta = () => (
   <svg {...base}>
     <path d="m6 3.75 4.25 4.25L6 12.25" />
