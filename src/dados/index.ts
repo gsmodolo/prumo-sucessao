@@ -12,3 +12,4 @@ function carregar(json: unknown): Regra[] {
 
 export const regrasDemo: Regra[] = [...carregar(paisA), ...carregar(paisB)];
 export { familiaRivera, planoRiveraV1 } from "./rivera";
+export { correcaoRivera } from "./rivera-correcao";
