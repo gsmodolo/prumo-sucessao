@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ensaiar } from "../dominio";
 import { familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { agruparPorPrazo, faixaDeMeses, faixaDeReais, reais } from "./formato";
+import { agruparPorPrazo, faixaDeMeses, faixaDeReais, juntar, reais, veredito } from "./formato";
 
 describe("faixas, nunca número exato", () => {
   it("o prazo sai como intervalo de meses", () => {
@@ -47,5 +47,35 @@ describe("linha do tempo de um herdeiro", () => {
 
   it("o Bruno recebe tudo num só momento", () => {
     expect(agruparPorPrazo(de("bruno").parcelas)).toHaveLength(1);
+  });
+});
+
+describe("a resposta em uma frase", () => {
+  const data = "2026-11-30";
+  const comPlano = ensaiar(familiaRivera, planoRiveraV1, regrasDemo, data);
+  const semPlano = ensaiar(familiaRivera, null, regrasDemo, data);
+
+  it("junta nomes como se fala: vírgula e 'e' no último", () => {
+    expect(juntar(["Ana"])).toBe("Ana");
+    expect(juntar(["Helena", "Ana"])).toBe("Helena e Ana");
+    expect(juntar(["Helena", "Ana", "Sofia"])).toBe("Helena, Ana e Sofia");
+  });
+
+  it("com o plano, diz quanto chega, a quantas pessoas, em quanto tempo e a que custo", () => {
+    expect(veredito(comPlano, familiaRivera).resumo).toBe(
+      "Se Carlos faltasse hoje, R$ 2,7 milhões chegariam a 4 pessoas em até 36 meses, com custo de R$ 166 mil a R$ 293 mil.",
+    );
+  });
+
+  it("nomeia quem atrasa e quem fica em risco, sem recomendar nada", () => {
+    const { atencao } = veredito(comPlano, familiaRivera);
+    expect(atencao).toBe("Helena e Ana recebem com atraso. Sofia fica em risco.");
+    expect(atencao).not.toMatch(/recomend|deveria/i);
+  });
+
+  it("sem plano, diz também quem fica de fora", () => {
+    const v = veredito(semPlano, familiaRivera);
+    expect(v.resumo).toContain("a 3 pessoas");
+    expect(v.atencao).toBe("Helena e Ana recebem com atraso. Sofia não recebe neste cenário.");
   });
 });

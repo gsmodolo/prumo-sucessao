@@ -1,210 +1,245 @@
-// O resultado do ensaio na tela do assessor: as pendências (cada uma cita a regra) e a tabela de distribuição,
-// com o prazo desenhado na própria linha. Os textos de explicação vêm do motor; aqui só se arruma e se escreve faixa.
-import { Fragment, type JSX, useId, useState } from "react";
+// O ensaio "e se fosse hoje?" na tela do assessor, em quatro partes:
+// os dois cenários lado a lado, a resposta em uma frase, a régua do tempo (uma raia por herdeiro, com o fio de prumo
+// no mês em que o último termina de receber) e as pendências, cada uma citando a regra.
+// Os textos de explicação vêm do motor; aqui só se arruma, se desenha e se escreve faixa.
+import { type CSSProperties, Fragment, type JSX, useId, useMemo, useState } from "react";
 import type { Alerta, Citacao, Ensaio, Familia, Recebimento, Regra } from "../dominio";
 import { IconeAtencao, IconeDocumento, IconeOk, IconeRisco } from "./Icones";
-import { agruparPorPrazo, faixaDeMeses, faixaDeReais, type Momento, nomeNaFamilia, reais, vinculoPorExtenso } from "./formato";
+import {
+  agruparPorPrazo,
+  custoTotal,
+  faixaDeMeses,
+  faixaDeReais,
+  type Momento,
+  nomeNaFamilia,
+  reais,
+  ultimoMes,
+  veredito,
+  vinculoPorExtenso,
+} from "./formato";
 
 export type Modo = Ensaio["modo"];
+type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
 type Estado = "ok" | Alerta["gravidade"];
-
-interface Props {
-  ensaio: Ensaio;
-  familia: Familia;
-  regras: readonly Regra[];
-  escalaMeses: number;
-}
 
 const mesma = (a: Citacao, b: Citacao) => a.id === b.id && a.versao === b.versao;
 const ICONE: Record<Estado, () => JSX.Element> = { ok: IconeOk, alta: IconeAtencao, media: IconeRisco };
-const SITUACAO: Record<Estado, string> = { ok: "Normal", alta: "Atrasa", media: "Em risco" };
+const SITUACAO: Record<Estado, string> = { ok: "Prazo normal", alta: "Atrasa", media: "Em risco" };
 const pior = (alertas: Alerta[]): Estado =>
   alertas.some((a) => a.gravidade === "alta") ? "alta" : alertas.some((a) => a.gravidade === "media") ? "media" : "ok";
+const pct = (x: number) => `${(x * 100).toFixed(3)}%`;
 
-export function EnsaioDaFamilia({ ensaio, familia, regras, escalaMeses }: Props) {
+interface Props {
+  resultados: Record<Modo, Resultado>;
+  modo: Modo;
+  aoTrocarModo: (m: Modo) => void;
+  familia: Familia;
+  planoVersao: number;
+  regras: readonly Regra[];
+}
+
+export function EnsaioDaFamilia({ resultados, modo, aoTrocarModo, familia, planoVersao, regras }: Props) {
+  // A mesma escala nos dois cenários, para que a troca mostre o prazo andar, e não o eixo.
+  // Meio ano de folga depois do último prazo, para o fio de prumo não colar na borda.
+  const escala = useMemo(() => {
+    const maximo = Math.max(0, ...Object.values(resultados).flatMap((r) => (r.ok ? [ultimoMes(r.ensaio)] : [])));
+    return Math.max(12, Math.ceil(maximo / 6) * 6 + 6);
+  }, [resultados]);
+
+  const resultado = resultados[modo];
+  const outro = resultados[modo === "com-plano" ? "sem-plano" : "com-plano"];
   const regraDe = (c: Citacao) => regras.find((r) => r.id === c.id && r.versao === c.versao);
-  const docsDe = (id: string) => ensaio.recebimentos.find((r) => r.herdeiroId === id)?.documentosFaltando ?? [];
 
   return (
     <div className="ensaio">
-      <section className="caixa" aria-labelledby="titulo-pendencias">
-        <div className="caixa__topo">
-          <h2 id="titulo-pendencias">
-            Pendências <span className="contador">{ensaio.alertas.length}</span>
-          </h2>
-        </div>
-        {ensaio.alertas.length === 0 ? (
-          <p className="caixa__vazio">
-            <IconeOk /> Nada pendente. Pelas regras vigentes, ninguém fica esperando além do prazo normal.
-          </p>
-        ) : (
-          <ul className="pendencias">
-            {ensaio.alertas.map((a) => (
-              <Pendencia
-                key={`${a.tipo}-${a.herdeiroId}`}
-                alerta={a}
-                nome={nomeNaFamilia(familia, a.herdeiroId)}
-                regra={regraDe(a.regra)}
-                documentos={a.gravidade === "alta" ? docsDe(a.herdeiroId) : []}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="topo-ensaio">
+        <Cenarios resultados={resultados} modo={modo} aoTrocar={aoTrocarModo} planoVersao={planoVersao} pais={familia.titular.residencia} />
+        {resultado.ok && <Veredito ensaio={resultado.ensaio} familia={familia} />}
+      </div>
 
-      <Distribuicao ensaio={ensaio} familia={familia} escalaMeses={escalaMeses} regraDe={regraDe} />
+      {resultado.ok ? (
+        <>
+          <Regua
+            ensaio={resultado.ensaio}
+            familia={familia}
+            escala={escala}
+            prumoDoOutro={outro.ok ? ultimoMes(outro.ensaio) : null}
+            regraDe={regraDe}
+          />
+          <Pendencias ensaio={resultado.ensaio} familia={familia} regraDe={regraDe} />
+        </>
+      ) : (
+        <div className="erro" role="alert">
+          <p>
+            <strong>Não foi possível ensaiar.</strong> {resultado.motivo}
+          </p>
+          <p>Corrija o cadastro da família ou o plano para refazer o ensaio.</p>
+        </div>
+      )}
     </div>
   );
 }
 
-function Pendencia({ alerta, nome, regra, documentos }: { alerta: Alerta; nome: string; regra: Regra | undefined; documentos: string[] }) {
-  const [aberta, setAberta] = useState(false);
-  const id = useId();
-  const Icone = ICONE[alerta.gravidade];
+function Cenarios({
+  resultados,
+  modo,
+  aoTrocar,
+  planoVersao,
+  pais,
+}: {
+  resultados: Record<Modo, Resultado>;
+  modo: Modo;
+  aoTrocar: (m: Modo) => void;
+  planoVersao: number;
+  pais: string;
+}) {
+  const nome = useId();
+  const opcoes: { id: Modo; titulo: string; detalhe: string }[] = [
+    { id: "com-plano", titulo: "Com o plano atual", detalhe: `Versão ${planoVersao}` },
+    { id: "sem-plano", titulo: "Sem plano", detalhe: `Partilha padrão do país ${pais}` },
+  ];
   return (
-    <li className={`pendencia pendencia--${alerta.gravidade}`}>
-      <div className="pendencia__linha">
-        <span className="pendencia__icone">
-          <Icone />
-        </span>
-        <p className="pendencia__texto">
-          <strong>{nome}</strong>
-          <span>{regra?.titulo ?? alerta.regra.id}</span>
-        </p>
-        <span className={`situacao situacao--${alerta.gravidade}`}>{SITUACAO[alerta.gravidade]}</span>
-        <button type="button" className="botao-texto" aria-expanded={aberta} aria-controls={id} onClick={() => setAberta(!aberta)}>
-          {aberta ? "Fechar" : `Ver regra ${alerta.regra.id}`}
-        </button>
-      </div>
-      <div id={id} hidden={!aberta} className="pendencia__detalhe">
-        <p>{alerta.explicacao}</p>
-        {documentos.length > 0 && (
-          <p className="falta">
-            <IconeDocumento /> Falta: {documentos.join("; ")}
-          </p>
-        )}
-        {regra && (
-          <blockquote className="regra">
-            <p className="regra__cabeca">
-              {regra.id}, versão {regra.versao}, país {regra.pais}
-              {regra.ficticia ? " (regra FICTÍCIA)" : ""}
-            </p>
-            <p>{regra.texto}</p>
-            {regra.fonte && (
-              <p>
-                Fonte: <a href={regra.fonte.link}>{regra.fonte.artigo}</a>
-              </p>
-            )}
-          </blockquote>
-        )}
-      </div>
-    </li>
+    <fieldset className="cenarios">
+      <legend className="so-leitor">Cenário do ensaio</legend>
+      {opcoes.map((o) => {
+        const r = resultados[o.id];
+        return (
+          <label key={o.id} className="cenario">
+            <input type="radio" name={nome} value={o.id} checked={modo === o.id} onChange={() => aoTrocar(o.id)} />
+            <span className="cenario__titulo">{o.titulo}</span>
+            <span className="cenario__detalhe">{o.detalhe}</span>
+            <span className="cenario__numeros">
+              {r.ok ? `Até ${ultimoMes(r.ensaio)} meses, ${faixaDeReais(custoTotal(r.ensaio))}` : "Ensaio impossível"}
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
   );
 }
 
-function Distribuicao({
+function Veredito({ ensaio, familia }: { ensaio: Ensaio; familia: Familia }) {
+  const { resumo, atencao } = veredito(ensaio, familia);
+  return (
+    <div className="veredito" aria-live="polite">
+      <p className="veredito__resumo">{resumo}</p>
+      <p className="veredito__atencao">{atencao}</p>
+    </div>
+  );
+}
+
+function Regua({
   ensaio,
   familia,
-  escalaMeses,
+  escala,
+  prumoDoOutro,
   regraDe,
 }: {
   ensaio: Ensaio;
   familia: Familia;
-  escalaMeses: number;
+  escala: number;
+  prumoDoOutro: number | null;
   regraDe: (c: Citacao) => Regra | undefined;
 }) {
   const total = ensaio.recebimentos.reduce((s, r) => s + r.valor, 0);
-  const custo = ensaio.recebimentos.reduce((s, r) => ({ min: s.min + r.custo.min, max: s.max + r.custo.max }), { min: 0, max: 0 });
   const recebem = new Set(ensaio.recebimentos.map((r) => r.herdeiroId));
   const deFora = familia.pessoas.filter((p) => !recebem.has(p.id));
-  const marcas = Array.from({ length: escalaMeses / 12 + 1 }, (_, i) => i * 12);
+  const prumo = ultimoMes(ensaio);
+  const marcas = Array.from({ length: Math.floor(escala / 12) + 1 }, (_, i) => i * 12);
+  const outro = prumoDoOutro !== null && prumoDoOutro !== prumo ? prumoDoOutro : null;
+
+  // Grade a cada 6 meses e a posição dos fios, herdadas por todas as raias.
+  const varsDaRegua = {
+    "--grade": pct(6 / escala),
+    "--prumo": pct(prumo / escala),
+    ...(outro !== null && { "--prumo-outro": pct(outro / escala) }),
+  } as CSSProperties;
 
   return (
-    <section className="caixa" aria-labelledby="titulo-distribuicao">
-      <div className="caixa__topo">
-        <h2 id="titulo-distribuicao">Distribuição</h2>
-        <p className="caixa__nota">Toque no nome para ver bem a bem</p>
+    <section className={outro !== null ? "regua regua--comparando" : "regua"} aria-labelledby="titulo-regua" style={varsDaRegua}>
+      <div className="secao__topo">
+        <h2 id="titulo-regua">Quem recebe, quando e quanto custa</h2>
+        <p className="secao__nota">Abra um nome para ver bem a bem.</p>
       </div>
-      <div className="tabela-rolavel" tabIndex={0} role="region" aria-label="Tabela de distribuição">
-        <table className="tabela distribuicao">
-          <thead>
-            <tr>
-              <th scope="col">Herdeiro</th>
-              <th scope="col" className="num">
-                Parte
-              </th>
-              <th scope="col" className="num">
-                Valor
-              </th>
-              <th scope="col" className="col-prazo">
-                <span className="so-leitor">Prazo estimado</span>
-                <span className="escala" aria-hidden="true">
-                  {marcas.map((m) => (
-                    <span key={m} style={{ left: `${(m / escalaMeses) * 100}%` }}>
-                      {m === 0 ? "hoje" : `${m / 12} ${m === 12 ? "ano" : "anos"}`}
-                    </span>
-                  ))}
-                </span>
-              </th>
-              <th scope="col" className="num">
-                Custo estimado
-              </th>
-              <th scope="col">Situação</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ensaio.recebimentos.map((r) => (
-              <LinhaDoHerdeiro
-                key={r.herdeiroId}
-                recebimento={r}
-                parte={r.valor / total}
-                vinculo={vinculoPorExtenso(
-                  familia.vinculos.find((v) => v.pessoaId === r.herdeiroId),
-                  (id) => nomeNaFamilia(familia, id),
-                )}
-                alertas={ensaio.alertas.filter((a) => a.herdeiroId === r.herdeiroId)}
-                escalaMeses={escalaMeses}
-                regraDe={regraDe}
-              />
+
+      <div className="regua__quadro">
+        <div className="raia raia--cabeca" aria-hidden="true">
+          <span>Herdeiro</span>
+          <span className="tempo">
+            {marcas.map((m) => (
+              <span key={m} className="tempo__marca" style={{ left: pct(m / escala) }}>
+                {m === 0 ? "Hoje" : `${m / 12} ${m === 12 ? "ano" : "anos"}`}
+              </span>
             ))}
-            {deFora.map((p) => (
-              <tr key={p.id} className="linha--fora">
-                <th scope="row">
-                  <span className="herdeiro__nome">{p.nome}</span>
-                </th>
-                <td colSpan={5}>Não recebe neste cenário.</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Total</th>
-              <td className="num">100%</td>
-              <td className="num">{reais(total)}</td>
-              <td />
-              <td className="num">{faixaDeReais(custo)}</td>
-              <td />
-            </tr>
-          </tfoot>
-        </table>
+            <span className={`prumo-rotulo${prumo / escala > 0.6 ? " prumo-rotulo--antes" : ""}`}>
+              <svg className="prumo-rotulo__peso" viewBox="0 0 12 18" width="12" height="18" aria-hidden="true">
+                <path d="M6 0v4" />
+                <path d="M6 4 11 9.5 6 18 1 9.5Z" />
+              </svg>
+              Todos recebem em até {prumo} meses
+            </span>
+          </span>
+          <span className="num">Recebe</span>
+          <span className="num">Custo estimado</span>
+        </div>
+
+        <ul className="raias">
+          {ensaio.recebimentos.map((r) => (
+            <Raia
+              key={r.herdeiroId}
+              recebimento={r}
+              parte={r.valor / total}
+              vinculo={vinculoPorExtenso(
+                familia.vinculos.find((v) => v.pessoaId === r.herdeiroId),
+                (id) => nomeNaFamilia(familia, id),
+              )}
+              alertas={ensaio.alertas.filter((a) => a.herdeiroId === r.herdeiroId)}
+              escala={escala}
+              regraDe={regraDe}
+            />
+          ))}
+          {deFora.map((p) => (
+            <li key={p.id} className="raia raia--fora">
+              <span className="raia__quem">
+                <span className="raia__nome">{p.nome}</span>
+                <span className="raia__vinculo">Não recebe neste cenário</span>
+              </span>
+              <span className="tempo" aria-hidden="true" />
+              <span className="num">R$ 0</span>
+              <span className="num" />
+            </li>
+          ))}
+        </ul>
+
+        <div className="raia raia--total">
+          <span>Total</span>
+          <span className="tempo" aria-hidden="true" />
+          <span className="num">{reais(total)}</span>
+          <span className="num">{faixaDeReais(custoTotal(ensaio))}</span>
+        </div>
       </div>
+      {outro !== null && (
+        <p className="regua__legenda">
+          <span className="regua__legenda-traco" aria-hidden="true" /> No outro cenário, todos recebem em até {outro} meses.
+        </p>
+      )}
     </section>
   );
 }
 
-function LinhaDoHerdeiro({
+function Raia({
   recebimento: r,
   parte,
   vinculo,
   alertas,
-  escalaMeses,
+  escala,
   regraDe,
 }: {
   recebimento: Recebimento;
   parte: number;
   vinculo: string;
   alertas: Alerta[];
-  escalaMeses: number;
+  escala: number;
   regraDe: (c: Citacao) => Regra | undefined;
 }) {
   const [aberta, setAberta] = useState(false);
@@ -212,58 +247,52 @@ function LinhaDoHerdeiro({
   const momentos = agruparPorPrazo(r.parcelas);
   const estadoDo = (m: Momento): Estado => alertas.find((x) => m.regras.some((c) => mesma(c, x.regra)))?.gravidade ?? "ok";
   const situacao = pior(alertas);
-  const pct = Math.round(parte * 100);
+  const Icone = ICONE[situacao];
 
   return (
-    <Fragment>
-      <tr className={aberta ? "linha linha--aberta" : "linha"}>
-        <th scope="row">
-          <button type="button" className="herdeiro" aria-expanded={aberta} aria-controls={id} onClick={() => setAberta(!aberta)}>
-            <span className="herdeiro__nome">{r.nome}</span>
-            <span className="herdeiro__vinculo">{vinculo}</span>
-          </button>
-        </th>
-        <td className="num" data-rotulo="Parte">
-          <span className="parte">
-            <span className="parte__barra" aria-hidden="true">
-              <span style={{ width: `${pct}%` }} />
+    <li className={`raia raia--${situacao}${aberta ? " raia--aberta" : ""}`}>
+      <span className="raia__quem">
+        <button type="button" className="raia__nome" aria-expanded={aberta} aria-controls={id} onClick={() => setAberta(!aberta)}>
+          {r.nome}
+        </button>
+        <span className="raia__vinculo">{vinculo}</span>
+        <span className={`estado estado--${situacao}`}>
+          <Icone />
+          {SITUACAO[situacao]}
+          {alertas.length > 0 && <span className="estado__regra">, regra {alertas.map((a) => a.regra.id).join(" e ")}</span>}
+        </span>
+      </span>
+
+      <span className="tempo">
+        {momentos.map((m, i) => {
+          const ini = m.prazoMeses.min / escala;
+          const fim = m.prazoMeses.max / escala;
+          return (
+            <span
+              key={i}
+              className={`faixa faixa--${estadoDo(m)}`}
+              style={{ left: pct(ini), width: `max(6px, ${pct(fim - ini)})` }}
+            >
+              <span className={`faixa__rotulo${fim > 0.62 ? " faixa__rotulo--antes" : ""}`}>{faixaDeMeses(m.prazoMeses)}</span>
             </span>
-            {pct}%
-          </span>
-        </td>
-        <td className="num forte" data-rotulo="Valor">
-          {reais(r.valor)}
-        </td>
-        <td className="col-prazo" data-rotulo="Prazo">
-          <span className="prazo">
-            {momentos.map((m) => {
-              const e = estadoDo(m);
-              const esq = (m.prazoMeses.min / escalaMeses) * 100;
-              const larg = Math.max(((m.prazoMeses.max - m.prazoMeses.min) / escalaMeses) * 100, 2);
-              return (
-                <span key={m.descricoes.join("+")} className={`prazo__trilho prazo__trilho--${e}`} title={`${m.descricoes.join(" e ")}: ${faixaDeMeses(m.prazoMeses)}`}>
-                  <span className="prazo__faixa" style={{ left: `${esq}%`, width: `${larg}%` }} />
-                </span>
-              );
-            })}
-          </span>
-          <span className="prazo__texto">{momentos.map((m) => faixaDeMeses(m.prazoMeses)).join(" e ")}</span>
-        </td>
-        <td className="num" data-rotulo="Custo">
-          {faixaDeReais(r.custo)}
-        </td>
-        <td data-rotulo="Situação">
-          <span className={`situacao situacao--${situacao}`}>{SITUACAO[situacao]}</span>
-        </td>
-      </tr>
-      <tr id={id} hidden={!aberta} className="detalhe">
-        <td colSpan={6}>
-          {r.documentosFaltando.length > 0 && (
-            <p className="falta">
-              <IconeDocumento /> Falta: {r.documentosFaltando.join("; ")}
-            </p>
-          )}
-          <table className="tabela tabela--interna">
+          );
+        })}
+      </span>
+
+      <span className="num raia__valor">
+        <strong>{reais(r.valor)}</strong>
+        <span>{Math.round(parte * 100)}% do total</span>
+      </span>
+      <span className="num raia__custo">{faixaDeReais(r.custo)}</span>
+
+      <div id={id} hidden={!aberta} className="raia__detalhe">
+        {r.documentosFaltando.length > 0 && (
+          <p className="falta">
+            <IconeDocumento /> Falta: {r.documentosFaltando.join("; ")}
+          </p>
+        )}
+        <div className="rolavel">
+          <table className="tabela">
             <caption className="so-leitor">Parcelas de {r.nome}, bem a bem</caption>
             <thead>
               <tr>
@@ -278,32 +307,109 @@ function LinhaDoHerdeiro({
                 <th scope="col" className="num">
                   Custo
                 </th>
-                <th scope="col">Regras aplicadas</th>
+                <th scope="col">Regras</th>
               </tr>
             </thead>
             <tbody>
               {r.parcelas.map((p) => (
                 <tr key={p.bemId}>
                   <th scope="row">
-                    {p.descricao} <span className="pais-selo">{p.pais}</span>
+                    {p.descricao} <span className="pais">País {p.pais}</span>
                   </th>
                   <td className="num">{(p.fracao * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</td>
                   <td className="num">{reais(p.valor)}</td>
                   <td>{faixaDeMeses(p.prazoMeses)}</td>
                   <td className="num">{faixaDeReais(p.custo)}</td>
                   <td>
-                    {p.regras.map((c) => (
-                      <abbr key={`${c.id}@${c.versao}`} className="selo" title={regraDe(c)?.titulo}>
-                        {c.id}
-                      </abbr>
+                    {p.regras.map((c, i) => (
+                      <Fragment key={`${c.id}@${c.versao}`}>
+                        {i > 0 && ", "}
+                        <abbr className="regra-id" title={regraDe(c)?.titulo}>
+                          {c.id}
+                        </abbr>
+                      </Fragment>
                     ))}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </td>
-      </tr>
-    </Fragment>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function Pendencias({ ensaio, familia, regraDe }: { ensaio: Ensaio; familia: Familia; regraDe: (c: Citacao) => Regra | undefined }) {
+  const docsDe = (id: string) => ensaio.recebimentos.find((r) => r.herdeiroId === id)?.documentosFaltando ?? [];
+  const n = ensaio.alertas.length;
+  return (
+    <section className="pendencias" aria-labelledby="titulo-pendencias">
+      <div className="secao__topo">
+        <h2 id="titulo-pendencias">Pendências</h2>
+        <p className="secao__nota">{n === 0 ? "Nenhuma" : `${n} ${n === 1 ? "item" : "itens"}, em ordem de impacto`}</p>
+      </div>
+      {n === 0 ? (
+        <p className="vazio">
+          <IconeOk /> Pelas regras vigentes, ninguém fica esperando além do prazo normal.
+        </p>
+      ) : (
+        <ol className="pendencias__lista">
+          {[...ensaio.alertas]
+            .sort((a, b) => (a.gravidade === b.gravidade ? 0 : a.gravidade === "alta" ? -1 : 1))
+            .map((a) => (
+              <Pendencia
+                key={`${a.tipo}-${a.herdeiroId}`}
+                alerta={a}
+                nome={nomeNaFamilia(familia, a.herdeiroId)}
+                regra={regraDe(a.regra)}
+                documentos={a.gravidade === "alta" ? docsDe(a.herdeiroId) : []}
+              />
+            ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function Pendencia({ alerta, nome, regra, documentos }: { alerta: Alerta; nome: string; regra: Regra | undefined; documentos: string[] }) {
+  const [aberta, setAberta] = useState(false);
+  const id = useId();
+  const Icone = ICONE[alerta.gravidade];
+  return (
+    <li className={`pendencia pendencia--${alerta.gravidade}`}>
+      <span className={`estado estado--${alerta.gravidade}`}>
+        <Icone />
+        {SITUACAO[alerta.gravidade]}
+      </span>
+      <div className="pendencia__corpo">
+        <h3>
+          {nome}: {regra?.titulo ?? alerta.regra.id}
+        </h3>
+        <p>{alerta.explicacao}</p>
+        {documentos.length > 0 && (
+          <p className="falta">
+            <IconeDocumento /> Falta: {documentos.join("; ")}
+          </p>
+        )}
+        {regra && (
+          <blockquote id={id} hidden={!aberta} className="citacao">
+            <p className="citacao__fonte">
+              Regra {regra.id}, versão {regra.versao}, país {regra.pais}
+              {regra.ficticia ? " (FICTÍCIA)" : ""}
+            </p>
+            <p>{regra.texto}</p>
+            {regra.fonte && (
+              <p>
+                Fonte: <a href={regra.fonte.link}>{regra.fonte.artigo}</a>
+              </p>
+            )}
+          </blockquote>
+        )}
+      </div>
+      <button type="button" className="botao-texto" aria-expanded={aberta} aria-controls={id} onClick={() => setAberta(!aberta)}>
+        {aberta ? "Fechar regra" : `Ler regra ${alerta.regra.id}`}
+      </button>
+    </li>
   );
 }

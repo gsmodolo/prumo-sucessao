@@ -1,6 +1,6 @@
 // Como a tela escreve o que o motor calculou. Nenhuma regra aqui: só texto a partir do ensaio.
 // O ensaio nunca promete número exato; a formatação também não.
-import type { Citacao, Faixa, Familia, Parcela, Vinculo } from "../dominio";
+import type { Alerta, Citacao, Ensaio, Faixa, Familia, Parcela, Vinculo } from "../dominio";
 
 const decimal = (v: number, casas: number) =>
   v.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: casas });
@@ -91,4 +91,45 @@ export function dataPorExtenso(iso: string): string {
 export function nomeNaFamilia(familia: Familia, id: string): string {
   if (id === familia.titular.id) return familia.titular.nome;
   return familia.pessoas.find((p) => p.id === id)?.nome ?? id;
+}
+
+/** Nomes ditos como se fala: "Helena, Ana e Sofia". */
+export function juntar(nomes: readonly string[]): string {
+  if (nomes.length <= 1) return nomes[0] ?? "";
+  return `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}`;
+}
+
+export const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? nome;
+
+/** O prazo em que o último herdeiro termina de receber: onde cai o fio de prumo. */
+export const ultimoMes = (ensaio: Ensaio) => Math.max(0, ...ensaio.recebimentos.map((r) => r.prazoMeses.max));
+
+export const custoTotal = (ensaio: Ensaio): Faixa =>
+  ensaio.recebimentos.reduce((s, r) => ({ min: s.min + r.custo.min, max: s.max + r.custo.max }), { min: 0, max: 0 });
+
+/**
+ * A resposta à pergunta da tela ("e se fosse hoje?") em duas frases: o resumo e o que pede atenção.
+ * Só lê o ensaio; não julga nem recomenda.
+ */
+export function veredito(ensaio: Ensaio, familia: Familia): { resumo: string; atencao: string } {
+  const total = ensaio.recebimentos.reduce((s, r) => s + r.valor, 0);
+  const n = ensaio.recebimentos.length;
+  const resumo =
+    `Se ${primeiroNome(familia.titular.nome)} faltasse hoje, ${reais(total)} ${reais(total).endsWith("milhão") ? "chegaria" : "chegariam"} ` +
+    `a ${n} ${n === 1 ? "pessoa" : "pessoas"} em até ${ultimoMes(ensaio)} meses, com custo de ${faixaDeReais(custoTotal(ensaio))}.`;
+
+  const nomes = (g: Alerta["gravidade"]) => [
+    ...new Set(ensaio.alertas.filter((a) => a.gravidade === g).map((a) => primeiroNome(nomeNaFamilia(familia, a.herdeiroId)))),
+  ];
+  const recebem = new Set(ensaio.recebimentos.map((r) => r.herdeiroId));
+  const fora = familia.pessoas.filter((p) => !recebem.has(p.id)).map((p) => primeiroNome(p.nome));
+  const atrasam = nomes("alta");
+  const risco = nomes("media");
+
+  const frases: string[] = [];
+  if (atrasam.length) frases.push(`${juntar(atrasam)} ${atrasam.length === 1 ? "recebe" : "recebem"} com atraso.`);
+  if (risco.length) frases.push(`${juntar(risco)} ${risco.length === 1 ? "fica" : "ficam"} em risco.`);
+  if (fora.length) frases.push(`${juntar(fora)} não ${fora.length === 1 ? "recebe" : "recebem"} neste cenário.`);
+  if (!frases.length) frases.push("Nenhuma pendência: todos recebem no prazo normal das regras.");
+  return { resumo, atencao: frases.join(" ") };
 }
