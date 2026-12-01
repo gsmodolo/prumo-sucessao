@@ -1,0 +1,476 @@
+// Sensores "a vida mudou": a anotação da reunião e o bloco "família e vida" do suitability viram
+// suspeitas. Nada muda até o assessor confirmar; confirmado, o evento refaz o ensaio (invariante 2).
+// A tela não decide nada: chama o motor (receberSinal, confirmarSuspeita) e mostra o que mudou.
+import { Fragment, useMemo, useState } from "react";
+import { criarExtrator } from "../adaptadores/extrator";
+import {
+  type Alerta,
+  type EventoDeVida,
+  type Familia,
+  type Plano,
+  PERGUNTAS_FAMILIA_E_VIDA,
+  type PerguntaFamiliaEVida,
+  type Regra,
+  type RespostaSuitability,
+  type Sinais as EstadoSinais,
+  type Suspeita,
+  type SuspeitaExtraida,
+  aplicarEventos,
+  confirmarSuspeita,
+  descartarSuspeita,
+  ensaiar,
+  lerSuitability,
+  receberSinal,
+} from "../dominio";
+import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
+import { dataPorExtenso, nomeNaFamilia, primeiroNome } from "./formato";
+import "./sinais.css";
+
+// A rede só entra quando a rota da LLM existir no servidor; sem ela, a leitura é a reserva, sem rede.
+const extrator = criarExtrator({ buscar: import.meta.env.VITE_EXTRATOR_LLM === "1" ? globalThis.fetch.bind(globalThis) : null });
+
+interface Props {
+  familia: Familia;
+  plano: Plano;
+  regras: readonly Regra[];
+  data: string;
+  sinais: EstadoSinais;
+  /** Por que confirmar está bloqueado agora (caso sucessório aberto), ou null. */
+  travado: string | null;
+  /** Texto de exemplo da história da demo (FICTÍCIO). */
+  anotacaoExemplo: string;
+  aoMudar: (sinais: EstadoSinais) => void;
+  /** Volta ao começo da história: sem suspeitas nem eventos. */
+  aoRecomecar: () => void;
+  aoVerEnsaio: () => void;
+}
+
+type Leitura = { texto: string; origem: "llm" | "reserva"; recusadas: { suspeita: SuspeitaExtraida; motivo: string }[] };
+type Retorno = { evento: EventoDeVida; novos: Alerta[]; resolvidos: Alerta[] } | { descartada: Suspeita };
+
+const FONTE = { reuniao: "Anotação da reunião", suitability: "Revisão do suitability", cliente: "Mensagem do cliente", lei: "Lei nova" } as const;
+
+export function tituloDaSuspeita(s: SuspeitaExtraida, familia: Familia): string {
+  const nome = nomeNaFamilia(familia, s.pessoaId);
+  switch (s.tipo) {
+    case "mudanca-de-pais":
+      return `${nome}: mudança para o país ${s.pais}`;
+    case "uniao":
+      return `${nome}: casamento ou união`;
+    case "separacao":
+      return `${nome}: separação ou divórcio`;
+    case "nascimento":
+      return `${nome}: nascimento de filho ou neto`;
+    case "obito":
+      return `${nome}: falecimento`;
+  }
+}
+
+const chaveDoAlerta = (a: Alerta) => `${a.tipo}|${a.herdeiroId}|${a.regra.id}`;
+
+function alertas(familia: Familia, plano: Plano, regras: readonly Regra[], data: string): Alerta[] {
+  try {
+    return ensaiar(familia, plano, regras, data).alertas;
+  } catch {
+    return [];
+  }
+}
+
+export function Sinais({ familia, plano, regras, data, sinais, travado, anotacaoExemplo, aoMudar, aoRecomecar, aoVerEnsaio }: Props) {
+  const paises = useMemo(() => [...new Set(regras.map((r) => r.pais))].sort(), [regras]);
+  const [nota, setNota] = useState("");
+  const [lendo, setLendo] = useState(false);
+  const [leitura, setLeitura] = useState<Leitura | null>(null);
+  const [retorno, setRetorno] = useState<Retorno | null>(null);
+  const abertas = sinais.suspeitas.filter((s) => s.estado === "aberta");
+  const decididas = sinais.suspeitas.filter((s) => s.estado !== "aberta").reverse();
+
+  const lerNota = async () => {
+    const texto = nota.trim();
+    if (texto === "" || lendo) return;
+    setLendo(true);
+    const { extraidas, origem } = await extrator(texto, familia);
+    const r = receberSinal(sinais, { fonte: "reuniao", texto, extraidas, familia, paises, data });
+    setLendo(false);
+    setLeitura({ texto, origem, recusadas: r.recusadas });
+    setRetorno(null);
+    aoMudar(r.sinais);
+  };
+
+  const registrarSuitability = (respostas: RespostaSuitability[]) => {
+    const lido = lerSuitability(respostas, familia);
+    const r = receberSinal(sinais, { fonte: "suitability", ...lido, familia, paises, data });
+    setRetorno(null);
+    aoMudar(r.sinais);
+    return r.recusadas.map((x) => x.motivo);
+  };
+
+  // Depois de decidir, o item some da lista: o foco volta ao título, para quem navega por teclado.
+  const focarTitulo = () => requestAnimationFrame(() => document.getElementById("titulo-suspeitas")?.focus());
+
+  const confirmar = (s: Suspeita) => {
+    if (travado || lendo) return;
+    const r = confirmarSuspeita(sinais, s.id, data);
+    if (!r.ok) return;
+    const antes = alertas(familia, plano, regras, data);
+    const depois = alertas(aplicarEventos(familia, [r.evento]), plano, regras, data);
+    const tinha = new Set(antes.map(chaveDoAlerta));
+    const tem = new Set(depois.map(chaveDoAlerta));
+    setRetorno({ evento: r.evento, novos: depois.filter((a) => !tinha.has(chaveDoAlerta(a))), resolvidos: antes.filter((a) => !tem.has(chaveDoAlerta(a))) });
+    aoMudar(r.sinais);
+    focarTitulo();
+  };
+
+  const descartar = (s: Suspeita) => {
+    if (lendo) return;
+    const r = descartarSuspeita(sinais, s.id);
+    if (!r.ok) return;
+    setRetorno({ descartada: s });
+    aoMudar(r.sinais);
+    focarTitulo();
+  };
+
+  return (
+    <div className="sinais">
+      <section aria-labelledby="titulo-suspeitas">
+        <div className="secao__topo">
+          <h2 id="titulo-suspeitas" tabIndex={-1}>
+            Suspeitas para confirmar
+          </h2>
+          <p className="secao__nota">Nada muda no plano nem no ensaio até você confirmar</p>
+        </div>
+
+        {/* Região viva sempre montada: o leitor de tela anuncia o que a decisão fez. */}
+        <div role="status">
+          {travado && abertas.length > 0 && <p className="sinais__retorno">{travado}</p>}
+          {retorno && <RetornoDaDecisao retorno={retorno} familia={familia} aoVerEnsaio={aoVerEnsaio} />}
+        </div>
+
+        {abertas.length === 0 ? (
+          <p className="vazio">
+            <IconeOk /> Nenhuma suspeita aberta. Cole a anotação da reunião ou registre a revisão do suitability.
+          </p>
+        ) : (
+          <ul className="suspeitas">
+            {abertas.map((s) => (
+              <li key={s.id} className="pendencia suspeita">
+                <span className="estado estado--media">
+                  <IconeRisco /> Suspeita
+                </span>
+                <div className="pendencia__corpo">
+                  <h3>{tituloDaSuspeita(s, familia)}</h3>
+                  <figure className="suspeita__origem">
+                    <blockquote>{s.trecho}</blockquote>
+                    <figcaption>
+                      {FONTE[s.fonte]}, {dataPorExtenso(s.recebidaEm)}
+                    </figcaption>
+                  </figure>
+                </div>
+                <div className="suspeita__acoes">
+                  <button
+                    type="button"
+                    className="botao botao--principal"
+                    disabled={travado !== null || lendo}
+                    aria-label={`Confirmar: ${tituloDaSuspeita(s, familia)}`}
+                    onClick={() => confirmar(s)}
+                  >
+                    Confirmar
+                  </button>
+                  <button type="button" className="botao" disabled={lendo} aria-label={`Descartar: ${tituloDaSuspeita(s, familia)}`} onClick={() => descartar(s)}>
+                    Descartar
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="sinais__entradas">
+        <section className="entrada" aria-labelledby="titulo-reuniao">
+          <div className="secao__topo">
+            <h2 id="titulo-reuniao">Anotação da reunião</h2>
+          </div>
+          {leitura ? (
+            <>
+              <p className="nota-lida">
+                <TextoMarcado texto={leitura.texto} trechos={sinais.suspeitas.filter((s) => s.fonte === "reuniao").map((s) => s.trecho)} />
+              </p>
+              <p className="leitura__origem">
+                <span className="carimbo-modo">{leitura.origem === "llm" ? "Lida pela IA" : "Modo demonstração: leitura por palavras, sem IA"}</span>
+              </p>
+              {leitura.recusadas.length > 0 && (
+                <div className="leitura__recusas">
+                  <p>
+                    O Prumo conferiu e recusou {leitura.recusadas.length === 1 ? "1 sugestão" : `${leitura.recusadas.length} sugestões`} da leitura:
+                  </p>
+                  <ul>
+                    {leitura.recusadas.map((x, i) => (
+                      <li key={i}>{x.motivo}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <p>
+                <button
+                  type="button"
+                  className="botao-texto"
+                  onClick={() => {
+                    setLeitura(null);
+                    setNota("");
+                  }}
+                >
+                  Ler outra anotação
+                </button>
+              </p>
+            </>
+          ) : (
+            <form
+              className="entrada__form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void lerNota();
+              }}
+            >
+              <label className="campo campo--largo">
+                Cole o que foi dito na reunião
+                <textarea rows={6} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ex.: a filha vai morar fora no ano que vem…" />
+              </label>
+              <div className="versoes__acoes">
+                <button type="submit" className="botao botao--principal" disabled={nota.trim() === "" || lendo}>
+                  {lendo ? "Lendo…" : "Procurar eventos de vida"}
+                </button>
+                <button type="button" className="botao-texto" onClick={() => setNota(anotacaoExemplo)}>
+                  Usar a anotação de exemplo
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+
+        <BlocoSuitability familia={familia} paises={paises} aoRegistrar={registrarSuitability} />
+      </div>
+
+      {(decididas.length > 0 || sinais.eventos.length > 0) && (
+        <section aria-labelledby="titulo-decididas">
+          <div className="secao__topo">
+            <h2 id="titulo-decididas">Já decididas</h2>
+            <p className="secao__nota">O histórico só cresce: descartar não apaga</p>
+          </div>
+          <ul className="registro decididas">
+            {decididas.map((s) => {
+              const evento = sinais.eventos.find((e) => e.suspeitaId === s.id);
+              return (
+                <li key={s.id}>
+                  <span className={`estado ${s.estado === "confirmada" ? "estado--ok" : ""}`}>
+                    {s.estado === "confirmada" ? <IconeOk /> : <IconeAtencao />}
+                    {s.estado === "confirmada" ? "Confirmada" : "Descartada"}
+                  </span>
+                  <span className="registro__data">{dataPorExtenso(evento?.confirmadoEm ?? s.recebidaEm)}</span>
+                  <span>
+                    {tituloDaSuspeita(s, familia)} <span className="registro__o-que">({FONTE[s.fonte].toLowerCase()})</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="registro__reiniciar">
+            <button
+              type="button"
+              className="botao-texto"
+              disabled={travado !== null}
+              onClick={() => {
+                setRetorno(null);
+                setLeitura(null);
+                aoRecomecar();
+              }}
+            >
+              Reiniciar os sinais da demonstração
+            </button>
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** O texto da anotação com os trechos que viraram suspeita marcados: a origem fica à vista. */
+function TextoMarcado({ texto, trechos }: { texto: string; trechos: readonly string[] }) {
+  // Como o motor, compara sem diferenciar maiúsculas e com qualquer espaço entre as palavras.
+  const escapar = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const faixas = trechos
+    .map((t) => new RegExp(t.trim().split(/\s+/).map(escapar).join("\\s+"), "i").exec(texto))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => ({ ini: m.index, tam: m[0].length }))
+    .sort((a, b) => a.ini - b.ini);
+  const partes: { texto: string; marcado: boolean }[] = [];
+  let pos = 0;
+  for (const f of faixas) {
+    if (f.ini < pos) continue;
+    partes.push({ texto: texto.slice(pos, f.ini), marcado: false }, { texto: texto.slice(f.ini, f.ini + f.tam), marcado: true });
+    pos = f.ini + f.tam;
+  }
+  partes.push({ texto: texto.slice(pos), marcado: false });
+  return (
+    <>
+      {partes.map((p, i) => (p.marcado ? <mark key={i}>{p.texto}</mark> : <Fragment key={i}>{p.texto}</Fragment>))}
+    </>
+  );
+}
+
+function RetornoDaDecisao({ retorno, familia, aoVerEnsaio }: { retorno: Retorno; familia: Familia; aoVerEnsaio: () => void }) {
+  if ("descartada" in retorno) {
+    return (
+      <p className="sinais__retorno">
+        Suspeita descartada: {tituloDaSuspeita(retorno.descartada, familia)}. O plano e o ensaio continuam como estavam.
+      </p>
+    );
+  }
+  const { evento, novos, resolvidos } = retorno;
+  const nome = primeiroNome(nomeNaFamilia(familia, evento.pessoaId));
+  const muda = evento.tipo === "mudanca-de-pais";
+  const resumo = !muda
+    ? "O evento ficou registrado. A ficha muda pela mão do assessor, porque o evento pede dados que a anotação não traz."
+    : novos.length === 0 && resolvidos.length === 0
+      ? `O ensaio foi refeito com ${nome} no país ${evento.pais}, e os alertas não mudaram.`
+      : `O ensaio foi refeito com ${nome} no país ${evento.pais}: ${contar(novos.length, "alerta novo", "alertas novos")}${resolvidos.length ? ` e ${contar(resolvidos.length, "alerta resolvido", "alertas resolvidos")}` : ""}.`;
+  return (
+    <div className={`sinais__retorno${novos.length ? " sinais__retorno--alerta" : ""}`}>
+      <p>
+        <strong>Evento confirmado.</strong> {resumo}
+      </p>
+      {novos.length > 0 && (
+        <ul className="retorno__alertas">
+          {novos.map((a) => (
+            <li key={chaveDoAlerta(a)}>
+              <span className={`estado estado--${a.gravidade}`}>
+                {a.gravidade === "alta" ? <IconeAtencao /> : <IconeRisco />}
+                <span className="estado__regra">{a.regra.id}</span>
+              </span>
+              <span>{a.explicacao}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {muda && (
+        <button type="button" className="botao-texto" onClick={aoVerEnsaio}>
+          Ver o ensaio refeito
+        </button>
+      )}
+    </div>
+  );
+}
+
+const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+/* ---------- Suitability: bloco "família e vida" ---------- */
+
+type Rascunho = Partial<Record<PerguntaFamiliaEVida, { pessoaId: string; pais: string; tipo: "uniao" | "separacao" }>>;
+
+function BlocoSuitability({ familia, paises, aoRegistrar }: { familia: Familia; paises: string[]; aoRegistrar: (r: RespostaSuitability[]) => string[] }) {
+  const pessoas = [familia.titular, ...familia.pessoas];
+  const [rascunho, setRascunho] = useState<Rascunho>({});
+  const [aviso, setAviso] = useState<string[] | null>(null);
+  const padrao = { pessoaId: familia.pessoas[0]?.id ?? familia.titular.id, pais: paises.find((p) => p !== familia.titular.residencia) ?? paises[0] ?? "", tipo: "uniao" as const };
+
+  const marcar = (id: PerguntaFamiliaEVida, sim: boolean) => {
+    setAviso(null);
+    setRascunho((r) => {
+      const novo = { ...r };
+      if (sim) novo[id] = r[id] ?? { ...padrao };
+      else delete novo[id];
+      return novo;
+    });
+  };
+  const ajustar = (id: PerguntaFamiliaEVida, campo: "pessoaId" | "pais" | "tipo", valor: string) =>
+    setRascunho((r) => ({ ...r, [id]: { ...r[id]!, [campo]: valor } }));
+
+  const registrar = () => {
+    const respostas: RespostaSuitability[] = PERGUNTAS_FAMILIA_E_VIDA.flatMap((p): RespostaSuitability[] => {
+      const r = rascunho[p.id];
+      if (!r) return [];
+      if (p.id === "mudanca-de-pais") return [{ pergunta: p.id, pessoaId: r.pessoaId, pais: r.pais }];
+      if (p.id === "uniao-ou-separacao") return [{ pergunta: p.id, pessoaId: r.pessoaId, tipo: r.tipo }];
+      return [{ pergunta: p.id, pessoaId: r.pessoaId }];
+    });
+    const recusas = aoRegistrar(respostas);
+    setRascunho({});
+    setAviso(respostas.length === 0 ? ["Revisão registrada: nenhuma mudança de vida informada."] : recusas);
+  };
+
+  return (
+    <section className="entrada" aria-labelledby="titulo-suitability">
+      <div className="secao__topo">
+        <h2 id="titulo-suitability">Revisão do suitability</h2>
+        <p className="secao__nota">Bloco família e vida, Res. CVM 30</p>
+      </div>
+      <ol className="suitability">
+        {PERGUNTAS_FAMILIA_E_VIDA.map((p) => {
+          const r = rascunho[p.id];
+          return (
+            <li key={p.id} className="suitability__pergunta">
+              <fieldset>
+                <legend>{p.texto}</legend>
+                <div className="escolha">
+                  {(["Não", "Sim"] as const).map((rotulo) => (
+                    <label key={rotulo} className={`escolha__opcao${rotulo === "Sim" ? " escolha__opcao--sim" : ""}`}>
+                      <input type="radio" name={`suit-${p.id}`} checked={rotulo === "Sim" ? !!r : !r} onChange={() => marcar(p.id, rotulo === "Sim")} />
+                      {rotulo}
+                    </label>
+                  ))}
+                </div>
+                {r && (
+                  <div className="suitability__detalhe">
+                    <label className="campo">
+                      Quem
+                      <select value={r.pessoaId} onChange={(e) => ajustar(p.id, "pessoaId", e.target.value)}>
+                        {pessoas.map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.nome}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {p.id === "mudanca-de-pais" && (
+                      <label className="campo">
+                        Para qual país
+                        <select value={r.pais} onChange={(e) => ajustar(p.id, "pais", e.target.value)}>
+                          {paises.map((x) => (
+                            <option key={x} value={x}>
+                              País {x}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    {p.id === "uniao-ou-separacao" && (
+                      <label className="campo">
+                        O quê
+                        <select value={r.tipo} onChange={(e) => ajustar(p.id, "tipo", e.target.value)}>
+                          <option value="uniao">Casamento ou união</option>
+                          <option value="separacao">Separação ou divórcio</option>
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                )}
+              </fieldset>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="versoes__acoes">
+        <button type="button" className="botao botao--principal" onClick={registrar}>
+          Registrar a revisão
+        </button>
+      </div>
+      {aviso && aviso.length > 0 && (
+        <ul className="leitura__recusas" role="status">
+          {aviso.map((m, i) => (
+            <li key={i}>{m}</li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

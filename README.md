@@ -15,7 +15,7 @@ O plano de herança quebra em silêncio quando a vida muda: divórcio, união se
 ## A solução
 Uma ferramenta do assessor de investimentos.
 - **Ensaio "e se fosse hoje?":** mostra quem recebe o quê, quando, quanto custa e o que falta. Funciona com plano e sem plano.
-- **Sensores de "a vida mudou":** geram **suspeitas**, e o assessor confirma cada uma.
+- **Sensores de "a vida mudou":** a anotação da reunião e o bloco "família e vida" do suitability (Res. CVM 30) geram **suspeitas**, cada uma com o trecho de origem, e o assessor confirma ou descarta com 1 toque. ✅ Só o evento confirmado muda a família e refaz o ensaio (invariante 2: [propriedade, 1000 casos](src/dominio/sinais/propriedades.test.ts); [exemplos](src/dominio/sinais/sinais.test.ts)); o motor recusa sugestão cujo trecho não está no texto, pessoa fora da família ou país sem regras; em teste o extrator nunca usa a rede, e sem LLM ou com falha a demo segue na leitura de reserva ([teste](src/adaptadores/extrator.test.ts)); "a Ana vai morar no país B" → suspeita → confirmar → alerta B-3 ([teste](src/dados/rivera-sinais.test.ts)). Aba Sinais: [suspeita](docs/prints/fatia-8-suspeita-desktop.webp), [confirmada](docs/prints/fatia-8-confirmada-desktop.webp).
 - **Cartório digital:** executa **o mesmo plano ensaiado**.
 
 Regra da IA: a IA suspeita e explica; o motor calcula; o humano confirma e decide.
@@ -24,6 +24,7 @@ Regra da IA: a IA suspeita e explica; o motor calcula; o humano confirma e decid
 1. Abra a demo: a família Rivera (FICTÍCIA) aparece com o ensaio "e se fosse hoje?" pelo plano atual, com as pendências e a tabela de distribuição.
 2. Em **Cenário**, escolha **Sem plano**: vale a partilha padrão do país A, a neta deixa de receber e as barras de prazo se movem.
 3. Em **Pendências**, toque em **Ver regra B-3** para ler a explicação e a regra citada. Na tabela, toque no nome de um herdeiro para ver a conta bem a bem. A aba **Família e plano** mostra a árvore, os bens e o plano.
+4. Na aba **Sinais**, toque em **Usar a anotação de exemplo** e em **Procurar eventos de vida**: aparece a suspeita "Ana Rivera: mudança para o país B", com o trecho marcado na anotação. **Confirmar** refaz o ensaio e acende o alerta B-3.
 
 ## Atendimento ao desafio (rastreabilidade)
 Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda não.

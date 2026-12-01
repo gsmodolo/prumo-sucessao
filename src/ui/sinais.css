@@ -1,0 +1,237 @@
+/* Sinais: suspeitas para confirmar no topo; embaixo, as duas entradas (reunião e suitability) lado a lado.
+   A única ousadia da aba: o trecho de origem marcado dentro da própria anotação. Tokens de estilo.css. */
+
+.sinais {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 56px;
+}
+
+.suspeitas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1.5px solid var(--tinta);
+}
+.suspeita {
+  align-items: start;
+}
+.suspeita__origem {
+  margin: 10px 0 0;
+  max-width: 68ch;
+}
+.suspeita__origem blockquote {
+  margin: 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--risco-barra);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--tinta);
+}
+.suspeita__origem figcaption {
+  margin-top: 4px;
+  padding-left: 17px;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.suspeita__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* O que a decisão fez, logo abaixo do título: a mudança se vê */
+.sinais__retorno {
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border-left: 3px solid var(--petroleo-700);
+  background: var(--petroleo-50);
+  max-width: 80ch;
+}
+.sinais__retorno--alerta {
+  border-left-color: var(--atrasa-barra);
+  background: var(--atrasa-fundo);
+}
+.retorno__alertas {
+  margin: 10px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.retorno__alertas .estado {
+  gap: 6px;
+}
+.retorno__alertas li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 6px;
+}
+
+/* As duas entradas */
+.sinais__entradas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+}
+.entrada {
+  border-top: 1.5px solid var(--tinta);
+  padding-top: 14px;
+}
+.entrada__form {
+  display: grid;
+  gap: 14px;
+}
+.entrada__form .campo {
+  max-width: none;
+}
+
+.nota-lida {
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.nota-lida mark {
+  padding: 1px 0;
+  background: var(--risco-fundo);
+  color: inherit;
+  box-shadow: inset 0 -2px 0 var(--risco-barra);
+}
+.leitura__origem {
+  margin-top: 12px;
+}
+/* Como o carimbo "cópia sem valor": tracejado e cantos retos, nunca pílula */
+.carimbo-modo {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px dashed var(--linha-controle);
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--tinta-2);
+}
+.leitura__recusas {
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.leitura__recusas ul,
+ul.leitura__recusas {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+/* Suitability: quatro perguntas fechadas, Não ou Sim */
+.suitability {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.suitability__pergunta {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--linha);
+}
+.suitability__pergunta fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+}
+.suitability__pergunta legend {
+  float: left;
+  padding: 0;
+  font-size: 15px;
+}
+.escolha {
+  display: inline-flex;
+  border: 1px solid var(--linha-controle);
+  border-radius: var(--r-controle);
+  overflow: hidden;
+}
+.escolha__opcao {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 56px;
+  justify-content: center;
+  padding: 0 12px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--tinta-2);
+  cursor: pointer;
+}
+.escolha__opcao + .escolha__opcao {
+  border-left: 1px solid var(--linha-controle);
+}
+.escolha__opcao input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+/* "Não" marcado é o normal: discreto. "Sim" marcado é o que pede atenção: cheio. */
+.escolha__opcao:has(input:checked) {
+  background: var(--petroleo-50);
+  color: var(--petroleo-900);
+}
+.escolha__opcao--sim:has(input:checked) {
+  background: var(--petroleo-700);
+  color: var(--sobre-escuro);
+}
+.escolha__opcao:has(input:focus-visible) {
+  outline: 2px solid var(--petroleo-700);
+  outline-offset: 2px;
+}
+.suitability__detalhe {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.suitability__detalhe .campo {
+  margin-top: 0;
+  min-width: 180px;
+}
+
+.decididas li {
+  grid-template-columns: 112px 180px minmax(0, 1fr);
+}
+
+@media (max-width: 860px) {
+  .sinais__entradas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .suspeita {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .decididas li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Quantas suspeitas esperam decisão, ao lado do nome da aba */
+.abas__contagem {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: var(--r-marca);
+  background: var(--risco);
+  color: var(--sobre-escuro);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.sinais .botao:disabled {
+  border-color: var(--linha-controle);
+  background: var(--papel-2);
+  color: var(--tinta-3);
+  cursor: not-allowed;
+}

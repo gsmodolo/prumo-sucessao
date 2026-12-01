@@ -57,4 +57,4 @@ Também roda no CI: `npm run licencas`, que falha com qualquer dependência fora
 ## Execução e deploy
 - **Navegador:** o estado fica em memória, salvo em `localStorage` por um adaptador. "Reiniciar demo" recarrega o seed.
 - **Vercel:** detecta o Vite sozinha (build `npm run build`, saída `dist`), com Node 24 pelo `engines` do `package.json`. Cada PR ganha uma URL de preview, mas **o preview pede login da Vercel** (Standard Protection). Por isso, a demo entregue é sempre o domínio de produção (`<projeto>.vercel.app`), que é público.
-- **LLM:** é opcional. O adaptador tenta a Vercel Function. Se ela falhar ou estourar o limite, o adaptador usa a resposta gravada, e a tela mostra "modo demonstração".
+- **LLM:** é opcional. O adaptador (`src/adaptadores/extrator.ts`) tenta a Vercel Function `POST /api/suspeitas` (`{ texto, pessoas }` → `{ suspeitas: [{ tipo, pessoaId, pais?, trecho }] }`) só quando o build tem `VITE_EXTRATOR_LLM=1`; sem isso, ou com falha, demora (8 s), limite estourado ou resposta fora do contrato, usa a leitura de reserva, sem rede, e a tela mostra "modo demonstração". Assim não há 404 no console antes de a rota existir (fatia 9).

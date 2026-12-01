@@ -1,20 +1,34 @@
 // Família Rivera (FICTÍCIA): o ensaio "e se fosse hoje?" e a ficha, na tela do assessor.
 // A tela não decide nada: chama `ensaiar` e mostra o resultado.
 import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
-import { carregarHistorico, guardarHistorico } from "../adaptadores/historico";
+import { carregarHistorico, guardarHistorico, refazerHistorico } from "../adaptadores/historico";
 import { hoje } from "../adaptadores/relogio";
-import { dataPlanoRiveraV1, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { type Ensaio, EnsaioImpossivel, type Historico, type Mudanca, ensaiar, planoTravado, transicionar, versionar } from "../dominio";
+import { carregarSinais, guardarSinais } from "../adaptadores/sinais";
+import { anotacaoReuniaoRivera, dataPlanoRiveraV1, familiaRiveraCadastrada, planoRiveraV1, regrasDemo } from "../dados";
+import {
+  type Ensaio,
+  EnsaioImpossivel,
+  type Historico,
+  type Mudanca,
+  type Sinais as EstadoSinais,
+  aplicarEventos,
+  ensaiar,
+  planoTravado,
+  sinaisVazios,
+  transicionar,
+  versionar,
+} from "../dominio";
 import { Auditoria } from "./Auditoria";
 import { Cartorio } from "./Cartorio";
 import { useCasoDemo } from "./casoDemo";
 import { EnsaioDaFamilia, type Modo } from "./Ensaio";
 import { Ficha } from "./Ficha";
 import { Marca } from "./Marca";
+import { Sinais } from "./Sinais";
 import { Versoes } from "./Versoes";
 import { dataPorExtenso, idadeEm, reais } from "./formato";
 
-type Aba = "ensaio" | "familia" | "versoes" | "cartorio" | "auditoria";
+type Aba = "ensaio" | "sinais" | "familia" | "versoes" | "cartorio" | "auditoria";
 export type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
 
 function tentar(fazer: () => Ensaio): Resultado {
@@ -28,6 +42,7 @@ function tentar(fazer: () => Ensaio): Resultado {
 
 const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "ensaio", rotulo: "Ensaio" },
+  { id: "sinais", rotulo: "Sinais" },
   { id: "familia", rotulo: "Família e plano" },
   { id: "versoes", rotulo: "Versões" },
   { id: "cartorio", rotulo: "Cartório" },
@@ -39,9 +54,13 @@ export function App() {
   const [modo, setModo] = useState<Modo>("com-plano");
   const [aba, setAba] = useState<Aba>(() => {
     const h = window.location.hash.slice(1);
-    return h === "cartorio" || h === "auditoria" ? h : "ensaio";
+    return h === "cartorio" || h === "auditoria" || h === "sinais" ? h : "ensaio";
   });
-  const [historico, setHistorico] = useState<Historico>(() => carregarHistorico(familiaRivera, planoRiveraV1, dataPlanoRiveraV1));
+  // Os fatos da família vêm do cadastro mais os eventos de vida confirmados; o plano versiona por cima.
+  const [sinais, setSinais] = useState<EstadoSinais>(carregarSinais);
+  const [historico, setHistorico] = useState<Historico>(() =>
+    carregarHistorico(aplicarEventos(familiaRiveraCadastrada, sinais.eventos), planoRiveraV1, dataPlanoRiveraV1),
+  );
   const { familia, plano } = historico.at(-1)!;
   const demo = useCasoDemo();
   // No celular a fileira de abas rola: a aba escolhida precisa ficar à vista.
@@ -55,6 +74,18 @@ export function App() {
     setHistorico(h);
     guardarHistorico(h);
   };
+  const mudarSinais = (s: EstadoSinais) => {
+    setSinais(s);
+    guardarSinais(s);
+    // Só um evento confirmado muda os fatos e refaz o ensaio (invariante 2).
+    if (s.eventos.length !== sinais.eventos.length) {
+      mudarHistorico(refazerHistorico(aplicarEventos(familiaRiveraCadastrada, s.eventos), planoRiveraV1, dataPlanoRiveraV1, historico));
+    }
+  };
+  const abertas = sinais.suspeitas.filter((x) => x.estado === "aberta").length;
+  // Com o caso sucessório aberto, os fatos ficam como estavam na abertura: o caso executa o que ensaiou.
+  const fatosTravados = demo && planoTravado(demo.caso) ? "Há um caso sucessório aberto: os fatos da família ficam como estavam na abertura do caso." : null;
+  const ultimoEvento = sinais.eventos.at(-1)?.confirmadoEm;
   const aoVersionar = (mudancas: Mudanca[]): string[] => {
     // Com um caso sucessório aberto, quem diz se o plano pode mudar é o cartório (invariante 5).
     if (demo && planoTravado(demo.caso)) {
@@ -128,6 +159,10 @@ export function App() {
               <dd>Versão {plano.versao}</dd>
             </div>
             <div>
+              <dt>Último evento confirmado</dt>
+              <dd>{ultimoEvento ? <time dateTime={ultimoEvento}>{dataPorExtenso(ultimoEvento)}</time> : "Nenhum desde o plano"}</dd>
+            </div>
+            <div>
               <dt>Data-base</dt>
               <dd>
                 <time dateTime={data}>{dataPorExtenso(data)}</time>
@@ -150,6 +185,12 @@ export function App() {
                 onKeyDown={teclaNaAba}
               >
                 {a.rotulo}
+                {a.id === "sinais" && abertas > 0 && (
+                  <span className="abas__contagem">
+                    {abertas}
+                    <span className="so-leitor"> {abertas === 1 ? "suspeita aberta" : "suspeitas abertas"}</span>
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -166,6 +207,29 @@ export function App() {
             planoVersao={plano.versao}
             regras={regrasDemo}
             data={data}
+          />
+        </section>
+
+        <section id="painel-sinais" role="tabpanel" tabIndex={0} aria-labelledby="aba-sinais" hidden={aba !== "sinais"}>
+          <Sinais
+            familia={familia}
+            plano={plano}
+            regras={regrasDemo}
+            data={data}
+            sinais={sinais}
+            travado={fatosTravados}
+            anotacaoExemplo={anotacaoReuniaoRivera}
+            aoMudar={mudarSinais}
+            aoRecomecar={() => {
+              setSinais(sinaisVazios);
+              guardarSinais(sinaisVazios);
+              mudarHistorico(refazerHistorico(familiaRiveraCadastrada, planoRiveraV1, dataPlanoRiveraV1, historico));
+            }}
+            aoVerEnsaio={() => {
+              setModo("com-plano");
+              setAba("ensaio");
+              window.scrollTo({ top: 0 });
+            }}
           />
         </section>
 

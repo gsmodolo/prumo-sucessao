@@ -73,6 +73,13 @@ Precisões (fatia 5, `src/dominio/cartorio/decisao.ts` e `src/dominio/auditoria/
 - **Âncora:** quantos registros havia e o hash do último, guardados fora da trilha a cada registro legítimo. Com ela, `verificar` acusa também o fim apagado e a cadeia refeita inteira. `conferirEventos` acusa evento guardado que não bate com o hash de conteúdo do registro.
 - **Concorrência real** (dois executores ao mesmo tempo): o motor é puro e garante "no máximo uma execução" em qualquer sequência de comandos; a gravação concorrente é trava do adaptador de persistência (gravar só se o caso não mudou desde a leitura). Na demonstração há um só navegador, e a trava não é necessária.
 
+Precisões (fatia 8, `src/dominio/sinais/`):
+- **Fontes:** a anotação da reunião (lida pela porta `ExtratorDeSuspeitas`: LLM no servidor ou leitura de reserva, sem rede) e o bloco "família e vida" do suitability, com 4 perguntas fechadas (mudança de país, união ou separação, nascimento, óbito), lido sem LLM.
+- **O motor confere cada sugestão** antes de ela virar suspeita: o trecho precisa estar no texto recebido, a pessoa precisa ser da família, a mudança precisa de um país com regras e diferente de onde a pessoa já mora, e não pode repetir uma suspeita aberta ou confirmada. A sugestão recusada não deixa rastro.
+- **Suspeita:** `aberta → confirmada | descartada`, uma vez só. Descartar não apaga: o histórico só cresce.
+- **Fatos da família = cadastro + eventos confirmados** (`aplicarEventos`). Hoje só a mudança de país muda o cadastro sozinha (a residência); união, separação, nascimento e óbito ficam registrados, e a ficha muda pela mão do assessor, porque pedem dados que a anotação não traz.
+- **O plano não muda com o evento:** as correções já feitas são refeitas, nas mesmas datas, sobre os fatos novos; o ensaio de toda versão passa a usar os fatos de hoje. Na demo, `familiaRiveraCadastrada` (Ana no país A) + o evento "Ana → país B" = `familiaRivera`.
+
 ## Eventos
 `PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `DocumentoRecebido` · `BiometriaConfirmada` · `ConfirmaçãoRecebida` · `DocumentoPedido` · `VerificacaoConcluida` · `ContestaçãoAberta` · `ContestacaoDecidida` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`
 
