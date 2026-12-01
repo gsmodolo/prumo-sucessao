@@ -133,20 +133,22 @@ input {
 .marca {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 17px;
-  font-weight: 650;
-  letter-spacing: 0.005em;
 }
-.marca__simbolo {
+.marca__desenho {
+  display: block;
   flex: none;
-  margin-top: -2px;
+  overflow: visible;
 }
 .marca__fio {
   stroke: currentColor;
-  stroke-width: 2.2;
+  stroke-width: 1.5;
   stroke-linecap: round;
   fill: none;
+}
+.marca__nome {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 14;
 }
 .marca__tampa {
   fill: currentColor;
@@ -1092,11 +1094,8 @@ a.estado:hover .estado__regra {
   .ficticio {
     border-color: var(--tinta);
   }
-  .marca__fio {
-    stroke: var(--tinta);
-  }
-  .marca__tampa {
-    fill: var(--tinta);
+  .marca {
+    color: var(--tinta);
   }
   .abas,
   .botao-regra,
