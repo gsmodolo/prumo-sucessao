@@ -18,7 +18,7 @@ export interface Citacao {
 
 /**
  * Cada efeito tem um alcance fixo:
- * - país do titular: `partilha-padrao`, `uniao-sem-escritura`, `menor-exige-tutor`;
+ * - país do titular: `partilha-padrao`, `uniao-sem-escritura`, `menor-exige-tutor`, `verificacao-do-obito`;
  * - país do bem: `prazo-de-recebimento`;
  * - país onde mora o herdeiro, quando o bem é de fora: `exige-representante-local`, `imposto-de-entrada`.
  */
@@ -59,6 +59,17 @@ export type Efeito =
       maioridade: number;
       /** Sem tutor indicado, o juiz nomeia um, e o recebimento atrasa. */
       prazoExtraSemTutorMeses: Faixa;
+    }
+  | {
+      /**
+       * Cartório (país do titular): o que verifica o óbito antes da decisão. Exige os documentos,
+       * `confirmacoesExigidas` de `confirmadores` pessoas de confiança distintas e um prazo de contestação.
+       */
+      tipo: "verificacao-do-obito";
+      confirmacoesExigidas: number;
+      confirmadores: number;
+      prazoContestacaoDias: number;
+      documentos: string[];
     };
 
 export type TipoEfeito = Efeito["tipo"];

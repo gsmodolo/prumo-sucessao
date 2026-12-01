@@ -88,6 +88,25 @@ function efeito(v: unknown, erros: string[]): Efeito | undefined {
         prazoExtraSemTutorMeses: faixa(v.prazoExtraSemTutorMeses, "prazoExtraSemTutorMeses", erros)!,
       };
       break;
+    case "verificacao-do-obito": {
+      const { confirmacoesExigidas: exigidas, confirmadores, prazoContestacaoDias: prazo, documentos } = v;
+      if (!ehInteiroPositivo(confirmadores)) erros.push("efeito.confirmadores deve ser um inteiro ≥ 1");
+      if (!ehInteiroPositivo(exigidas) || (ehInteiroPositivo(confirmadores) && exigidas > confirmadores)) {
+        erros.push("efeito.confirmacoesExigidas deve ser um inteiro entre 1 e efeito.confirmadores");
+      }
+      if (!ehInteiroPositivo(prazo)) erros.push("efeito.prazoContestacaoDias deve ser um inteiro ≥ 1");
+      if (!Array.isArray(documentos) || documentos.length === 0 || !documentos.every(ehTexto)) {
+        erros.push("efeito.documentos deve listar ao menos um documento");
+      }
+      e = {
+        tipo: v.tipo,
+        confirmacoesExigidas: exigidas as number,
+        confirmadores: confirmadores as number,
+        prazoContestacaoDias: prazo as number,
+        documentos: documentos as string[],
+      };
+      break;
+    }
     default:
       erros.push(`efeito.tipo desconhecido: ${String(v.tipo)}`);
       return undefined;

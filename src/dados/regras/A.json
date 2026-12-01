@@ -49,6 +49,18 @@
         "custoExtraPercentual": { "min": 3, "max": 6 },
         "documento": "Escritura pública de união estável"
       }
+    },
+    {
+      "id": "A-6", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "Verificação do óbito",
+      "texto": "O caso sucessório só segue com a certidão de óbito, a biometria de quem pediu a abertura e a confirmação de 2 das 3 pessoas de confiança indicadas, cada pessoa contada uma vez. Depois, qualquer interessado tem 30 dias para contestar.",
+      "efeito": {
+        "tipo": "verificacao-do-obito",
+        "confirmacoesExigidas": 2,
+        "confirmadores": 3,
+        "prazoContestacaoDias": 30,
+        "documentos": ["Certidão de óbito"]
+      }
     }
   ]
 }
