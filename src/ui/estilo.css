@@ -11,6 +11,7 @@
   --linha-forte: #c5ced3;
   --linha-controle: #9aa9b0; /* borda de controle clicável: precisa se ver sem depender do texto */
 
+  --petroleo-950: #071c22; /* faixa da demonstração, acima do cabeçalho */
   --petroleo-900: #0d2e37;
   --petroleo-700: #1a5563;
   --petroleo-500: #3f7a87;
@@ -1459,5 +1460,104 @@ a.estado:hover .estado__regra {
   }
   .pendencia--caso {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Faixa da demonstração, no topo de toda tela: ver como cada papel (1 clique) e reiniciar. Fica acima do
+   cabeçalho do cliente, num petróleo mais fundo, para não se confundir com a ficha. */
+.demo {
+  background: var(--petroleo-950);
+  color: var(--sobre-escuro-2);
+  font-size: 13.5px;
+}
+.demo :focus-visible {
+  outline-color: var(--sobre-escuro);
+  outline-offset: -3px;
+}
+.demo__dentro {
+  display: flex;
+  align-items: center;
+  gap: 4px 20px;
+  max-width: var(--largura);
+  margin: 0 auto;
+  padding-inline: var(--margem);
+}
+.demo__papeis {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.demo__rotulo {
+  flex: none;
+  color: var(--sobre-escuro-3);
+}
+.demo__papeis ul {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.demo__papel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--sobre-escuro-2);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+.demo__papel:hover {
+  color: var(--sobre-escuro);
+}
+.demo__papel[aria-current="page"] {
+  color: var(--sobre-escuro);
+  font-weight: 650;
+  border-bottom-color: var(--sobre-escuro);
+}
+.demo__reiniciar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--sobre-escuro-2);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.demo__reiniciar:hover {
+  color: var(--sobre-escuro);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.trilha a {
+  color: var(--sobre-escuro-2);
+  text-underline-offset: 3px;
+}
+.trilha a:hover {
+  color: var(--sobre-escuro);
+}
+@media (max-width: 640px) {
+  .demo__dentro {
+    flex-wrap: wrap;
+    padding-inline: 4px var(--margem);
+  }
+  .demo__rotulo {
+    display: none;
+  }
+  .demo__papeis {
+    order: 2;
+    width: 100%;
+  }
+  .demo__reiniciar {
+    order: 1;
+    margin-left: auto;
+  }
+  .demo__papel {
+    padding: 0 10px;
   }
 }

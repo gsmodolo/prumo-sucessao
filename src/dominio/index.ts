@@ -7,3 +7,4 @@ export * from "./cartorio";
 export * from "./explicacao";
 export * from "./auditoria";
 export * from "./sinais";
+export * from "./carteira";

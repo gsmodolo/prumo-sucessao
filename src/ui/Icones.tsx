@@ -42,3 +42,11 @@ export const IconeSeta = () => (
     <path d="m6 3.75 4.25 4.25L6 12.25" />
   </svg>
 );
+
+// "Pode estar velho": o tempo passou e alguém precisa conferir.
+export const IconeRelogio = () => (
+  <svg {...base}>
+    <circle cx="8" cy="8" r="6.25" />
+    <path d="M8 4.5V8l2.25 1.5" />
+  </svg>
+);
