@@ -87,7 +87,7 @@ describe("arquitetura", () => {
   });
 
   it("nenhum texto do produto usa linguagem de recomendação (invariante 8, checagem estática)", () => {
-    const proibidas = [/\brecomendamos\b/i, /\bvocê deveria\b/i, /\baconselhamos\b/i, /\bsugerimos\b/i, /\bo melhor investimento\b/i];
+    const proibidas = [/\brecomendamos\b/i, /\bvocê deveria\b/i, /\baconselhamos\b/i, /\bsugerimos\b/i, /\bo melhor investimento\b/i, /\bconvém\b/i, /\bvale a pena\b/i, /\bo ideal é\b/i];
     const violacoes = todos.flatMap((arquivo) => {
       const codigo = readFileSync(arquivo, "utf8");
       return proibidas.filter((re) => re.test(codigo)).map((re) => `${rel(arquivo)} contém ${re}`);

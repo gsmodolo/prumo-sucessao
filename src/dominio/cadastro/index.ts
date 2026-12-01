@@ -50,3 +50,6 @@ export interface Plano {
   representantes: { herdeiroId: string; pais: string; nome: string }[];
   instrucoes: string[];
 }
+
+export type { Historico, Mudanca, ResultadoVersionar, VersaoDoPlano } from "./versionar";
+export { iniciarHistorico, validarPlano, versionar } from "./versionar";

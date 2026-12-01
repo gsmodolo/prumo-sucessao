@@ -3,7 +3,7 @@
 // outras pessoas fariam (confirmar, contestar, passar o prazo); o motor aceita ou recusa, e diz por quê.
 import { useId, useState } from "react";
 import { cartorioRivera } from "../dados";
-import type { Caso, Comando, EstadoCaso, EventoCaso, Familia, Regra } from "../dominio";
+import type { Caso, Comando, EstadoCaso, EventoCaso, Familia, Plano, Regra } from "../dominio";
 import { abrirCasoDemo, adiantarDias, executar, nomeNoCaso, reiniciarCaso, useCasoDemo } from "./casoDemo";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
 import { dataLonga, diasEntre, eventoPorExtenso, faltasDoCaso, NOME_DO_CANAL, NOME_DO_ESTADO, resumoDoCaso } from "./formatoCartorio";
@@ -12,7 +12,7 @@ import { dataPorExtenso, vinculoPorExtenso } from "./formato";
 const nomeDe = nomeNoCaso;
 const ETAPAS: EstadoCaso[] = ["aberto", "em-verificacao", "em-contestacao", "em-decisao"];
 
-export function Cartorio({ familia, regras, data }: { familia: Familia; regras: Regra[]; data: string }) {
+export function Cartorio({ familia, plano, regras, data }: { familia: Familia; plano: Plano; regras: Regra[]; data: string }) {
   const demo = useCasoDemo();
   const [erroAbertura, setErroAbertura] = useState<string | null>(null);
 
@@ -29,7 +29,7 @@ export function Cartorio({ familia, regras, data }: { familia: Familia; regras: 
         <button
           type="button"
           className="alavanca alavanca--forte"
-          onClick={() => setErroAbertura(abrirCasoDemo(data))}
+          onClick={() => setErroAbertura(abrirCasoDemo(familia, plano, data))}
         >
           Simular: óbito de {nomeDe(familia.titular.id)}; {nomeDe(cartorioRivera.solicitanteId)} pede a abertura
         </button>

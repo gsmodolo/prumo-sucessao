@@ -1,0 +1,339 @@
+/* Versões do plano: a anterior e a atual lado a lado, separadas pelo fio de prumo (a única ousadia da aba).
+   Reaproveita os tokens de estilo.css; nada de paleta nova. Arquivo próprio para não disputar estilo.css. */
+
+.versoes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* sem isso a tabela larga estica a coluna no celular */
+  gap: 56px;
+}
+
+/* A resposta em uma frase, como no ensaio, só que sobre a diferença entre as versões */
+.lado-a-lado__resposta {
+  max-width: 62ch;
+  font-size: 19px;
+  line-height: 1.45;
+  margin-bottom: 28px;
+}
+
+.lado-a-lado__colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: 0 40px;
+  border-top: 1.5px solid var(--tinta);
+  padding-top: 20px;
+}
+
+/* O fio de prumo vertical, com o peso laranja no topo: a marca do produto entre o antes e o depois */
+.fio {
+  position: relative;
+  background: var(--tinta);
+}
+.fio__peso {
+  position: absolute;
+  top: -21px;
+  left: 50%;
+  width: 9px;
+  height: 13px;
+  transform: translateX(-50%);
+  background: var(--marca);
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+
+.coluna__titulo {
+  display: grid;
+  gap: 2px;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.coluna__data {
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--tinta-2);
+}
+.coluna--antes .coluna__titulo {
+  color: var(--tinta-2);
+}
+.coluna__numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin-block: 16px 14px;
+}
+.coluna__numeros dt {
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.coluna__numeros dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+}
+.coluna--antes .coluna__numeros dd {
+  font-weight: 500;
+}
+.coluna__pendencias {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--linha);
+}
+.coluna__pendencias li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding-block: 9px;
+  border-bottom: 1px solid var(--linha);
+}
+.coluna__pendencias .estado {
+  min-width: 88px;
+}
+.coluna__limpa {
+  padding-block: 9px;
+  border-top: 1px solid var(--linha);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+/* Tabela por herdeiro: o valor que mudou na versão atual fica em seminegrito */
+.secao-versoes .secao__topo {
+  margin-bottom: 10px;
+}
+.rolagem {
+  overflow-x: auto;
+}
+.tabela--versoes td.mudou {
+  font-weight: 650;
+}
+
+/* A Lina: a explicação em frases curtas, uma por pendência resolvida */
+.lina__pontos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1.5px solid var(--tinta);
+}
+.lina__pontos li {
+  max-width: 72ch;
+  padding: 12px 0 12px 16px;
+  border-bottom: 1px solid var(--linha);
+  border-left: 3px solid var(--petroleo-700);
+  margin-top: -1px;
+}
+
+/* A correção: cada pendência com o campo que a resolve ao lado */
+.correcao form {
+  display: grid;
+  gap: 28px;
+}
+.correcao__grupo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.correcao__grupo legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.correcao__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1.5px solid var(--tinta);
+}
+.correcao__item {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 24px;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--linha);
+}
+.correcao__item > .estado {
+  padding-top: 2px;
+}
+.correcao__quem {
+  font-weight: 650;
+}
+.correcao__porque {
+  max-width: 68ch;
+  margin-top: 2px;
+  color: var(--tinta-2);
+}
+
+.campo {
+  display: grid;
+  gap: 4px;
+  max-width: 420px;
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.campo--largo {
+  max-width: 640px;
+  margin-top: 0;
+}
+.campo input,
+.campo select,
+.campo textarea {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--linha-controle);
+  border-radius: var(--r-controle);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 15px;
+}
+.campo textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+.campo input:hover,
+.campo select:hover,
+.campo textarea:hover {
+  border-color: var(--petroleo-700);
+}
+.marcar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+.marcar input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--petroleo-700);
+}
+
+.percentuais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  border-top: 1.5px solid var(--tinta);
+}
+.campo--pct {
+  width: 160px;
+}
+.campo__unidade {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tinta);
+}
+.campo__unidade input {
+  width: 88px;
+  text-align: right;
+}
+.percentuais__soma {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ok);
+}
+.percentuais__soma--errada {
+  color: var(--atrasa);
+}
+
+.versoes .erro ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.versoes__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.botao {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--linha-controle);
+  border-radius: var(--r-controle);
+  background: var(--papel);
+  color: var(--tinta);
+  font-weight: 650;
+  cursor: pointer;
+}
+.botao:hover {
+  border-color: var(--petroleo-700);
+}
+.botao--principal {
+  border-color: var(--petroleo-700);
+  background: var(--petroleo-700);
+  color: var(--sobre-escuro);
+}
+.botao--principal:hover {
+  background: var(--petroleo-900);
+}
+
+/* Histórico: um livro de registro, a versão mais nova em cima */
+.registro {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1.5px solid var(--tinta);
+}
+.registro li {
+  display: grid;
+  grid-template-columns: 112px 180px minmax(0, 1fr);
+  gap: 4px 24px;
+  padding-block: 11px;
+  border-bottom: 1px solid var(--linha);
+}
+.registro__versao {
+  font-weight: 650;
+}
+.registro__data,
+.registro__o-que {
+  color: var(--tinta-2);
+}
+.registro__reiniciar {
+  margin-top: 8px;
+}
+.botao-texto {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--petroleo-700);
+  font-size: 13.5px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--linha-controle);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.botao-texto:hover {
+  text-decoration-color: currentColor;
+}
+
+@media (max-width: 720px) {
+  .lado-a-lado__resposta {
+    font-size: 17px;
+  }
+  .lado-a-lado__colunas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .fio {
+    height: 1px;
+  }
+  .fio__peso {
+    top: -12px;
+  }
+  .correcao__item,
+  .registro li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

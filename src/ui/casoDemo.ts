@@ -2,8 +2,8 @@
 // página do herdeiro. O motor decide tudo: aqui só se guarda o que ele devolve e o "dia" simulado do caso.
 import { useSyncExternalStore } from "react";
 import { gravar, ler } from "../adaptadores/armazenamento";
-import { cartorioRivera, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { type Caso, type Comando, type EventoCaso, abrirCaso, somarDias, transicionar } from "../dominio";
+import { cartorioRivera, familiaRivera, regrasDemo } from "../dados";
+import { type Caso, type Comando, type EventoCaso, type Familia, type Plano, abrirCaso, somarDias, transicionar } from "../dominio";
 
 export interface CasoDemo {
   caso: Caso;
@@ -40,9 +40,9 @@ export function useCasoDemo(): CasoDemo | null {
   );
 }
 
-/** Simula o óbito de Carlos na data de hoje e abre o caso. */
-export function abrirCasoDemo(data: string): string | null {
-  const r = abrirCaso({ id: "rivera-1", familia: familiaRivera, plano: planoRiveraV1, regras: regrasDemo, data, ...cartorioRivera });
+/** Simula o óbito do titular na data de hoje e abre o caso sobre o plano vigente, que fica travado. */
+export function abrirCasoDemo(familia: Familia, plano: Plano, data: string): string | null {
+  const r = abrirCaso({ id: "rivera-1", familia, plano, regras: regrasDemo, data, ...cartorioRivera });
   if (!r.ok) return r.motivo;
   publicar({ caso: r.caso, eventos: r.eventos, dia: data, retorno: null });
   return null;
