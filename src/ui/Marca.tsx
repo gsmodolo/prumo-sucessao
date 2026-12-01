@@ -11,7 +11,6 @@ export function Marca() {
         <path d="M11 17.5h10" className="marca__cinta" />
       </svg>
       <span className="marca__nome">Prumo</span>
-      <span className="marca__linha">Ensaio da herança</span>
     </span>
   );
 }

@@ -16,9 +16,9 @@ Uma ferramenta do assessor de investimentos.
 Regra da IA: a IA suspeita e explica; o motor calcula; o humano confirma e decide.
 
 ## Como testar (avaliador, 3 cliques)
-1. Abra a demo: a família Rivera (FICTÍCIA) aparece com o ensaio "e se fosse hoje?" pelo plano vigente.
-2. Clique em **Sem plano** e veja a partilha padrão do país A: a neta sai da partilha, e as barras de prazo se movem.
-3. Em **O que trava**, toque numa linha para ler a explicação e a regra citada (ex.: B-3). Em **Quando cada um recebe**, toque num nome para ver a conta bem a bem. A aba **Família e plano** mostra a árvore, os bens e o plano.
+1. Abra a demo: a família Rivera (FICTÍCIA) aparece com o ensaio "e se fosse hoje?" pelo plano atual, com as pendências e a tabela de distribuição.
+2. Em **Cenário**, escolha **Sem plano**: vale a partilha padrão do país A, a neta deixa de receber e as barras de prazo se movem.
+3. Em **Pendências**, toque em **Ver regra B-3** para ler a explicação e a regra citada. Na tabela, toque no nome de um herdeiro para ver a conta bem a bem. A aba **Família e plano** mostra a árvore, os bens e o plano.
 
 ## Atendimento ao desafio (rastreabilidade)
 Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda não.
