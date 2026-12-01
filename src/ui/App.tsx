@@ -6,6 +6,7 @@ import { familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
 import { type Ensaio, EnsaioImpossivel, ensaiar } from "../dominio";
 import { EnsaioDaFamilia, type Modo } from "./Ensaio";
 import { Ficha } from "./Ficha";
+import { Marca } from "./Marca";
 import { dataPorExtenso, idadeEm } from "./formato";
 
 type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
@@ -49,9 +50,9 @@ export function App() {
       </a>
       <header className="barra">
         <div className="barra__dentro">
-          <span className="marca">Prumo</span>
+          <Marca />
           <span className="ficticio">
-            Demonstração. Pessoas, países e regras são <strong>FICTÍCIOS</strong>.
+            Demo com dados <strong>FICTÍCIOS</strong>
           </span>
         </div>
       </header>
