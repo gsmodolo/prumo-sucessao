@@ -7,7 +7,7 @@ import { type Ensaio, EnsaioImpossivel, ensaiar } from "../dominio";
 import { EnsaioDaFamilia, type Modo } from "./Ensaio";
 import { Ficha } from "./Ficha";
 import { Marca } from "./Marca";
-import { dataPorExtenso, idadeEm } from "./formato";
+import { dataPorExtenso, idadeEm, reais } from "./formato";
 
 type Aba = "ensaio" | "familia";
 export type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
@@ -33,6 +33,7 @@ export function App() {
   const familia = familiaRivera;
   const plano = planoRiveraV1;
   const titular = familia.titular;
+  const patrimonio = familia.bens.reduce((s, b) => s + b.valor, 0);
 
   const resultados = useMemo<Record<Modo, Resultado>>(
     () => ({
@@ -74,6 +75,14 @@ export function App() {
             <div>
               <dt>Residência</dt>
               <dd>País {titular.residencia}</dd>
+            </div>
+            <div>
+              <dt>Patrimônio</dt>
+              <dd>{reais(patrimonio)}</dd>
+            </div>
+            <div>
+              <dt>Herdeiros no plano</dt>
+              <dd>{plano.beneficiarios.length}</dd>
             </div>
             <div>
               <dt>Plano</dt>

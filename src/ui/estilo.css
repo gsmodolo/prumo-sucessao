@@ -160,7 +160,7 @@ input {
   letter-spacing: 0.02em;
 }
 .mastro__titulo {
-  margin-top: 30px;
+  margin-top: 26px;
   font-size: 34px;
   line-height: 1.15;
   font-weight: 650;
@@ -183,7 +183,7 @@ input {
 .abas {
   display: flex;
   gap: 4px;
-  margin-top: 30px;
+  margin-top: 26px;
 }
 .abas__aba {
   min-height: 46px;
@@ -306,10 +306,31 @@ input {
   letter-spacing: -0.012em;
   text-wrap: pretty;
 }
+.veredito__resumo b {
+  font-weight: 650;
+  white-space: nowrap;
+}
 .veredito__atencao {
   margin-top: 10px;
   font-size: 17px;
   color: var(--tinta-2);
+}
+.veredito__comparacao {
+  display: flex;
+  gap: 12px;
+  max-width: 36em;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--linha);
+  font-size: 14.5px;
+  color: var(--tinta-2);
+}
+.veredito__traco {
+  flex: none;
+  width: 0;
+  margin-top: 2px;
+  height: 18px;
+  border-left: 1.5px dashed var(--tinta-3);
 }
 
 /* Régua do tempo: uma raia por herdeiro, grade a cada 6 meses, o fio de prumo no último mês */
@@ -321,8 +342,8 @@ input {
 }
 .raia {
   display: grid;
-  grid-template-columns: 216px minmax(0, 1fr) 124px 172px;
-  column-gap: 24px;
+  grid-template-columns: 208px minmax(0, 1fr) 196px;
+  column-gap: 28px;
   align-items: center;
   border-bottom: 1px solid var(--linha);
 }
@@ -440,6 +461,7 @@ input {
 }
 .raia__valor {
   display: grid;
+  align-self: center;
 }
 .raia__valor strong {
   font-size: 15.5px;
@@ -447,10 +469,6 @@ input {
 }
 .raia__valor span {
   font-size: 12.5px;
-  color: var(--tinta-2);
-}
-.raia__custo {
-  font-size: 14px;
   color: var(--tinta-2);
 }
 .raia--fora .num {
@@ -465,12 +483,34 @@ input {
 .raia--total > .tempo {
   min-height: 52px;
 }
-.raia--total .raia__custo,
-.raia--total .num:last-child {
-  color: var(--tinta);
+.raia--total .raia__valor span {
+  font-weight: 500;
+}
+.raia {
+  transition:
+    background-color 200ms,
+    box-shadow 200ms;
 }
 .raia--aberta {
   background: var(--papel-2);
+}
+.raia--destacada {
+  background: var(--papel-2);
+  box-shadow: inset 3px 0 0 var(--petroleo-700);
+}
+.raia--destacada.raia--alta {
+  background: var(--atrasa-fundo);
+  box-shadow: inset 3px 0 0 var(--atrasa-barra);
+}
+.raia--destacada.raia--media {
+  background: var(--risco-fundo);
+  box-shadow: inset 3px 0 0 var(--risco-barra);
+}
+.raia--destacada .raia__quem {
+  padding-left: 12px;
+}
+.raia__quem {
+  transition: padding-left 200ms;
 }
 .raia__detalhe {
   grid-column: 1 / -1;
@@ -495,9 +535,9 @@ input {
 
 .faixa {
   position: absolute;
-  top: 56%;
-  height: 12px;
-  border-radius: 3px;
+  top: 54%;
+  height: 16px;
+  border-radius: 4px;
   background: var(--petroleo-700);
   transition:
     left var(--mov),
@@ -545,6 +585,12 @@ input {
 .estado--media {
   color: var(--risco);
 }
+a.estado {
+  text-decoration: none;
+}
+a.estado:hover .estado__regra {
+  text-decoration: underline;
+}
 .estado__regra {
   margin-left: -6px;
   font-weight: 450;
@@ -559,12 +605,21 @@ input {
   border-top: 1.5px solid var(--tinta);
 }
 .pendencia {
+  scroll-margin-top: 24px;
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr) auto;
   gap: 6px 24px;
   align-items: start;
   padding-block: 18px;
   border-bottom: 1px solid var(--linha);
+}
+.pendencia:target {
+  animation: realce 1.6s ease-out;
+}
+@keyframes realce {
+  from {
+    background: var(--papel-2);
+  }
 }
 .pendencia > .estado {
   padding-top: 2px;
@@ -831,8 +886,7 @@ input {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "quem valor"
-      "tempo tempo"
-      "custo custo";
+      "tempo tempo";
     column-gap: 16px;
   }
   .raia__quem {
@@ -843,27 +897,16 @@ input {
     min-height: 58px;
     margin-bottom: 12px;
   }
-  .raia__valor,
-  .raia > .num:nth-child(3) {
+  .raia__valor {
     grid-area: valor;
   }
-  .raia__custo,
-  .raia > .num:nth-child(4) {
-    grid-area: custo;
-    text-align: left;
-    padding-bottom: 12px;
-  }
-  .raia__custo::before {
-    content: "Custo estimado: ";
-  }
-  .raia--total .num:nth-child(4)::before {
-    content: "Custo estimado total: ";
-    font-weight: 400;
-  }
   .raia--total > .tempo,
-  .raia--fora > .tempo,
-  .raia--fora > .num:nth-child(4) {
+  .raia--fora > .tempo {
     display: none;
+  }
+  .raia--total,
+  .raia--fora {
+    padding-bottom: 12px;
   }
   .raia--total {
     padding-top: 12px;
