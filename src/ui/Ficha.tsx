@@ -1,10 +1,14 @@
-// A ficha da família: pessoas e vínculos, bens com o país de cada um e o plano vigente.
+// A ficha da família: a árvore (pessoas e vínculos), os bens com o país de cada um e o plano vigente.
 import type { Familia, Plano } from "../dominio";
-import { iniciais, idadeEm, nomeNaFamilia, reais, vinculoPorExtenso } from "./formato";
+import { Arvore } from "./Arvore";
+import { IconeRisco } from "./Icones";
+import { nomeNaFamilia, reais } from "./formato";
 
 export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano | null; data: string }) {
   const nomeDe = (id: string) => nomeNaFamilia(familia, id);
+  const primeiro = (id: string) => nomeDe(id).split(" ")[0];
   const total = familia.bens.reduce((s, b) => s + b.valor, 0);
+  const maior = Math.max(...familia.bens.map((b) => b.valor));
 
   return (
     <div className="ficha">
@@ -12,87 +16,43 @@ export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano
 
       <section aria-labelledby="ficha-pessoas">
         <h3 id="ficha-pessoas">Pessoas</h3>
-        <ul className="pessoas">
-          <li className="pessoa">
-            <span className="avatar avatar--pequeno avatar--titular" aria-hidden="true">
-              {iniciais(familia.titular.nome)}
-            </span>
-            <div>
-              <p className="pessoa__nome">{familia.titular.nome}</p>
-              <p className="pessoa__vinculo">Titular</p>
-              <p className="pessoa__dados">
-                {idadeEm(familia.titular.nascimento, data)} anos, mora no país {familia.titular.residencia}
-              </p>
-            </div>
-          </li>
-          {familia.pessoas.map((p) => {
-            const v = familia.vinculos.find((x) => x.pessoaId === p.id);
-            const semEscritura = v?.tipo === "companheiro" && !v.comEscritura;
-            return (
-              <li key={p.id} className="pessoa">
-                <span className="avatar avatar--pequeno" aria-hidden="true">
-                  {iniciais(p.nome)}
-                </span>
-                <div>
-                  <p className="pessoa__nome">{p.nome}</p>
-                  <p className={semEscritura ? "pessoa__vinculo pessoa__vinculo--atencao" : "pessoa__vinculo"}>{vinculoPorExtenso(v, nomeDe)}</p>
-                  <p className="pessoa__dados">
-                    {idadeEm(p.nascimento, data)} anos, mora no país {p.residencia}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <Arvore familia={familia} data={data} />
       </section>
 
       <section aria-labelledby="ficha-bens">
-        <h3 id="ficha-bens">Bens</h3>
-        <table className="bens">
-          <caption className="so-leitor">Bens do titular, com país e valor</caption>
-          <thead>
-            <tr>
-              <th scope="col">Bem</th>
-              <th scope="col">País</th>
-              <th scope="col" className="num">
-                Valor
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {familia.bens.map((b) => (
-              <tr key={b.id}>
-                <th scope="row">
-                  {b.descricao}
-                  {b.beneficiarioDesignado && <span className="bens__nota">Beneficiário designado: {nomeDe(b.beneficiarioDesignado)}</span>}
-                </th>
-                <td>{b.pais}</td>
-                <td className="num">{reais(b.valor)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row" colSpan={2}>
-                Total
-              </th>
-              <td className="num">{reais(total)}</td>
-            </tr>
-          </tfoot>
-        </table>
+        <h3 id="ficha-bens">
+          Bens <span className="h3__total">{reais(total)}</span>
+        </h3>
+        <ul className="bens">
+          {familia.bens.map((b) => (
+            <li key={b.id}>
+              <span className="bens__nome">
+                {b.descricao}
+                <span className="pais-selo" title={`País ${b.pais}`}>
+                  <span className="so-leitor">país </span>
+                  {b.pais}
+                </span>
+              </span>
+              <span className="bens__valor num">{reais(b.valor)}</span>
+              <span className="bens__barra" aria-hidden="true">
+                <span style={{ width: `${(b.valor / maior) * 100}%` }} />
+              </span>
+              {b.beneficiarioDesignado && <span className="bens__nota">Vai direto para {primeiro(b.beneficiarioDesignado)}, fora do inventário</span>}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="ficha-plano">
-        <h3 id="ficha-plano">{plano ? `Plano vigente, versão ${plano.versao}` : "Plano"}</h3>
+        <h3 id="ficha-plano">{plano ? `Plano, versão ${plano.versao}` : "Plano"}</h3>
         {!plano ? (
-          <p className="vazio">A família ainda não tem plano. O ensaio usa a partilha padrão do país {familia.titular.residencia}.</p>
+          <p className="vazio">Ainda não há plano. O ensaio usa a partilha padrão do país {familia.titular.residencia}.</p>
         ) : (
           <>
-            <p className="plano__nota">Percentuais sobre os bens sem beneficiário designado.</p>
-            <ul className="partes">
+            <ul className="partes" aria-label="Percentuais do plano sobre os bens sem beneficiário designado">
               {plano.beneficiarios.map((b) => (
                 <li key={b.pessoaId}>
-                  <span className="partes__nome">{nomeDe(b.pessoaId)}</span>
+                  <span className="partes__nome">{primeiro(b.pessoaId)}</span>
                   <span className="partes__barra" aria-hidden="true">
                     <span style={{ width: `${b.percentual}%` }} />
                   </span>
@@ -101,39 +61,36 @@ export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano
               ))}
             </ul>
 
-            <h4>Tutores dos menores, em ordem</h4>
-            {plano.tutores.length === 0 ? (
-              <p className="vazio">Nenhum tutor indicado.</p>
-            ) : (
-              <ol className="tutores">
-                {plano.tutores.map((t, i) => (
-                  <li key={t}>
-                    {nomeDe(t)} <span className="tutores__papel">{i === 0 ? "assume primeiro" : "reserva"}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-            {plano.tutores.length === 1 && <p className="vazio">Sem tutor reserva.</p>}
+            <dl className="plano">
+              <div>
+                <dt>Tutor</dt>
+                <dd>
+                  {plano.tutores.length === 0 ? "nenhum" : plano.tutores.map(primeiro).join(", depois ")}
+                  {plano.tutores.length === 1 && (
+                    <span className="etiqueta etiqueta--media">
+                      <IconeRisco /> sem reserva
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Representante no exterior</dt>
+                <dd>{plano.representantes.length === 0 ? "nenhum" : plano.representantes.map((r) => `${r.nome} (país ${r.pais})`).join(", ")}</dd>
+              </div>
+            </dl>
 
-            <h4>Representantes no exterior</h4>
-            {plano.representantes.length === 0 ? (
-              <p className="vazio">Nenhum representante constituído.</p>
-            ) : (
-              <ul>
-                {plano.representantes.map((r) => (
-                  <li key={`${r.herdeiroId}-${r.pais}`}>
-                    {r.nome}, por {nomeDe(r.herdeiroId)} no país {r.pais}
-                  </li>
-                ))}
-              </ul>
+            {plano.instrucoes.length > 0 && (
+              <details className="instrucoes">
+                <summary>
+                  {plano.instrucoes.length} {plano.instrucoes.length === 1 ? "instrução" : "instruções"} do titular
+                </summary>
+                <ul>
+                  {plano.instrucoes.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </details>
             )}
-
-            <h4>Instruções</h4>
-            <ul className="instrucoes">
-              {plano.instrucoes.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
           </>
         )}
       </section>
