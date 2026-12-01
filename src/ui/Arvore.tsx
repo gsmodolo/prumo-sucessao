@@ -69,7 +69,7 @@ export function Arvore({ familia, data }: { familia: Familia; data: string }) {
 
   return (
     <figure className="arvore">
-      <div className="rolavel">
+      <div className="rolavel" tabIndex={0} role="region" aria-label="Árvore da família">
         <svg viewBox={`0 0 ${largura} ${altura}`} width={largura} height={altura} aria-hidden="true" focusable="false">
           {parceiro && (
             <g>

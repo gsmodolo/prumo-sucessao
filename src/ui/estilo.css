@@ -9,18 +9,23 @@
   --tinta-3: #5f6e77;
   --linha: #e3e8ea;
   --linha-forte: #c5ced3;
+  --linha-controle: #9aa9b0; /* borda de controle clicável: precisa se ver sem depender do texto */
 
   --petroleo-900: #0d2e37;
   --petroleo-700: #1a5563;
   --petroleo-500: #3f7a87;
   --petroleo-50: #eef5f6;
   --marca: #e08a4c;
+  --sobre-escuro: #ffffff;
+  --sobre-escuro-2: rgb(255 255 255 / 0.74);
+  --sobre-escuro-3: rgb(255 255 255 / 0.64);
+  --sobre-escuro-linha: rgb(255 255 255 / 0.14);
 
   --atrasa: #9c2f1d;
   --atrasa-barra: #b6432c;
   --atrasa-fundo: #fbefec;
   --risco: #7f5200;
-  --risco-barra: #c8922b;
+  --risco-barra: #b07a12; /* 3,7:1 sobre branco: a barra é componente gráfico e precisa de 3:1 */
   --risco-fundo: #fbf3e2;
   --ok: #2a6845;
 
@@ -28,6 +33,8 @@
   --largura: 1120px;
   --margem: 32px;
   --mov: 520ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --r-controle: 6px; /* raio só de controle clicável */
+  --r-marca: 2px; /* raio de barra e marca na régua */
 
   color-scheme: light;
   font-family: var(--sans);
@@ -81,7 +88,6 @@ input {
 :focus-visible {
   outline: 2px solid var(--petroleo-700);
   outline-offset: 2px;
-  border-radius: 2px;
 }
 [hidden] {
   display: none !important;
@@ -105,10 +111,10 @@ input {
 /* Cabeçalho do cliente */
 .mastro {
   background: var(--petroleo-900);
-  color: #ffffff;
+  color: var(--sobre-escuro);
 }
 .mastro :focus-visible {
-  outline-color: #ffffff;
+  outline-color: var(--sobre-escuro);
 }
 .mastro__dentro {
   max-width: var(--largura);
@@ -121,22 +127,29 @@ input {
   align-items: center;
   gap: 8px 22px;
   padding-block: 14px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  border-bottom: 1px solid var(--sobre-escuro-linha);
 }
+/* A marca é desenho, não texto corrido: fica fora da escala tipográfica de propósito. */
 .marca {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  font-size: 16px;
+  gap: 7px;
+  font-size: 17px;
   font-weight: 650;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.005em;
 }
-.marca__trave,
+.marca__simbolo {
+  flex: none;
+  margin-top: -2px;
+}
 .marca__fio {
-  stroke: #ffffff;
-  stroke-width: 1.8;
+  stroke: currentColor;
+  stroke-width: 2.2;
   stroke-linecap: round;
   fill: none;
+}
+.marca__tampa {
+  fill: currentColor;
 }
 .marca__peso {
   fill: var(--marca);
@@ -145,19 +158,18 @@ input {
   display: flex;
   gap: 8px;
   font-size: 13.5px;
-  color: rgb(255 255 255 / 0.68);
+  color: var(--sobre-escuro-2);
 }
 .trilha [aria-current] {
-  color: rgb(255 255 255 / 0.92);
+  color: var(--sobre-escuro);
 }
+/* Carimbo de via de demonstração, como o "cópia sem valor" de cartório: tracejado e cantos retos. */
 .ficticio {
   margin-left: auto;
-  padding: 2px 9px;
-  border: 1px solid rgb(255 255 255 / 0.4);
-  border-radius: 4px;
+  padding: 3px 10px;
+  border: 1px dashed var(--sobre-escuro-3);
   font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: 650;
 }
 .mastro__titulo {
   margin-top: 26px;
@@ -174,11 +186,11 @@ input {
 }
 .mastro__dados dt {
   font-size: 12.5px;
-  color: rgb(255 255 255 / 0.62);
+  color: var(--sobre-escuro-3);
 }
 .mastro__dados dd {
   font-size: 15px;
-  color: #ffffff;
+  color: var(--sobre-escuro);
 }
 .abas {
   display: flex;
@@ -189,19 +201,28 @@ input {
   min-height: 46px;
   padding: 0 18px;
   border: 0;
-  border-radius: 7px 7px 0 0;
+  border-radius: var(--r-controle) var(--r-controle) 0 0;
   background: none;
-  color: rgb(255 255 255 / 0.74);
-  font-weight: 550;
+  color: var(--sobre-escuro-2);
+  font-weight: 500;
   cursor: pointer;
 }
 .abas__aba:hover {
-  color: #ffffff;
+  color: var(--sobre-escuro);
   background: rgb(255 255 255 / 0.07);
 }
 .abas__aba[aria-selected="true"] {
   background: var(--papel);
   color: var(--tinta);
+  font-weight: 650;
+}
+/* A aba ativa é branca: o foco branco sumiria nela. */
+.abas__aba[aria-selected="true"]:focus-visible {
+  outline-color: var(--petroleo-700);
+  outline-offset: -5px;
+}
+[role="tabpanel"]:focus-visible {
+  outline-offset: 8px;
 }
 
 /* Página */
@@ -251,13 +272,12 @@ input {
   display: grid;
   gap: 1px;
   padding: 13px 16px 14px 46px;
-  border: 1px solid var(--linha-forte);
-  border-radius: 8px;
+  border: 1px solid var(--linha-controle);
+  border-radius: var(--r-controle);
   cursor: pointer;
-  transition: border-color 160ms, background-color 160ms;
 }
 .cenario:hover {
-  border-color: var(--petroleo-500);
+  border-color: var(--petroleo-700);
 }
 .cenario input {
   position: absolute;
@@ -291,6 +311,10 @@ input {
 .cenario__numeros {
   margin-top: 6px;
   font-size: 13.5px;
+  line-height: 1.45;
+}
+.cenario__numeros b {
+  font-weight: 650;
   white-space: nowrap;
 }
 
@@ -312,7 +336,8 @@ input {
 }
 .veredito__atencao {
   margin-top: 10px;
-  font-size: 17px;
+  font-size: 19px;
+  line-height: 1.4;
   color: var(--tinta-2);
 }
 .veredito__comparacao {
@@ -322,7 +347,7 @@ input {
   margin-top: 18px;
   padding-top: 14px;
   border-top: 1px solid var(--linha);
-  font-size: 14.5px;
+  font-size: 15px;
   color: var(--tinta-2);
 }
 .veredito__traco {
@@ -346,6 +371,7 @@ input {
   column-gap: 28px;
   align-items: center;
   border-bottom: 1px solid var(--linha);
+  transition: background-color 200ms;
 }
 .raia > .tempo {
   align-self: stretch;
@@ -397,6 +423,10 @@ input {
   padding-left: 6px;
   white-space: nowrap;
 }
+.tempo__marca--fim {
+  padding-left: 0;
+  padding-right: 6px;
+}
 .prumo-rotulo {
   position: absolute;
   top: 2px;
@@ -405,15 +435,24 @@ input {
   align-items: center;
   gap: 7px;
   transform: translateX(-6px);
+  width: max-content;
+  max-width: calc(100% - var(--prumo));
   color: var(--tinta);
-  font-size: 13px;
+  font-size: 13.5px;
+  line-height: 1.2;
   font-weight: 650;
-  white-space: nowrap;
-  transition: left var(--mov);
+  transition:
+    left var(--mov),
+    right var(--mov);
 }
+/* Fio na metade direita: o rótulo fica à esquerda dele, ancorado pela direita (cabe sem vazar). */
 .prumo-rotulo--antes {
+  left: auto;
+  right: calc(100% - var(--prumo));
+  max-width: var(--prumo);
   flex-direction: row-reverse;
-  transform: translateX(calc(-100% + 6px));
+  text-align: right;
+  transform: translateX(6px);
 }
 .prumo-rotulo__peso {
   flex: none;
@@ -430,19 +469,33 @@ input {
   display: grid;
   justify-items: start;
   gap: 1px;
-  padding-block: 14px;
+  padding-block: 10px 14px;
 }
+/* O nome abre o detalhe: a seta de linha gira quando abre. */
 .raia__nome {
-  padding: 2px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin-left: -4px;
+  padding: 2px 4px 2px 0;
   border: 0;
   background: none;
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 650;
   text-align: left;
   text-decoration: underline;
-  text-decoration-color: var(--linha-forte);
+  text-decoration-color: var(--linha-controle);
   text-underline-offset: 4px;
   cursor: pointer;
+}
+.raia__nome svg {
+  flex: none;
+  color: var(--tinta-3);
+  transition: transform 160ms;
+}
+.raia__nome[aria-expanded="true"] svg {
+  transform: rotate(90deg);
 }
 .raia__nome:hover {
   color: var(--petroleo-700);
@@ -464,7 +517,7 @@ input {
   align-self: center;
 }
 .raia__valor strong {
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 650;
 }
 .raia__valor span {
@@ -486,11 +539,6 @@ input {
 .raia--total .raia__valor span {
   font-weight: 500;
 }
-.raia {
-  transition:
-    background-color 200ms,
-    box-shadow 200ms;
-}
 .raia--aberta {
   background: var(--papel-2);
 }
@@ -505,12 +553,6 @@ input {
 .raia--destacada.raia--media {
   background: var(--risco-fundo);
   box-shadow: inset 3px 0 0 var(--risco-barra);
-}
-.raia--destacada .raia__quem {
-  padding-left: 12px;
-}
-.raia__quem {
-  transition: padding-left 200ms;
 }
 .raia__detalhe {
   grid-column: 1 / -1;
@@ -537,7 +579,7 @@ input {
   position: absolute;
   top: 54%;
   height: 16px;
-  border-radius: 4px;
+  border-radius: var(--r-marca);
   background: var(--petroleo-700);
   transition:
     left var(--mov),
@@ -554,13 +596,14 @@ input {
   position: absolute;
   bottom: calc(100% + 5px);
   left: 0;
+  z-index: 2;
   font-size: 12.5px;
   color: var(--tinta-2);
   white-space: nowrap;
 }
 .faixa__rotulo--antes {
   left: auto;
-  right: 0;
+  right: 6px; /* folga para não encostar no fio de prumo */
 }
 
 /* Estado: sempre cor + ícone + texto */
@@ -568,7 +611,7 @@ input {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -593,7 +636,7 @@ a.estado:hover .estado__regra {
 }
 .estado__regra {
   margin-left: -6px;
-  font-weight: 450;
+  font-weight: 400;
   color: var(--tinta-2);
 }
 
@@ -614,18 +657,13 @@ a.estado:hover .estado__regra {
   border-bottom: 1px solid var(--linha);
 }
 .pendencia:target {
-  animation: realce 1.6s ease-out;
-}
-@keyframes realce {
-  from {
-    background: var(--papel-2);
-  }
+  background: var(--papel-2);
 }
 .pendencia > .estado {
   padding-top: 2px;
 }
 .pendencia h3 {
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 650;
 }
 .pendencia__corpo > p {
@@ -633,13 +671,17 @@ a.estado:hover .estado__regra {
   margin-top: 3px;
   color: var(--tinta-2);
 }
+/* A citação da regra, como transcrição de artigo: filete à esquerda, texto em corpo normal. */
 .citacao {
   max-width: 68ch;
   margin-top: 12px;
   padding: 12px 16px;
   background: var(--papel-2);
-  border-left: 3px solid var(--linha-forte);
-  font-size: 14px;
+  border-left: 3px solid var(--petroleo-700);
+  font-size: 15px;
+}
+.citacao > p + p {
+  margin-top: 6px;
 }
 .citacao__fonte {
   margin-bottom: 4px;
@@ -650,29 +692,40 @@ a.estado:hover .estado__regra {
 .citacao a {
   color: var(--petroleo-700);
 }
-.botao-texto {
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--linha-forte);
-  border-radius: 6px;
-  background: var(--papel);
+/* "§ Ler a regra A-5": remissão a artigo, como num parecer. Link de texto, alvo de 44 px. */
+.botao-regra {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: -10px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
   color: var(--petroleo-700);
   font-size: 13.5px;
   font-weight: 650;
   white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--linha-controle);
+  text-underline-offset: 4px;
   cursor: pointer;
 }
-.botao-texto:hover {
-  border-color: var(--petroleo-700);
-  background: var(--petroleo-50);
+.botao-regra:hover {
+  text-decoration-color: currentColor;
+}
+.botao-regra__sinal {
+  font-size: 15px;
+  font-weight: 400;
+  text-decoration: none;
 }
 .falta {
-  display: flex;
-  align-items: center;
-  gap: 7px;
   margin-top: 8px;
   font-size: 13.5px;
   color: var(--tinta);
+}
+.falta b {
+  font-weight: 650;
 }
 .vazio {
   display: flex;
@@ -691,7 +744,7 @@ a.estado:hover .estado__regra {
 
 /* Tabelas */
 .tabela {
-  font-size: 14.5px;
+  font-size: 15px;
 }
 .tabela th,
 .tabela td {
@@ -704,6 +757,10 @@ a.estado:hover .estado__regra {
 .tabela td:last-child {
   padding-right: 0;
 }
+/* Vence o "text-align: left" de .tabela th/td: número sempre à direita */
+.tabela .num {
+  text-align: right;
+}
 .tabela tbody th {
   font-weight: 500;
 }
@@ -713,9 +770,6 @@ a.estado:hover .estado__regra {
   font-weight: 500;
   color: var(--tinta-3);
   border-bottom-color: var(--linha-forte);
-}
-.tabela .num {
-  text-align: right;
 }
 .tabela tfoot th,
 .tabela tfoot td {
@@ -745,21 +799,20 @@ a.estado:hover .estado__regra {
 .raia__detalhe .tabela td:first-child {
   padding-left: 12px;
 }
-.pais {
-  margin-left: 6px;
-  padding: 0 5px;
-  border: 1px solid var(--linha-forte);
-  border-radius: 3px;
-  font-size: 12px;
-  color: var(--tinta-2);
-  white-space: nowrap;
-}
 .regra-id {
   font-weight: 650;
   color: var(--petroleo-700);
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-  cursor: help;
+}
+.legenda-regras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.legenda-regras .regra-id {
+  margin-right: 4px;
 }
 .parte {
   display: inline-flex;
@@ -769,7 +822,7 @@ a.estado:hover .estado__regra {
 .parte__barra {
   width: 72px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--r-marca);
   background: var(--linha);
   overflow: hidden;
 }
@@ -788,7 +841,7 @@ a.estado:hover .estado__regra {
 }
 .arvore {
   border-top: 1.5px solid var(--tinta);
-  padding: 32px 16px;
+  padding: 24px 16px;
   background: var(--papel-2);
 }
 .arvore svg {
@@ -801,7 +854,7 @@ a.estado:hover .estado__regra {
   stroke: var(--linha-forte);
 }
 .placa__nome {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 650;
   fill: var(--tinta);
 }
@@ -818,10 +871,10 @@ a.estado:hover .estado__regra {
   stroke: var(--petroleo-900);
 }
 .placa--titular .placa__nome {
-  fill: #ffffff;
+  fill: var(--sobre-escuro);
 }
 .placa--titular .placa__dados {
-  fill: rgb(255 255 255 / 0.78);
+  fill: var(--sobre-escuro-2);
 }
 .arvore__ligacao line {
   stroke: var(--linha-forte);
@@ -836,7 +889,7 @@ a.estado:hover .estado__regra {
   stroke-dasharray: 5 4;
 }
 .arvore__aviso {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 650;
   fill: var(--atrasa);
   text-anchor: middle;
@@ -853,7 +906,7 @@ a.estado:hover .estado__regra {
   border-bottom: 1px solid var(--linha);
 }
 .dados dt {
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--tinta-2);
 }
 .dados dd {
@@ -864,20 +917,34 @@ a.estado:hover .estado__regra {
 }
 
 /* Rodapé */
+/* Rodapé de laudo: com que data, plano e regras o ensaio foi feito. */
+.laudo {
+  max-width: 88ch;
+  margin-top: 40px;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+
+/* Rodapé: o filete fica no texto, para alinhar ao grid da página */
 .rodape {
   max-width: var(--largura);
-  margin: 48px auto 0;
-  padding: 20px var(--margem) 40px;
-  border-top: 1px solid var(--linha);
+  margin: 56px auto 0;
+  padding: 0 var(--margem) 40px;
   font-size: 12.5px;
   color: var(--tinta-3);
+}
+.rodape p {
+  padding-top: 20px;
+  border-top: 1px solid var(--linha);
 }
 
 /* Telas estreitas */
 @media (max-width: 880px) {
+  /* No celular, a resposta vem antes da escolha: é o que o avaliador precisa ver primeiro. */
   .topo-ensaio {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "cenarios" "veredito";
+    grid-template-areas: "veredito" "cenarios";
+    gap: 28px;
   }
   .cenarios {
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -925,6 +992,9 @@ a.estado:hover .estado__regra {
     grid-column: 1 / -1;
     padding-inline: 0;
   }
+  .faixa__qual {
+    display: none;
+  }
   .ficha__colunas {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -934,11 +1004,17 @@ a.estado:hover .estado__regra {
     --margem: 16px;
   }
   .mastro__titulo {
-    margin-top: 22px;
-    font-size: 27px;
+    margin-top: 20px;
+    font-size: 28px;
   }
   .mastro__dados {
-    gap: 8px 24px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 20px;
+    margin-top: 12px;
+  }
+  .mastro__dados dd {
+    font-size: 13.5px;
   }
   .ficticio {
     margin-left: 0;
@@ -956,19 +1032,35 @@ a.estado:hover .estado__regra {
     padding: 0 14px;
   }
   .veredito__resumo {
-    font-size: 21px;
+    font-size: 19px;
+    line-height: 1.4;
   }
   .veredito__atencao {
-    font-size: 16px;
+    font-size: 15px;
   }
   .pendencia {
     grid-template-columns: minmax(0, 1fr);
   }
-  .pendencia .botao-texto {
+  .botao-regra {
     justify-self: start;
+    margin-top: 0;
+  }
+  .estado,
+  .estado__regra {
+    white-space: normal;
   }
   .dados > div {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Toque: todo alvo com pelo menos 44 px */
+@media (pointer: coarse) {
+  .raia__nome,
+  a.estado {
+    min-height: 44px;
+  }
+  a.estado {
+    display: inline-flex;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -976,5 +1068,39 @@ a.estado:hover .estado__regra {
   *::before,
   *::after {
     transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* Impressão: o ensaio vira papel para a reunião, sem abas nem controles */
+@media print {
+  .mastro {
+    background: none;
+    color: var(--tinta);
+    border-bottom: 1.5px solid var(--tinta);
+  }
+  .mastro__dados dt,
+  .mastro__dados dd,
+  .trilha,
+  .trilha [aria-current] {
+    color: var(--tinta);
+  }
+  .ficticio {
+    border-color: var(--tinta);
+  }
+  .marca__fio {
+    stroke: var(--tinta);
+  }
+  .marca__tampa {
+    fill: var(--tinta);
+  }
+  .abas,
+  .botao-regra,
+  .raia__nome svg {
+    display: none;
+  }
+  .regua,
+  .pendencia {
+    break-inside: avoid;
   }
 }

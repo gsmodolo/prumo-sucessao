@@ -1,4 +1,5 @@
 // A ficha da família: a árvore (pessoas e vínculos), os bens com o país de cada um e o plano vigente.
+import { Fragment } from "react";
 import type { Familia, Plano } from "../dominio";
 import { Arvore } from "./Arvore";
 import { IconeRisco } from "./Icones";
@@ -73,7 +74,7 @@ export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano
               <table className="tabela">
                 <thead>
                   <tr>
-                    <th scope="col">Beneficiário</th>
+                    <th scope="col">Herdeiro</th>
                     <th scope="col" className="num">
                       Percentual
                     </th>
@@ -95,7 +96,18 @@ export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano
                   ))}
                 </tbody>
               </table>
-              <p className="tabela__rodape">Percentuais sobre os bens sem beneficiário designado.</p>
+              <p className="tabela__rodape">
+                Percentuais sobre os bens sem beneficiário designado.
+                {familia.bens
+                  .filter((b) => b.beneficiarioDesignado)
+                  .map((b) => (
+                    <Fragment key={b.id}>
+                      {" "}
+                      {nomeDe(b.beneficiarioDesignado!)} também recebe {b.descricao.toLowerCase()} ({reais(b.valor)}) por designação
+                      direta, fora desta conta.
+                    </Fragment>
+                  ))}
+              </p>
 
               <dl className="dados">
                 <div>

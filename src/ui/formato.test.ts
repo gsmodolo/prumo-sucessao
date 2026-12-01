@@ -31,6 +31,13 @@ describe("faixas, nunca número exato", () => {
     expect(reais(2_700_000)).toBe("R$ 2,7 milhões");
     expect(reais(800)).toBe("R$ 800");
   });
+
+  it("perto de um milhão, o arredondamento sobe de unidade em vez de escrever mil mil", () => {
+    expect(reais(999_600)).toBe("R$ 1 milhão");
+    expect(reais(999_001, Math.ceil)).toBe("R$ 1 milhão");
+    expect(reais(999_400)).toBe("R$ 999 mil");
+    expect(reais(999.6)).toBe("R$ 1 mil");
+  });
 });
 
 describe("linha do tempo de um herdeiro", () => {

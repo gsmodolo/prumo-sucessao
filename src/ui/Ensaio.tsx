@@ -4,10 +4,11 @@
 // Os textos de explicação vêm do motor; aqui só se arruma, se desenha e se escreve faixa.
 import { type CSSProperties, Fragment, type JSX, type ReactNode, useId, useMemo, useState } from "react";
 import type { Alerta, Citacao, Ensaio, Familia, Recebimento, Regra } from "../dominio";
-import { IconeAtencao, IconeDocumento, IconeOk, IconeRisco } from "./Icones";
+import { IconeAtencao, IconeOk, IconeRisco, IconeSeta } from "./Icones";
 import {
   agruparPorPrazo,
   comparar,
+  dataPorExtenso,
   custoTotal,
   faixaDeMeses,
   faixaDeReais,
@@ -39,7 +40,7 @@ interface Props {
   regras: readonly Regra[];
 }
 
-export function EnsaioDaFamilia({ resultados, modo, aoTrocarModo, familia, planoVersao, regras }: Props) {
+export function EnsaioDaFamilia({ resultados, modo, aoTrocarModo, familia, planoVersao, regras, data }: Props & { data: string }) {
   // A mesma escala nos dois cenários, para que a troca mostre o prazo andar, e não o eixo.
   // Meio ano de folga depois do último prazo, para o fio de prumo não colar na borda.
   const escala = useMemo(() => {
@@ -70,13 +71,14 @@ export function EnsaioDaFamilia({ resultados, modo, aoTrocarModo, familia, plano
             destaque={destaque}
           />
           <Pendencias ensaio={resultado.ensaio} familia={familia} regraDe={regraDe} aoDestacar={setDestaque} />
+          <Laudo ensaio={resultado.ensaio} data={data} planoVersao={planoVersao} regraDe={regraDe} />
         </>
       ) : (
         <div className="erro" role="alert">
           <p>
-            <strong>Não foi possível ensaiar.</strong> {resultado.motivo}
+            <strong>O motor recusou este ensaio.</strong> {resultado.motivo}
           </p>
-          <p>Corrija o cadastro da família ou o plano para refazer o ensaio.</p>
+          <p>Confira bens, percentuais e vínculos na aba Família e plano.</p>
         </div>
       )}
     </div>
@@ -112,7 +114,15 @@ function Cenarios({
             <span className="cenario__titulo">{o.titulo}</span>
             <span className="cenario__detalhe">{o.detalhe}</span>
             <span className="cenario__numeros">
-              {r.ok ? `Até ${ultimoMes(r.ensaio)} meses, ${faixaDeReais(custoTotal(r.ensaio))}` : "Ensaio impossível"}
+              {r.ok ? (
+                <>
+                  Último recebe em até <b>{ultimoMes(r.ensaio)} meses</b>
+                  <br />
+                  Custo de <b>{faixaDeReais(custoTotal(r.ensaio))}</b>
+                </>
+              ) : (
+                "Sem ensaio: o motor recusou os dados"
+              )}
             </span>
           </label>
         );
@@ -137,7 +147,7 @@ function comDados(texto: string, dados: readonly string[]): ReactNode[] {
 function Veredito({ ensaio, outro, familia }: { ensaio: Ensaio; outro: Ensaio | null; familia: Familia }) {
   const { resumo, atencao, dados } = veredito(ensaio, familia);
   return (
-    <div className="veredito" aria-live="polite">
+    <div className="veredito" aria-live="polite" aria-atomic="true">
       <p className="veredito__resumo">{comDados(resumo, dados)}</p>
       <p className="veredito__atencao">{atencao}</p>
       {outro && (
@@ -183,7 +193,7 @@ function Regua({
     <section className={outro !== null ? "regua regua--comparando" : "regua"} aria-labelledby="titulo-regua" style={varsDaRegua}>
       <div className="secao__topo">
         <h2 id="titulo-regua">Quem recebe, quando e quanto custa</h2>
-        <p className="secao__nota">Abra um nome para ver bem a bem.</p>
+        <p className="secao__nota">Clique num nome para ver os bens um a um.</p>
       </div>
 
       <div className="regua__quadro">
@@ -191,19 +201,23 @@ function Regua({
           <span>Herdeiro</span>
           <span className="tempo">
             {marcas.map((m) => (
-              <span key={m} className="tempo__marca" style={{ left: pct(m / escala) }}>
+              <span
+                key={m}
+                className={m === escala ? "tempo__marca tempo__marca--fim" : "tempo__marca"}
+                style={m === escala ? { right: 0 } : { left: pct(m / escala) }}
+              >
                 {m === 0 ? "Hoje" : `${m / 12} ${m === 12 ? "ano" : "anos"}`}
               </span>
             ))}
-            <span className={`prumo-rotulo${prumo / escala > 0.6 ? " prumo-rotulo--antes" : ""}`}>
+            <span className={`prumo-rotulo${prumo / escala > 0.45 ? " prumo-rotulo--antes" : ""}`}>
               <svg className="prumo-rotulo__peso" viewBox="0 0 12 18" width="12" height="18" aria-hidden="true">
                 <path d="M6 0v4" />
                 <path d="M6 4 11 9.5 6 18 1 9.5Z" />
               </svg>
-              Todos recebem em até {prumo} meses
+              Último recebe em até {prumo} meses
             </span>
           </span>
-          <span className="num">Recebe e custo estimado</span>
+          <span className="num">Valor e custo</span>
         </div>
 
         <ul className="raias">
@@ -247,7 +261,7 @@ function Regua({
       </div>
       {outro !== null && (
         <p className="regua__legenda">
-          <span className="regua__legenda-traco" aria-hidden="true" /> No outro cenário, todos recebem em até {outro} meses.
+          <span className="regua__legenda-traco" aria-hidden="true" /> No outro cenário, o último recebe em até {outro} meses.
         </p>
       )}
     </section>
@@ -281,7 +295,15 @@ function Raia({
   return (
     <li className={`raia raia--${situacao}${aberta ? " raia--aberta" : ""}${destacada ? " raia--destacada" : ""}`}>
       <span className="raia__quem">
-        <button type="button" className="raia__nome" aria-expanded={aberta} aria-controls={id} onClick={() => setAberta(!aberta)}>
+        <button
+          type="button"
+          className="raia__nome"
+          aria-expanded={aberta}
+          aria-controls={id}
+          aria-label={`${r.nome}: ${aberta ? "fechar" : "ver"} os bens um a um`}
+          onClick={() => setAberta(!aberta)}
+        >
+          <IconeSeta />
           {r.nome}
         </button>
         <span className="raia__vinculo">{vinculo}</span>
@@ -303,13 +325,19 @@ function Raia({
         {momentos.map((m, i) => {
           const ini = m.prazoMeses.min / escala;
           const fim = m.prazoMeses.max / escala;
+          // Com mais de uma faixa na raia, o rótulo diz de qual bem é cada uma (se for um só).
+          const qual = momentos.length > 1 && m.descricoes.length === 1 ? `${m.descricoes[0]}, ` : "";
           return (
             <span
               key={i}
               className={`faixa faixa--${estadoDo(m)}`}
-              style={{ left: pct(ini), width: `max(6px, ${pct(fim - ini)})` }}
+              style={{ left: pct(ini), width: `max(8px, ${pct(fim - ini)})` }}
+              title={`${m.descricoes.join(", ")}: ${faixaDeMeses(m.prazoMeses)}`}
             >
-              <span className={`faixa__rotulo${fim > 0.62 ? " faixa__rotulo--antes" : ""}`}>{faixaDeMeses(m.prazoMeses)}</span>
+              <span className={`faixa__rotulo${fim > 0.62 ? " faixa__rotulo--antes" : ""}`}>
+                {qual && <span className="faixa__qual">{qual}</span>}
+                {faixaDeMeses(m.prazoMeses)}
+              </span>
             </span>
           );
         })}
@@ -324,10 +352,10 @@ function Raia({
       <div id={id} hidden={!aberta} className="raia__detalhe">
         {r.documentosFaltando.length > 0 && (
           <p className="falta">
-            <IconeDocumento /> Falta: {r.documentosFaltando.join("; ")}
+            <b>Falta:</b> {r.documentosFaltando.join("; ")}
           </p>
         )}
-        <div className="rolavel">
+        <div className="rolavel" tabIndex={0} role="region" aria-label={`Parcelas de ${r.nome}`}>
           <table className="tabela">
             <caption className="so-leitor">Parcelas de {r.nome}, bem a bem</caption>
             <thead>
@@ -350,7 +378,8 @@ function Raia({
               {r.parcelas.map((p) => (
                 <tr key={p.bemId}>
                   <th scope="row">
-                    {p.descricao} <span className="pais">País {p.pais}</span>
+                    {p.descricao}
+                    <span className="tabela__nota">País {p.pais}</span>
                   </th>
                   <td className="num">{(p.fracao * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</td>
                   <td className="num">{reais(p.valor)}</td>
@@ -360,9 +389,7 @@ function Raia({
                     {p.regras.map((c, i) => (
                       <Fragment key={`${c.id}@${c.versao}`}>
                         {i > 0 && ", "}
-                        <abbr className="regra-id" title={regraDe(c)?.titulo}>
-                          {c.id}
-                        </abbr>
+                        <span className="regra-id">{c.id}</span>
                       </Fragment>
                     ))}
                   </td>
@@ -371,10 +398,23 @@ function Raia({
             </tbody>
           </table>
         </div>
+        <ul className="legenda-regras">
+          {regrasDasParcelas(r).map((c) => (
+            <li key={`${c.id}@${c.versao}`}>
+              <span className="regra-id">{c.id}</span> {regraDe(c)?.titulo ?? "texto da regra indisponível"}
+            </li>
+          ))}
+        </ul>
       </div>
     </li>
   );
 }
+
+const regrasDasParcelas = (r: Recebimento): Citacao[] =>
+  r.parcelas
+    .flatMap((p) => p.regras)
+    .filter((c, i, todas) => todas.findIndex((x) => mesma(x, c)) === i)
+    .sort((a, b) => a.id.localeCompare(b.id, "pt-BR", { numeric: true }));
 
 const idDaPendencia = (a: Alerta) => `pendencia-${a.tipo}-${a.herdeiroId}`;
 
@@ -399,7 +439,7 @@ function Pendencias({
       </div>
       {n === 0 ? (
         <p className="vazio">
-          <IconeOk /> Pelas regras vigentes, ninguém fica esperando além do prazo normal.
+          <IconeOk /> Pelas regras vigentes, ninguém espera além do prazo normal.
         </p>
       ) : (
         <ol className="pendencias__lista">
@@ -444,7 +484,9 @@ function Pendencia({
       onMouseEnter={() => aoDestacar(alerta.herdeiroId)}
       onMouseLeave={() => aoDestacar(null)}
       onFocus={() => aoDestacar(alerta.herdeiroId)}
-      onBlur={() => aoDestacar(null)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) aoDestacar(null);
+      }}
     >
       <span className={`estado estado--${alerta.gravidade}`}>
         <Icone />
@@ -452,12 +494,12 @@ function Pendencia({
       </span>
       <div className="pendencia__corpo">
         <h3>
-          {nome}: {regra?.titulo ?? alerta.regra.id}
+          {nome}: {regra?.titulo ?? `regra ${alerta.regra.id} (texto indisponível)`}
         </h3>
         <p>{alerta.explicacao}</p>
         {documentos.length > 0 && (
           <p className="falta">
-            <IconeDocumento /> Falta: {documentos.join("; ")}
+            <b>Falta:</b> {documentos.join("; ")}
           </p>
         )}
         {regra && (
@@ -469,15 +511,61 @@ function Pendencia({
             <p>{regra.texto}</p>
             {regra.fonte && (
               <p>
-                Fonte: <a href={regra.fonte.link}>{regra.fonte.artigo}</a>
+                Fonte:{" "}
+                <a href={regra.fonte.link} target="_blank" rel="noopener noreferrer">
+                  {regra.fonte.artigo}
+                  <span className="so-leitor"> (abre em outra aba)</span>
+                </a>
               </p>
             )}
           </blockquote>
         )}
       </div>
-      <button type="button" className="botao-texto" aria-expanded={aberta} aria-controls={id} onClick={() => setAberta(!aberta)}>
-        {aberta ? "Fechar regra" : `Ler regra ${alerta.regra.id}`}
+      <button
+        type="button"
+        className="botao-regra"
+        aria-expanded={aberta}
+        aria-controls={id}
+        aria-label={`${aberta ? "Fechar" : "Ler"} a regra ${alerta.regra.id}, sobre ${nome}`}
+        onClick={() => setAberta(!aberta)}
+      >
+        <span className="botao-regra__sinal" aria-hidden="true">
+          §
+        </span>
+        {aberta ? "Fechar a regra" : `Ler a regra ${alerta.regra.id}`}
       </button>
     </li>
+  );
+}
+
+/** O rodapé de laudo: com que data, plano e regras este ensaio foi calculado. É o que a auditoria pede. */
+function Laudo({
+  ensaio,
+  data,
+  planoVersao,
+  regraDe,
+}: {
+  ensaio: Ensaio;
+  data: string;
+  planoVersao: number;
+  regraDe: (c: Citacao) => Regra | undefined;
+}) {
+  const citadas = ensaio.recebimentos
+    .flatMap(regrasDasParcelas)
+    .concat(ensaio.alertas.map((a) => a.regra))
+    .filter((c, i, todas) => todas.findIndex((x) => mesma(x, c)) === i)
+    .sort((a, b) => a.id.localeCompare(b.id, "pt-BR", { numeric: true }));
+  const ficticias = citadas.every((c) => regraDe(c)?.ficticia !== false);
+  const versoes = new Set(citadas.map((c) => c.versao));
+  const umaVersao = versoes.size === 1;
+  const ids = citadas.map((c) => (umaVersao ? c.id : `${c.id} (versão ${c.versao})`));
+  const lista = ids.length > 1 ? `${ids.slice(0, -1).join(", ")} e ${ids.at(-1)}` : (ids[0] ?? "");
+  const notas = [umaVersao ? `versão ${[...versoes][0]}` : "", ficticias ? "FICTÍCIAS" : ""].filter(Boolean).join(", ");
+  return (
+    <p className="laudo">
+      Ensaio de {dataPorExtenso(data)}, {ensaio.modo === "com-plano" ? `sobre o plano versão ${planoVersao}` : "sem plano, pela partilha padrão"}, com{" "}
+      {citadas.length === 1 ? "a regra" : "as regras"} {lista}
+      {notas && ` (${notas})`}. Com as mesmas entradas, o cálculo dá sempre o mesmo resultado.
+    </p>
   );
 }

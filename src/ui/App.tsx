@@ -43,9 +43,14 @@ export function App() {
     [familia, plano, data],
   );
 
+  // Teclado das abas (padrão WAI-ARIA): setas andam e dão a volta; Home e End vão às pontas.
   const teclaNaAba = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const proxima = ABAS[(ABAS.findIndex((a) => a.id === aba) + 1) % ABAS.length]!.id;
+    const i = ABAS.findIndex((a) => a.id === aba);
+    const n = ABAS.length;
+    const destino = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+    if (destino === undefined) return;
+    e.preventDefault();
+    const proxima = ABAS[destino]!.id;
     setAba(proxima);
     document.getElementById(`aba-${proxima}`)?.focus();
   };
@@ -61,7 +66,7 @@ export function App() {
               <span aria-hidden="true">/</span>
               <span aria-current="page">Família {familia.nome}</span>
             </nav>
-            <p className="ficticio">Dados FICTÍCIOS</p>
+            <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
           </div>
 
           <h1 className="mastro__titulo">Família {familia.nome}</h1>
@@ -118,7 +123,7 @@ export function App() {
       </header>
 
       <main className="pagina">
-        <section id="painel-ensaio" role="tabpanel" aria-labelledby="aba-ensaio" hidden={aba !== "ensaio"}>
+        <section id="painel-ensaio" role="tabpanel" tabIndex={0} aria-labelledby="aba-ensaio" hidden={aba !== "ensaio"}>
           <EnsaioDaFamilia
             resultados={resultados}
             modo={modo}
@@ -126,18 +131,19 @@ export function App() {
             familia={familia}
             planoVersao={plano.versao}
             regras={regrasDemo}
+            data={data}
           />
         </section>
 
-        <section id="painel-familia" role="tabpanel" aria-labelledby="aba-familia" hidden={aba !== "familia"}>
+        <section id="painel-familia" role="tabpanel" tabIndex={0} aria-labelledby="aba-familia" hidden={aba !== "familia"}>
           <Ficha familia={familia} plano={plano} data={data} />
         </section>
       </main>
 
       <footer className="rodape">
         <p>
-          Protótipo feito para o Hacklab Glina 2026. Pessoas, países e regras são inventados. Não é orientação jurídica nem de
-          investimento.
+          Pessoas, países e regras desta demonstração são inventados. O Prumo explica as regras e mostra o efeito do plano; não
+          dá orientação jurídica nem de investimento. Hacklab Glina 2026.
         </p>
       </footer>
     </>
