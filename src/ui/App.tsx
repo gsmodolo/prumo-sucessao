@@ -1,15 +1,17 @@
 // Família Rivera (FICTÍCIA): o ensaio "e se fosse hoje?" e a ficha, na tela do assessor.
 // A tela não decide nada: chama `ensaiar` e mostra o resultado.
 import { type KeyboardEvent, useMemo, useState } from "react";
+import { carregarHistorico, guardarHistorico } from "../adaptadores/historico";
 import { hoje } from "../adaptadores/relogio";
-import { familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { type Ensaio, EnsaioImpossivel, ensaiar } from "../dominio";
+import { dataPlanoRiveraV1, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
+import { type Ensaio, EnsaioImpossivel, type Historico, type Mudanca, ensaiar, versionar } from "../dominio";
 import { EnsaioDaFamilia, type Modo } from "./Ensaio";
 import { Ficha } from "./Ficha";
 import { Marca } from "./Marca";
+import { Versoes } from "./Versoes";
 import { dataPorExtenso, idadeEm, reais } from "./formato";
 
-type Aba = "ensaio" | "familia";
+type Aba = "ensaio" | "familia" | "versoes";
 export type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
 
 function tentar(fazer: () => Ensaio): Resultado {
@@ -24,14 +26,25 @@ function tentar(fazer: () => Ensaio): Resultado {
 const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "ensaio", rotulo: "Ensaio" },
   { id: "familia", rotulo: "Família e plano" },
+  { id: "versoes", rotulo: "Versões" },
 ];
 
 export function App() {
   const data = useMemo(hoje, []);
   const [modo, setModo] = useState<Modo>("com-plano");
   const [aba, setAba] = useState<Aba>("ensaio");
-  const familia = familiaRivera;
-  const plano = planoRiveraV1;
+  const [historico, setHistorico] = useState<Historico>(() => carregarHistorico(familiaRivera, planoRiveraV1, dataPlanoRiveraV1));
+  const { familia, plano } = historico.at(-1)!;
+  const mudarHistorico = (h: Historico) => {
+    setHistorico(h);
+    guardarHistorico(h);
+  };
+  const aoVersionar = (mudancas: Mudanca[]): string[] => {
+    const r = versionar(historico, mudancas, data);
+    if (!r.ok) return r.motivos;
+    mudarHistorico(r.historico);
+    return [];
+  };
   const titular = familia.titular;
   const patrimonio = familia.bens.reduce((s, b) => s + b.valor, 0);
 
@@ -137,6 +150,16 @@ export function App() {
 
         <section id="painel-familia" role="tabpanel" tabIndex={0} aria-labelledby="aba-familia" hidden={aba !== "familia"}>
           <Ficha familia={familia} plano={plano} data={data} />
+        </section>
+
+        <section id="painel-versoes" role="tabpanel" tabIndex={0} aria-labelledby="aba-versoes" hidden={aba !== "versoes"}>
+          <Versoes
+            historico={historico}
+            regras={regrasDemo}
+            data={data}
+            aoVersionar={aoVersionar}
+            aoReiniciar={() => mudarHistorico(historico.slice(0, 1))}
+          />
         </section>
       </main>
 

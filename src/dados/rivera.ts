@@ -26,6 +26,9 @@ export const familiaRivera: Familia = {
   ],
 };
 
+/** Data em que o plano v1 foi feito (FICTÍCIA): a versão 1 do histórico nasce nela. */
+export const dataPlanoRiveraV1 = "2025-03-10";
+
 export const planoRiveraV1: Plano = {
   versao: 1,
   beneficiarios: [
