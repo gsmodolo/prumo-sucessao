@@ -18,7 +18,7 @@ function ensaiosV1V2(mudancas: Mudanca[]) {
 
 describe("a Lina explica a v1 × v2 da família Rivera", () => {
   const [e1, e2] = ensaiosV1V2(correcaoRivera)!;
-  const lina = explicarDiferenca(e1, e2);
+  const lina = explicarDiferenca(e1, e2, correcaoRivera);
 
   it("resume em uma frase: quantas pendências, o prazo final e o custo", () => {
     expect(lina.resumo).toBe(
@@ -46,6 +46,23 @@ describe("a Lina explica a v1 × v2 da família Rivera", () => {
     expect(igual.resumo).toBe("As duas versões dão o mesmo resultado no ensaio.");
   });
 
+  it("quem sai do plano não ganha causa inventada: a Lina diz que a pessoa deixa de receber", () => {
+    const sem = [{ tipo: "percentuais" as const, beneficiarios: [{ pessoaId: "helena", percentual: 50 }, { pessoaId: "bruno", percentual: 40 }, { pessoaId: "sofia", percentual: 10 }] }];
+    const [a, b] = ensaiosV1V2(sem)!;
+    const textos = explicarDiferenca(a, b, sem).pontos.map((p) => p.texto);
+    expect(textos).toContain("Ana Rivera deixa de receber, e a regra B-3 deixa de se aplicar.");
+    expect(textos.join(" ")).not.toMatch(/representante/);
+  });
+
+  it("sem a mudança registrada, a Lina não afirma a causa: só diz que a regra não se aplica mais", () => {
+    // A Helena sai do inventário mas continua recebendo a previdência designada: o A-5 some sem escritura.
+    const sem = [{ tipo: "percentuais" as const, beneficiarios: [{ pessoaId: "ana", percentual: 50 }, { pessoaId: "bruno", percentual: 40 }, { pessoaId: "sofia", percentual: 10 }] }];
+    const [a, b] = ensaiosV1V2(sem)!;
+    const textos = explicarDiferenca(a, b, sem).pontos.map((p) => p.texto);
+    expect(textos.some((t) => t.startsWith("A regra A-5 não se aplica mais a Helena Duarte"))).toBe(true);
+    expect(textos.join(" ")).not.toMatch(/escritura/);
+  });
+
   it("uma pendência nova aparece com a explicação do motor", () => {
     const [, piora] = ensaiosV1V2([{ tipo: "tutores", tutores: [] }])!;
     const texto = explicarDiferenca(e1, piora);
@@ -58,7 +75,16 @@ describe("a Lina explica a v1 × v2 da família Rivera", () => {
 });
 
 describe("o detector de linguagem de recomendação", () => {
-  it.each(["Recomendamos doar o imóvel.", "Você deveria investir mais.", "O ideal é trocar o tutor.", "Aconselhamos a portabilidade.", "Vale a pena resgatar agora."])(
+  it.each([
+    "Recomendamos doar o imóvel.",
+    "Você deveria investir mais.",
+    "O ideal é trocar o tutor.",
+    "Aconselhamos a portabilidade.",
+    "Vale a pena resgatar agora.",
+    "Convém indicar outro tutor.",
+    "É preciso que a família faça a escritura.",
+    "A família deve resgatar a previdência.",
+  ])(
     "acusa: %s",
     (t) => expect(linguagemDeRecomendacao(t).length).toBeGreaterThan(0),
   );
@@ -86,7 +112,7 @@ describe("propriedade: qualquer correção da Rivera gera texto sem recomendaç�
         const par = ensaiosV1V2(mudancas);
         fc.pre(par !== null);
         const [a, b] = par!;
-        const lina = explicarDiferenca(a, b);
+        const lina = explicarDiferenca(a, b, mudancas);
         const textos = [lina.resumo, ...lina.pontos.map((p) => p.texto)];
         for (const t of textos) expect(linguagemDeRecomendacao(t)).toEqual([]);
         const existentes = new Set([...a.regrasVigentes, ...b.regrasVigentes].map((r) => r.id));

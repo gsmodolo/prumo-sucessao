@@ -53,6 +53,7 @@ export function validarPlano(familia: Familia, plano: Plano): string[] {
   for (const r of plano.representantes) {
     if (!nomeDe.has(r.herdeiroId)) motivos.push(`${r.herdeiroId} não está na família.`);
     else if (r.nome.trim() === "") motivos.push(`O representante de ${nomeDe.get(r.herdeiroId)} precisa de um nome.`);
+    else if (r.pais.trim() === "") motivos.push(`O representante de ${nomeDe.get(r.herdeiroId)} precisa do país.`);
   }
   return motivos;
 }
@@ -64,7 +65,8 @@ export function iniciarHistorico(familia: Familia, plano: Plano, data: string): 
 }
 
 export function versionar(historico: Historico, mudancas: readonly Mudanca[], data: string): ResultadoVersionar {
-  const atual = historico[historico.length - 1]!;
+  const atual = historico.at(-1);
+  if (!atual) return { ok: false, motivos: ["O histórico está vazio: comece pela versão 1."] };
   let { familia, plano } = atual;
   const motivos: string[] = [];
   for (const m of mudancas) {

@@ -145,3 +145,15 @@ describe("versionar o plano", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("versionar, bordas", () => {
+  it("recusa histórico vazio e representante sem país", () => {
+    expect(versionar([], [{ tipo: "tutores", tutores: ["d"] }], "2026-12-01")).toEqual({ ok: false, motivos: ["O histórico está vazio: comece pela versão 1."] });
+    const r = iniciarHistorico(familia, plano, "2026-11-30");
+    if (!r.ok) throw new Error();
+    expect(versionar(r.historico, [{ tipo: "representante", herdeiroId: "d", pais: " ", nome: "Fulano" }], "2026-12-01")).toEqual({
+      ok: false,
+      motivos: ["O representante de Davi precisa do país."],
+    });
+  });
+});

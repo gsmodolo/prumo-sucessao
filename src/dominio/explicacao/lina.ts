@@ -1,5 +1,6 @@
 // A Lina: explica em português simples a diferença entre dois ensaios. Ela só lê o que o motor produziu
 // (recebimentos, alertas e as regras citadas por eles), nunca inventa regra e nunca recomenda (invariante 8).
+import type { Mudanca } from "../cadastro";
 import type { Alerta, Ensaio, Recebimento, TipoAlerta } from "../ensaio";
 import type { Faixa } from "../regras";
 
@@ -26,6 +27,9 @@ const RECOMENDACAO: RegExp[] = [
   /\bvale a pena\b/i,
   /\binvista\b/i,
   /\bnão deixe de\b/i,
+  /\bconvém\b/i,
+  /(^|\s)é preciso que\b/iu,
+  /\bdevem?\b/i,
 ];
 
 /** Os trechos de linguagem de recomendação no texto; vazio quando o texto só explica. */
@@ -36,6 +40,22 @@ export function linguagemDeRecomendacao(texto: string): string[] {
   });
 }
 
+/** A causa só é dita quando a versão registra a mudança que resolve aquele tipo de alerta. */
+function mudancaResolve(tipo: TipoAlerta, herdeiroId: string, mudancas: readonly Mudanca[]): boolean {
+  return mudancas.some((m) => {
+    switch (tipo) {
+      case "representante-local-ausente":
+        return m.tipo === "representante" && m.herdeiroId === herdeiroId;
+      case "uniao-sem-escritura":
+        return m.tipo === "escritura-da-uniao" && m.pessoaId === herdeiroId;
+      case "tutor-ausente":
+        return m.tipo === "tutores" && m.tutores.some((t) => t !== herdeiroId);
+      case "tutor-reserva-ausente":
+        return m.tipo === "tutores" && m.tutores.filter((t) => t !== herdeiroId).length >= 2;
+    }
+  });
+}
+
 const CAUSA: Record<TipoAlerta, (nome: string) => string> = {
   "representante-local-ausente": (nome) => `${nome} agora tem representante local.`,
   "uniao-sem-escritura": (nome) => `A união de ${nome} com o titular agora tem escritura.`,
@@ -43,7 +63,11 @@ const CAUSA: Record<TipoAlerta, (nome: string) => string> = {
   "tutor-reserva-ausente": (nome) => `${nome} agora tem tutor reserva.`,
 };
 
-export function explicarDiferenca(antes: Ensaio, depois: Ensaio): ExplicacaoDaLina {
+/**
+ * `mudancas` são as correções registradas na versão nova. Sem elas, a Lina não afirma por que uma pendência sumiu:
+ * diz só que a regra não se aplica mais (o motor não guarda a causa no ensaio).
+ */
+export function explicarDiferenca(antes: Ensaio, depois: Ensaio, mudancas: readonly Mudanca[] = []): ExplicacaoDaLina {
   if (mesmoResultado(antes, depois)) return { resumo: "As duas versões dão o mesmo resultado no ensaio.", pontos: [] };
 
   const nome = (id: string) => (depois.recebimentos.find((r) => r.herdeiroId === id) ?? antes.recebimentos.find((r) => r.herdeiroId === id))?.nome ?? id;
@@ -53,7 +77,20 @@ export function explicarDiferenca(antes: Ensaio, depois: Ensaio): ExplicacaoDaLi
   const antesTem = new Set(antes.alertas.map(chave));
 
   const pontos: PontoDaLina[] = [];
+  const saiu = new Set<string>();
   for (const a of antes.alertas.filter((x) => !depoisTem.has(chave(x)))) {
+    const recebe = depois.recebimentos.some((r) => r.herdeiroId === a.herdeiroId);
+    if (!recebe) {
+      saiu.add(a.herdeiroId);
+      pontos.push({ herdeiroId: a.herdeiroId, regra: a.regra.id, texto: `${nome(a.herdeiroId)} deixa de receber, e a regra ${a.regra.id} deixa de se aplicar.` });
+      continue;
+    }
+    if (!mudancaResolve(a.tipo, a.herdeiroId, mudancas)) {
+      const [p1, p2] = [prazo(antes, a.herdeiroId), prazo(depois, a.herdeiroId)];
+      const efeito = p1 !== undefined && p2 !== undefined && p1 !== p2 ? `: até ${p2} meses, e não mais até ${p1}.` : ".";
+      pontos.push({ herdeiroId: a.herdeiroId, regra: a.regra.id, texto: `A regra ${a.regra.id} não se aplica mais a ${nome(a.herdeiroId)}${efeito}` });
+      continue;
+    }
     let efeito = `A regra ${a.regra.id} deixa de apontar risco.`;
     if (a.gravidade === "alta") {
       const [p1, p2] = [prazo(antes, a.herdeiroId), prazo(depois, a.herdeiroId)];
@@ -64,7 +101,7 @@ export function explicarDiferenca(antes: Ensaio, depois: Ensaio): ExplicacaoDaLi
   for (const a of depois.alertas.filter((x) => !antesTem.has(chave(x)))) {
     pontos.push({ herdeiroId: a.herdeiroId, regra: a.regra.id, texto: `Pendência nova: ${a.explicacao}` });
   }
-  pontos.push(...mudancasDeValor(antes.recebimentos, depois.recebimentos));
+  pontos.push(...mudancasDeValor(antes.recebimentos, depois.recebimentos).filter((p) => !(p.regra === null && saiu.has(p.herdeiroId) && p.texto.endsWith("deixa de receber."))));
 
   return { resumo: resumir(antes, depois), pontos };
 }
@@ -88,7 +125,7 @@ function resumir(antes: Ensaio, depois: Ensaio): string {
   const n2 = depois.alertas.length;
   const frases = [
     `${rotulo(antes)}, ${n1 === 0 ? "nenhuma pendência atrasava ou punha" : n1 === 1 ? "1 pendência atrasava ou punha" : `${n1} pendências atrasavam ou punham`} em risco a herança.`,
-    `${rotulo(depois)}, ${n2 === 0 ? "nenhuma" : n2 === 1 ? "1" : String(n2)}.`,
+    `${rotulo(depois)}, ${n2 === 0 ? "nenhuma" : String(n2)}.`,
   ];
   const [f1, f2] = [prazoFinal(antes), prazoFinal(depois)];
   frases.push(

@@ -173,8 +173,13 @@
   font-size: 13.5px;
   color: var(--tinta-2);
 }
+.campo--largo {
+  max-width: 640px;
+  margin-top: 0;
+}
 .campo input,
-.campo select {
+.campo select,
+.campo textarea {
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--linha-controle);
@@ -184,8 +189,13 @@
   font: inherit;
   font-size: 15px;
 }
+.campo textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
 .campo input:hover,
-.campo select:hover {
+.campo select:hover,
+.campo textarea:hover {
   border-color: var(--petroleo-700);
 }
 .marcar {

@@ -77,7 +77,7 @@ function Comparacao({ antes, depois }: { antes: Ensaiada; depois: Ensaiada }) {
   if (!antes.ensaio || !depois.ensaio) {
     return <p className="erro">Uma das versões não pôde ser ensaiada: {antes.motivo || depois.motivo}</p>;
   }
-  const lina = explicarDiferenca(antes.ensaio, depois.ensaio);
+  const lina = explicarDiferenca(antes.ensaio, depois.ensaio, depois.versao.mudancas);
   const familia = depois.versao.familia;
   const nomes = [...new Set([...antes.ensaio.recebimentos, ...depois.ensaio.recebimentos].map((r) => r.herdeiroId))];
   const de = (e: Ensaio, id: string) => e.recebimentos.find((r) => r.herdeiroId === id);
@@ -103,7 +103,7 @@ function Comparacao({ antes, depois }: { antes: Ensaiada; depois: Ensaiada }) {
           <h2 id="titulo-por-herdeiro">Por herdeiro</h2>
           <p className="secao__nota">Prazo até o último recebimento e custo, em faixa</p>
         </div>
-        <div className="rolagem">
+        <div className="rolagem" role="region" aria-label="Tabela por herdeiro, com rolagem lateral" tabIndex={0}>
           <table className="tabela tabela--versoes">
             <thead>
               <tr>
@@ -247,6 +247,7 @@ function Correcao({
   const [representantes, setRepresentantes] = useState<Record<string, string>>({});
   const [tutor, setTutor] = useState("");
   const [escrituras, setEscrituras] = useState<Record<string, boolean>>({});
+  const [instrucoes, setInstrucoes] = useState(plano.instrucoes.join("\n"));
   const [motivos, setMotivos] = useState<string[]>([]);
 
   const numero = (s: string) => (s.trim() === "" ? 0 : Number(s.replace(",", ".")));
@@ -269,10 +270,12 @@ function Correcao({
       if (a.tipo === "uniao-sem-escritura" && escrituras[a.herdeiroId]) mudancas.push({ tipo: "escritura-da-uniao", pessoaId: a.herdeiroId });
     }
     if (tutor) mudancas.push({ tipo: "tutores", tutores: [...plano.tutores, tutor] });
+    if (instrucoes !== plano.instrucoes.join("\n")) mudancas.push({ tipo: "instrucoes", instrucoes: instrucoes.split("\n") });
     setMotivos(aoGravar(mudancas));
   };
 
-  const temTutor = alertas.some((a) => a.tipo === "tutor-ausente" || a.tipo === "tutor-reserva-ausente");
+  // Um seletor só, no primeiro alerta de tutor: com dois menores, o mesmo tutor vale para os dois.
+  const primeiroDeTutor = alertas.find((a) => a.tipo === "tutor-ausente" || a.tipo === "tutor-reserva-ausente");
 
   return (
     <section className="secao-versoes correcao" aria-labelledby="titulo-correcao">
@@ -324,7 +327,7 @@ function Correcao({
                           <span>A escritura pública da união foi registrada</span>
                         </label>
                       )}
-                      {(a.tipo === "tutor-ausente" || a.tipo === "tutor-reserva-ausente") && temTutor && (
+                      {a === primeiroDeTutor && (
                         <div className="campo">
                           <label htmlFor={id}>{a.tipo === "tutor-ausente" ? "Tutor" : "Tutor reserva, depois de " + plano.tutores.map(nome).join(", ")}</label>
                           <select id={id} value={tutor} onChange={(e) => setTutor(e.target.value)}>
@@ -371,6 +374,11 @@ function Correcao({
           </p>
         </fieldset>
 
+        <div className="campo campo--largo">
+          <label htmlFor={`${base}-instrucoes`}>Instruções do titular, uma por linha</label>
+          <textarea id={`${base}-instrucoes`} rows={3} value={instrucoes} onChange={(e) => setInstrucoes(e.target.value)} />
+        </div>
+
         {motivos.length > 0 && (
           <div className="erro" role="alert">
             <p>
@@ -401,27 +409,35 @@ function Correcao({
 
 /* ---------- histórico ---------- */
 
-const DESCREVER: Record<Mudanca["tipo"], (m: Mudanca, v: VersaoDoPlano) => string> = {
-  percentuais: () => "percentuais refeitos",
-  tutores: (m, v) => (m.tipo === "tutores" ? `tutores: ${m.tutores.map((t) => nomeNaFamilia(v.familia, t)).join(", depois ") || "nenhum"}` : ""),
-  representante: (m, v) => (m.tipo === "representante" ? `representante de ${nomeNaFamilia(v.familia, m.herdeiroId)} no país ${m.pais}` : ""),
-  instrucoes: () => "instruções atualizadas",
-  "escritura-da-uniao": (m, v) => (m.tipo === "escritura-da-uniao" ? `escritura da união com ${nomeNaFamilia(v.familia, m.pessoaId)}` : ""),
-};
+function descrever(m: Mudanca, v: VersaoDoPlano): string {
+  const nome = (id: string) => nomeNaFamilia(v.familia, id);
+  switch (m.tipo) {
+    case "percentuais":
+      return "percentuais refeitos";
+    case "tutores":
+      return `tutores: ${m.tutores.map(nome).join(", depois ") || "nenhum"}`;
+    case "representante":
+      return `representante de ${nome(m.herdeiroId)} no país ${m.pais}`;
+    case "instrucoes":
+      return "instruções atualizadas";
+    case "escritura-da-uniao":
+      return `escritura da união com ${nome(m.pessoaId)}`;
+  }
+}
 
 function Registro({ historico, aoReiniciar }: { historico: Historico; aoReiniciar: () => void }) {
   return (
     <section className="secao-versoes" aria-labelledby="titulo-historico">
       <div className="secao__topo">
         <h2 id="titulo-historico">Histórico do plano</h2>
-        <p className="secao__nota">Só cresce: nenhuma versão é apagada</p>
+        <p className="secao__nota">Só cresce: corrigir nunca apaga uma versão</p>
       </div>
       <ol className="registro" reversed>
         {[...historico].reverse().map((v) => (
           <li key={v.versao}>
             <span className="registro__versao">Versão {v.versao}</span>
             <span className="registro__data">{dataPorExtenso(v.data)}</span>
-            <span className="registro__o-que">{v.mudancas.length === 0 ? "plano inicial" : v.mudancas.map((m) => DESCREVER[m.tipo](m, v)).join("; ")}</span>
+            <span className="registro__o-que">{v.mudancas.length === 0 ? "plano inicial" : v.mudancas.map((m) => descrever(m, v)).join("; ")}</span>
           </li>
         ))}
       </ol>

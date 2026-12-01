@@ -1,5 +1,5 @@
 // Fronteira com o armazenamento do navegador: guarda só as correções e refaz o histórico pelo motor.
-// Se algo guardado não passar no `versionar` (dado velho ou adulterado), a demo volta à versão 1.
+// Se algo guardado não passar no `versionar` (dado velho ou adulterado), ficam as versões válidas até ali.
 import { type Familia, type Historico, type Mudanca, type Plano, iniciarHistorico, versionar } from "../dominio";
 
 const CHAVE = "prumo:correcoes:v1";
@@ -13,11 +13,11 @@ export function carregarHistorico(familia: Familia, plano: Plano, data: string):
     const guardado = JSON.parse(localStorage.getItem(CHAVE) ?? "[]") as Guardado;
     for (const c of guardado) {
       const r = versionar(historico, c.mudancas, c.data);
-      if (!r.ok) return inicio.historico;
+      if (!r.ok) return historico;
       historico = r.historico;
     }
   } catch {
-    return inicio.historico;
+    return historico;
   }
   return historico;
 }
