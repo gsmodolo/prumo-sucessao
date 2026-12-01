@@ -132,7 +132,7 @@ function Cenarios({
 }
 
 /** Põe em seminegrito, na ordem, cada número que aparece no texto: leitura rápida, como num relatório. */
-function comDados(texto: string, dados: readonly string[]): ReactNode[] {
+export function comDados(texto: string, dados: readonly string[]): ReactNode[] {
   const pedacos: ReactNode[] = [];
   let resto = texto;
   dados.forEach((d, i) => {
