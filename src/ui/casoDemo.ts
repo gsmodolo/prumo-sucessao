@@ -15,7 +15,13 @@ export interface CasoDemo {
 }
 
 const CHAVE = "prumo:caso-rivera:v2";
-let atual: CasoDemo | null = ler<CasoDemo>(CHAVE);
+/** O que vem do navegador pode estar velho ou adulterado: sem o formato mínimo, a demo recomeça. */
+function valido(d: CasoDemo | null): CasoDemo | null {
+  const ok = d && typeof d.dia === "string" && Array.isArray(d.eventos) && d.caso && typeof d.caso.estado === "string" && Array.isArray(d.caso.avisos);
+  return ok ? d : null;
+}
+
+let atual: CasoDemo | null = valido(ler<CasoDemo>(CHAVE));
 const ouvintes = new Set<() => void>();
 
 function publicar(novo: CasoDemo | null) {
@@ -67,5 +73,5 @@ export function nomeNoCaso(id: string): string {
   if (id === familiaRivera.titular.id) return familiaRivera.titular.nome.split(" ")[0]!;
   const p = familiaRivera.pessoas.find((x) => x.id === id) ?? cartorioRivera.deFora.find((x) => x.id === id);
   if (!p) return id;
-  return id === "analista" ? "o analista" : p.nome.split(" ")[0]!;
+  return id === cartorioRivera.analistaId ? "o analista" : p.nome.split(" ")[0]!;
 }

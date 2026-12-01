@@ -356,6 +356,9 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
             {`${nomeDe(caso.titularId)} aparece vivo e revoga`}
           </Alavanca>
           <Alavanca cmd={{ tipo: "revogar", motivo: "Quero desfazer o caso", por: "ana", data: SEM_DATA }}>Ana tenta revogar</Alavanca>
+          <Alavanca cmd={{ tipo: "versionar-plano", versao: (caso.planoVersao ?? 0) + 1, por: "assessor", data: SEM_DATA }}>
+            o assessor tenta corrigir o plano
+          </Alavanca>
         </div>
       )}
     </section>

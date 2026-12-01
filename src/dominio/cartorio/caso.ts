@@ -100,36 +100,34 @@ export function planoTravado(caso: Caso): boolean {
 
 const EM_VERIFICACAO: readonly EstadoCaso[] = ["aberto", "em-verificacao", "pendente"];
 
-/** Depois de cada prova, o estado da verificação: pendente, em verificação ou concluída (abre o prazo). */
-function avancar(caso: Caso, data: string, eventos: EventoCaso[]): ResultadoCaso {
-  const de = eventos[0]?.de ?? caso.estado;
-  if (caso.documentosPedidos.length > 0) return fechar({ ...caso, estado: "pendente" }, eventos);
+/**
+ * Depois de uma prova (documento, biometria, confirmação ou pedido do analista): o caso fica pendente,
+ * segue em verificação ou, com tudo o que a regra pede, conclui a verificação e abre o prazo.
+ * O evento da prova leva o caso até "em-verificação" (ou "pendente"); a conclusão parte dali.
+ */
+function aposProva(caso: Caso, data: string, prova: EventoCaso): ResultadoCaso {
+  const aposAProva: EstadoCaso = caso.documentosPedidos.length > 0 ? "pendente" : "em-verificacao";
+  const eventos: EventoCaso[] = [{ ...prova, para: aposAProva }];
   const completa =
+    aposAProva === "em-verificacao" &&
     caso.biometria &&
     caso.documentosExigidos.every((d) => caso.documentosRecebidos.includes(d)) &&
     caso.confirmacoes.length >= caso.confirmacoesExigidas;
-  if (!completa) return fechar({ ...caso, estado: "em-verificacao" }, eventos);
+  if (!completa) return { ok: true, caso: { ...caso, estado: aposAProva }, eventos };
   const prazo = somarDias(data, caso.prazoContestacaoDias);
-  const concluido: Caso = { ...caso, estado: "em-contestacao", prazoContestacaoAte: prazo };
-  const ultimo = eventos.length > 0 ? "em-verificacao" : de;
-  return fechar(concluido, [
-    ...eventos,
-    { tipo: "VerificacaoConcluida", data, de: ultimo, para: "em-contestacao", prazoContestacaoAte: prazo, regra: caso.regra },
-  ]);
-}
-
-/** Acerta o `para` dos eventos da prova (o último evento leva o estado final). */
-function fechar(caso: Caso, eventos: EventoCaso[]): ResultadoCaso {
-  const n = eventos.length;
-  const ajustados = eventos.map((e, i) => (i === n - 1 ? { ...e, para: caso.estado } : e));
-  return { ok: true, caso, eventos: ajustados };
+  eventos.push({ tipo: "VerificacaoConcluida", data, de: aposAProva, para: "em-contestacao", prazoContestacaoAte: prazo, regra: caso.regra });
+  return { ok: true, caso: { ...caso, estado: "em-contestacao", prazoContestacaoAte: prazo }, eventos };
 }
 
 export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
   if (cmd.data < caso.abertoEm) return recusa("A data é anterior à abertura do caso.");
   if (caso.estado === "revogado") return recusa("O caso foi revogado.");
   const de = caso.estado;
-  const nada: ResultadoCaso = { ok: true, caso, eventos: [] };
+  const semMudanca: ResultadoCaso = { ok: true, caso, eventos: [] };
+
+  if (cmd.tipo === "versionar-plano") {
+    return recusa(`O plano está travado na versão ${caso.planoVersao ?? "padrão"} enquanto o caso existir, porque a análise já começou.`);
+  }
 
   if (cmd.tipo === "revogar") {
     if (cmd.por !== caso.titularId && cmd.por !== caso.analistaId) {
@@ -143,45 +141,40 @@ export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
     };
   }
   if (caso.estado === "em-decisao") return recusa("O caso já está em decisão.");
+  const prova = cmd.tipo === "enviar-documento" || cmd.tipo === "biometria" || cmd.tipo === "confirmar" || cmd.tipo === "pedir-documento";
+  if (prova && !EM_VERIFICACAO.includes(de)) return recusa("A verificação já terminou.");
 
   switch (cmd.tipo) {
     case "enviar-documento": {
-      if (!EM_VERIFICACAO.includes(de)) return recusa("A verificação já terminou.");
       if (cmd.por === caso.analistaId) return recusa("O analista não envia documento do caso.");
-      if (caso.documentosRecebidos.includes(cmd.documento)) return nada;
+      if (caso.documentosRecebidos.includes(cmd.documento)) return semMudanca;
+      if (!caso.documentosExigidos.includes(cmd.documento) && !caso.documentosPedidos.includes(cmd.documento)) {
+        return recusa("Esse documento não foi pedido pela regra nem pelo analista.");
+      }
       const atualizado: Caso = {
         ...caso,
         documentosRecebidos: [...caso.documentosRecebidos, cmd.documento],
         documentosPedidos: caso.documentosPedidos.filter((d) => d !== cmd.documento),
       };
-      return avancar(atualizado, cmd.data, [
-        { tipo: "DocumentoRecebido", data: cmd.data, de, para: de, por: cmd.por, documento: cmd.documento },
-      ]);
+      return aposProva(atualizado, cmd.data, { tipo: "DocumentoRecebido", data: cmd.data, de, para: de, por: cmd.por, documento: cmd.documento });
     }
     case "biometria": {
-      if (!EM_VERIFICACAO.includes(de)) return recusa("A verificação já terminou.");
       if (cmd.por !== caso.solicitanteId) return recusa("A biometria é de quem pediu a abertura.");
-      if (caso.biometria) return nada;
-      return avancar({ ...caso, biometria: true }, cmd.data, [
-        { tipo: "BiometriaConfirmada", data: cmd.data, de, para: de, por: cmd.por },
-      ]);
+      if (caso.biometria) return semMudanca;
+      return aposProva({ ...caso, biometria: true }, cmd.data, { tipo: "BiometriaConfirmada", data: cmd.data, de, para: de, por: cmd.por });
     }
     case "confirmar": {
-      if (!EM_VERIFICACAO.includes(de)) return recusa("A verificação já terminou.");
       if (cmd.por === caso.solicitanteId) return recusa("Quem pediu a abertura não confirma o óbito.");
       if (!caso.confirmadores.includes(cmd.por)) return recusa("Só confirma quem foi indicado como pessoa de confiança.");
-      if (caso.confirmacoes.some((c) => c.pessoaId === cmd.por)) return nada;
-      return avancar({ ...caso, confirmacoes: [...caso.confirmacoes, { pessoaId: cmd.por, data: cmd.data }] }, cmd.data, [
-        { tipo: "ConfirmacaoRecebida", data: cmd.data, de, para: de, por: cmd.por },
-      ]);
+      if (caso.confirmacoes.some((c) => c.pessoaId === cmd.por)) return semMudanca;
+      const confirmacoes = [...caso.confirmacoes, { pessoaId: cmd.por, data: cmd.data }];
+      return aposProva({ ...caso, confirmacoes }, cmd.data, { tipo: "ConfirmacaoRecebida", data: cmd.data, de, para: de, por: cmd.por });
     }
     case "pedir-documento": {
-      if (!EM_VERIFICACAO.includes(de)) return recusa("A verificação já terminou.");
       if (cmd.por !== caso.analistaId) return recusa("Só o analista pede documento.");
-      if (caso.documentosRecebidos.includes(cmd.documento) || caso.documentosPedidos.includes(cmd.documento)) return nada;
-      return avancar({ ...caso, documentosPedidos: [...caso.documentosPedidos, cmd.documento] }, cmd.data, [
-        { tipo: "DocumentoPedido", data: cmd.data, de, para: "pendente", por: cmd.por, documento: cmd.documento },
-      ]);
+      if (caso.documentosRecebidos.includes(cmd.documento) || caso.documentosPedidos.includes(cmd.documento)) return semMudanca;
+      const documentosPedidos = [...caso.documentosPedidos, cmd.documento];
+      return aposProva({ ...caso, documentosPedidos }, cmd.data, { tipo: "DocumentoPedido", data: cmd.data, de, para: de, por: cmd.por, documento: cmd.documento });
     }
     case "contestar": {
       if (de !== "em-contestacao" || caso.prazoContestacaoAte === null) return recusa("O caso não está no prazo de contestação.");
@@ -202,21 +195,13 @@ export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
       const contestacoes = caso.contestacoes.map((c) =>
         c.numero === alvo.numero ? { ...c, decisao: cmd.procedente ? ("procedente" as const) : ("improcedente" as const) } : c,
       );
-      const decidida: EventoCaso = {
-        tipo: "ContestacaoDecidida",
-        data: cmd.data,
-        de,
-        para: cmd.procedente ? "revogado" : de,
-        por: cmd.por,
-        numero: alvo.numero,
-        procedente: cmd.procedente,
-      };
+      const decidida: EventoCaso = { tipo: "ContestacaoDecidida", data: cmd.data, de, para: de, por: cmd.por, numero: alvo.numero, procedente: cmd.procedente };
       if (!cmd.procedente) return { ok: true, caso: { ...caso, contestacoes }, eventos: [decidida] };
       const motivo = `Contestação ${alvo.numero} procedente: ${alvo.motivo}`;
       return {
         ok: true,
         caso: { ...caso, contestacoes, estado: "revogado", revogacao: { por: cmd.por, motivo, data: cmd.data } },
-        eventos: [{ ...decidida, para: de }, { tipo: "CasoRevogado", data: cmd.data, de, para: "revogado", por: cmd.por, motivo }],
+        eventos: [decidida, { tipo: "CasoRevogado", data: cmd.data, de, para: "revogado", por: cmd.por, motivo }],
       };
     }
     case "encerrar-prazo": {

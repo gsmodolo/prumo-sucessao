@@ -66,7 +66,9 @@ export type Comando =
   | { tipo: "contestar"; motivo: string; por: string; data: string }
   | { tipo: "decidir-contestacao"; contestacao: number; procedente: boolean; por: string; data: string }
   | { tipo: "encerrar-prazo"; data: string }
-  | { tipo: "revogar"; motivo: string; por: string; data: string };
+  | { tipo: "revogar"; motivo: string; por: string; data: string }
+  /** Pedido de mudança no plano: enquanto o caso existe, é sempre recusado (invariante 5). */
+  | { tipo: "versionar-plano"; versao: number; por: string; data: string };
 
 interface Base {
   data: string;

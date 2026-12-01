@@ -97,7 +97,21 @@ describe("caso sucessório: verificação (2 de 3)", () => {
     if (!r.ok) throw new Error(r.motivo);
     expect(r.caso.estado).toBe("em-contestacao");
     expect(r.caso.prazoContestacaoAte).toBe("2027-01-02");
-    expect(r.eventos.map((e) => e.tipo)).toEqual(["ConfirmacaoRecebida", "VerificacaoConcluida"]);
+    expect(r.eventos.map((e) => [e.tipo, e.de, e.para])).toEqual([
+      ["ConfirmacaoRecebida", "em-verificacao", "em-verificacao"],
+      ["VerificacaoConcluida", "em-verificacao", "em-contestacao"],
+    ]);
+  });
+
+  it("a prova que abre o caso e já conclui a verificação encadeia os estados sem salto", () => {
+    const quase = aplicar(casoAberto(), biometria, confirma("helena"), confirma("marta"));
+    expect(quase.estado).toBe("em-verificacao");
+    const r = transicionar({ ...quase, estado: "pendente", documentosPedidos: [] }, certidao);
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.eventos.map((e) => [e.tipo, e.de, e.para])).toEqual([
+      ["DocumentoRecebido", "pendente", "em-verificacao"],
+      ["VerificacaoConcluida", "em-verificacao", "em-contestacao"],
+    ]);
   });
 
   it("quem pediu a abertura não confirma o óbito", () => {
@@ -168,6 +182,27 @@ describe("caso sucessório: contestação, prazo e revogação", () => {
 
   it("um herdeiro não revoga o caso", () => {
     expect(transicionar(casoAberto(), { tipo: "revogar", por: "ana", motivo: "x", data: "2026-12-08" }).ok).toBe(false);
+  });
+
+  it("mudança no plano depois de aberto o caso é recusada, e a versão do caso não muda (invariante 5)", () => {
+    for (const caso of [casoAberto(), emContestacao()]) {
+      const r = transicionar(caso, { tipo: "versionar-plano", versao: 2, por: "carlos", data: "2026-12-08" });
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.motivo).toMatch(/travado/);
+    }
+  });
+
+  it("documento que nem a regra nem o analista pediram é recusado", () => {
+    expect(transicionar(casoAberto(), { ...certidao, documento: "Foto da família" }).ok).toBe(false);
+  });
+
+  it("no país B, a regra B-6 pede as 3 confirmações e 60 dias de contestação", () => {
+    const familia = { ...familiaRivera, titular: { ...familiaRivera.titular, residencia: "B" } };
+    const r = abrir({ familia });
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.caso.regra).toEqual({ id: "B-6", versao: 1 });
+    expect(r.caso.confirmacoesExigidas).toBe(3);
+    expect(r.caso.prazoContestacaoDias).toBe(60);
   });
 
   it("comando com data anterior à abertura é recusado", () => {

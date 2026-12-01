@@ -48,6 +48,7 @@ const comando: fc.Arbitrary<Comando> = fc.oneof(
   },
   { weight: 2, arbitrary: fc.record({ tipo: fc.constant("encerrar-prazo" as const), data }) },
   { weight: 1, arbitrary: fc.record({ tipo: fc.constant("revogar" as const), motivo: fc.constant("vivo"), por: ator("carlos", "analista"), data }) },
+  { weight: 1, arbitrary: fc.record({ tipo: fc.constant("versionar-plano" as const), versao: fc.integer({ min: 2, max: 5 }), por: ator("carlos"), data }) },
 );
 
 /** Aplica os comandos; devolve o caso final, todos os eventos e o caso depois de cada passo. */
@@ -127,7 +128,7 @@ describe("propriedades do caso sucessório", () => {
     );
   });
 
-  it("no máximo uma verificação concluída, um prazo encerrado e uma revogação; o estado final é coerente (invariante 4)", () => {
+  it("antes da execução, no máximo uma verificação concluída, um prazo encerrado e uma revogação; o estado final é coerente (parte da invariante 4)", () => {
     fc.assert(
       fc.property(comandos, (cmds) => {
         const { caso, eventos } = rodar(cmds);
@@ -147,16 +148,38 @@ describe("propriedades do caso sucessório", () => {
     );
   });
 
-  it("o plano do caso não muda e fica travado até a revogação (invariante 5)", () => {
+  it("enquanto o caso existe, mudar o plano é recusado; o plano do caso não muda (invariante 5)", () => {
     fc.assert(
       fc.property(comandos, (cmds) => {
-        const { historico } = rodar(cmds);
-        for (const c of historico) {
-          expect(c.planoVersao).toBe(1);
-          expect(planoTravado(c)).toBe(c.estado !== "revogado");
+        const aberto = abrir();
+        let caso: Caso = aberto.caso;
+        let revogadoNoRegistro = false; // oráculo: lido do registro de eventos, não do estado
+        for (const cmd of cmds) {
+          const r = transicionar(caso, cmd);
+          if (cmd.tipo === "versionar-plano") expect(r.ok).toBe(false);
+          if (!r.ok) continue;
+          caso = r.caso;
+          revogadoNoRegistro ||= r.eventos.some((e) => e.tipo === "CasoRevogado");
+          expect(caso.planoVersao).toBe(1);
+          expect(planoTravado(caso)).toBe(!revogadoNoRegistro);
         }
       }),
-      { numRuns: 200 },
+      { numRuns: 300 },
+    );
+  });
+
+  it("a cadeia de estados do registro não tem salto: cada evento parte de onde o anterior parou", () => {
+    fc.assert(
+      fc.property(comandos, (cmds) => {
+        const { eventos } = rodar(cmds);
+        const depoisDaAbertura = eventos.filter((e) => e.de !== null);
+        let estado = "aberto";
+        for (const e of depoisDaAbertura) {
+          expect(e.de).toBe(estado);
+          estado = e.para;
+        }
+      }),
+      { numRuns: 500 },
     );
   });
 
