@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/marca/prumo-horizontal-branco.svg">
+  <img src="docs/marca/prumo-horizontal-claro.svg" alt="Prumo" width="240">
+</picture>
+
 # Prumo: a vida mudou, o plano não (Hacklab Glina 2026 · Desafio D-6)
 
 Ensaio da herança + cartório digital.
@@ -78,4 +83,4 @@ Tabela gerada por `npm run licencas -- --tabela`. O CI falha se qualquer depend�
 
 Dependência indireta com licença que não é de software: `caniuse-lite` (CC-BY-4.0, dados de compatibilidade de navegadores, usada só no build). Licença do projeto: MIT. Nenhum componente copyleft.
 
-**Assets:** a mascote Lina (`src/ui/imagens/lina-ola.png`) vem do kit oficial do Hacklab Glina 2026, que permite o uso nos projetos do evento; foi só recortada (sem a sombra) e reduzida, com proporções e cores mantidas.
+**Assets:** a marca (logo, favicon, avatar e capa em `docs/marca/`) é desenho próprio em SVG, gerado por `docs/marca/gera_marca.py`, sem fonte nem imagem de terceiros (licença MIT, a do projeto). A mascote Lina (`src/ui/imagens/lina-ola.png`) vem do kit oficial do Hacklab Glina 2026, que permite o uso nos projetos do evento; foi só recortada (sem a sombra) e reduzida, com proporções e cores mantidas.
