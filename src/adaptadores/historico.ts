@@ -22,6 +22,22 @@ export function carregarHistorico(familia: Familia, plano: Plano, data: string):
   return historico;
 }
 
+/**
+ * Refaz o histórico sobre outra família de partida (depois de um evento de vida confirmado):
+ * as mesmas correções, nas mesmas datas, sobre os fatos novos. Para na primeira que não valer mais.
+ */
+export function refazerHistorico(familia: Familia, plano: Plano, data: string, anterior: Historico): Historico {
+  const inicio = iniciarHistorico(familia, plano, data);
+  if (!inicio.ok) throw new Error(`Plano inicial inválido: ${inicio.motivos.join("; ")}`);
+  let historico = inicio.historico;
+  for (const v of anterior.slice(1)) {
+    const r = versionar(historico, v.mudancas, v.data);
+    if (!r.ok) return historico;
+    historico = r.historico;
+  }
+  return historico;
+}
+
 export function guardarHistorico(historico: Historico): void {
   try {
     const correcoes: Guardado = historico.slice(1).map((v) => ({ data: v.data, mudancas: v.mudancas }));

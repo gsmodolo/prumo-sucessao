@@ -1,8 +1,9 @@
 // Página de entrada do herdeiro, aberta pelo link do aviso: sem conta, sem download, sem senha.
 // O que a pessoa recebe vem do mesmo `ensaiar` que o assessor usa; o andamento vem do caso do motor.
 import { carregarHistorico } from "../adaptadores/historico";
-import { dataPlanoRiveraV1, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { EnsaioImpossivel, ensaiar, type Recebimento } from "../dominio";
+import { carregarSinais } from "../adaptadores/sinais";
+import { dataPlanoRiveraV1, familiaRivera, familiaRiveraCadastrada, planoRiveraV1, regrasDemo } from "../dados";
+import { EnsaioImpossivel, aplicarEventos, ensaiar, type Recebimento } from "../dominio";
 import { executar, nomeNoCaso, useCasoDemo } from "./casoDemo";
 import { Trilho } from "./Cartorio";
 import { dataLonga, NOME_DO_CANAL, resumoDoCaso } from "./formatoCartorio";
@@ -12,7 +13,9 @@ import { Marca } from "./Marca";
 
 /** O que o herdeiro recebe pela versão do plano travada no caso (a mesma conta do ensaio do assessor). */
 function recebimentoDe(herdeiroId: string, planoVersao: number | null, data: string): Recebimento | undefined {
-  const versao = carregarHistorico(familiaRivera, planoRiveraV1, dataPlanoRiveraV1).find((v) => v.plano.versao === planoVersao);
+  // A mesma família que o assessor vê: o cadastro mais os eventos de vida confirmados.
+  const familia = aplicarEventos(familiaRiveraCadastrada, carregarSinais().eventos);
+  const versao = carregarHistorico(familia, planoRiveraV1, dataPlanoRiveraV1).find((v) => v.plano.versao === planoVersao);
   if (!versao) return undefined;
   try {
     return ensaiar(versao.familia, versao.plano, regrasDemo, data).recebimentos.find((r) => r.herdeiroId === herdeiroId);
