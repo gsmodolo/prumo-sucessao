@@ -18,5 +18,7 @@ jobs:
         run: node scripts/sem-coautoria.mjs
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      - name: Nenhum segredo no repositório
+        run: node scripts/sem-segredos.mjs
       - run: npm ci
       - run: npm run check

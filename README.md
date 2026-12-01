@@ -66,6 +66,8 @@ Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda nã
 - Não há conexão com CENSEC, Open Finance ou SIRC (citados como futuro).
 - Os países A, B e C e as suas regras são fictícios.
 - Nada aqui é aconselhamento jurídico ou de investimento.
+- A leitura por IA da anotação é opcional. Sem chave, com limite estourado ou com a LLM fora do ar, a demo usa a leitura por palavras e avisa "modo demonstração". O limite da rota (5 por minuto por IP, 300 por dia e US$ 0,50 por dia) vive na memória da função; o teto final é o saldo pré-pago da conta da LLM.
+- A anotação vai para um provedor externo de LLM. Na demo, só com dados FICTÍCIOS. Com clientes reais, isso exigiria base legal na LGPD, contrato de tratamento de dados com o provedor e anonimização antes do envio.
 
 ## Dados fictícios
 A família Rivera e as regras dos países A, B e C são inventadas e ficam no código (`src/dados/`). Os dados da demo ficam só no navegador, e um botão reinicia a demo.
@@ -74,8 +76,9 @@ A família Rivera e as regras dos países A, B e C são inventadas e ficam no c�
 ```bash
 npm ci
 npm run dev     # http://127.0.0.1:5173
-npm run check   # typecheck + testes + licenças + build (o mesmo do CI)
+npm run check   # segredos + typecheck + testes + licenças + build (o mesmo do CI)
 ```
+A leitura por IA roda numa Vercel Function (`api/suspeitas.ts`), que o `npm run dev` não sobe; localmente a demo usa a leitura de reserva. A chave da LLM vai só em `DEEPSEEK_API_KEY`, numa variável de ambiente da Vercel ou num `.env` local fora do git (modelo em `.env.example`). O CI recusa arquivo versionado com cara de segredo (`scripts/sem-segredos.mjs`).
 
 ## Tecnologias, componentes de terceiros e licenças
 Tabela gerada por `npm run licencas -- --tabela`. O CI falha se qualquer dependência, inclusive as indiretas, tiver licença fora da lista permissiva.
@@ -92,6 +95,8 @@ Tabela gerada por `npm run licencas -- --tabela`. O CI falha se qualquer depend�
 | typescript | 7.0.2 | Apache-2.0 |
 | vite | 7.3.8 | MIT |
 | vitest | 5.1.2 | MIT |
+
+**Serviço externo (não é dependência de código):** a API da DeepSeek (modelo `deepseek-flash`), chamada só pela função do servidor, por `fetch`, sem SDK.
 
 Dependência indireta com licença que não é de software: `caniuse-lite` (CC-BY-4.0, dados de compatibilidade de navegadores, usada só no build). Licença do projeto: MIT. Nenhum componente copyleft.
 

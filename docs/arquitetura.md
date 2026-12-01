@@ -20,7 +20,7 @@ flowchart LR
 | `src/dados/` | Seed FICTÍCIO e regras como dado (JSON) | `dominio/index.ts` |
 | `src/adaptadores/` | Fronteira com o mundo: LLM (rede ou resposta gravada), `localStorage`, relógio | `dominio/index.ts` |
 | `src/ui/` | React: carteira, ficha, ensaio, cartório, seletor de papel | `dominio/index.ts`, `adaptadores/`, `dados/` |
-| `api/` | Vercel Function: proxy da LLM (chegará na fatia 9), com a chave numa variável de ambiente da Vercel | Nada do `src/` |
+| `api/` | Vercel Function `POST /api/suspeitas` (`suspeitas.ts` só liga as peças de `_suspeitas/`: rota, limite e DeepSeek). A chave fica em `DEEPSEEK_API_KEY`, variável de ambiente da Vercel | Nada do `src/` (guardado em `src/arquitetura.test.ts`) |
 
 ## Contextos e interfaces (o desenho exato sai do TDD de cada fatia)
 | Contexto | Interface pública prevista | Invariantes | Depende de |
@@ -57,4 +57,8 @@ Também roda no CI: `npm run licencas`, que falha com qualquer dependência fora
 ## Execução e deploy
 - **Navegador:** o estado fica em memória, salvo em `localStorage` por um adaptador. "Reiniciar demo" recarrega o seed.
 - **Vercel:** detecta o Vite sozinha (build `npm run build`, saída `dist`), com Node 24 pelo `engines` do `package.json`. Cada PR ganha uma URL de preview, mas **o preview pede login da Vercel** (Standard Protection). Por isso, a demo entregue é sempre o domínio de produção (`<projeto>.vercel.app`), que é público.
-- **LLM:** é opcional. O adaptador (`src/adaptadores/extrator.ts`) tenta a Vercel Function `POST /api/suspeitas` (`{ texto, pessoas }` → `{ suspeitas: [{ tipo, pessoaId, pais?, trecho }] }`) só quando o build tem `VITE_EXTRATOR_LLM=1`; sem isso, ou com falha, demora (8 s), limite estourado ou resposta fora do contrato, usa a leitura de reserva, sem rede, e a tela mostra "modo demonstração". Assim não há 404 no console antes de a rota existir (fatia 9).
+- **LLM:** é opcional. O adaptador (`src/adaptadores/extrator.ts`) tenta a Vercel Function `POST /api/suspeitas` (`{ texto, pessoas }` → `{ suspeitas: [{ tipo, pessoaId, pais?, trecho }] }`) só quando o build tem `VITE_EXTRATOR_LLM=1`; sem isso, ou com falha, demora (8 s), limite estourado ou resposta fora do contrato, usa a leitura de reserva, sem rede, e a tela mostra "modo demonstração". O flag existe para não haver erro no console quando a rota não tem chave.
+- **Rota da LLM (fatia 11):** a ordem é formato do pedido (texto até 4 000 caracteres, até 20 pessoas) → chave (sem ela, 503) → limite → DeepSeek (`deepseek-flash`, sem raciocínio, JSON, até 600 tokens de saída, 7 s) → formato da resposta (só os campos do contrato, até 10 suspeitas). Qualquer status diferente de 200 faz o navegador usar a reserva; a conferência de trecho, pessoa e país continua no motor (`receberSinal`).
+  - **Limite:** 5 leituras por minuto por IP, 300 por dia e US$ 0,50 por dia. O custo é reservado pelo pior caso (preço de pico, entrada estimada com folga e o teto de saída) antes da chamada e acertado pelo uso real depois. Recusa: 429 com `Retry-After`, sem chamar a LLM.
+  - **Limitação honesta:** o contador vive na memória da instância da função; instâncias paralelas da Vercel não o dividem. O teto final é o saldo pré-pago da conta da DeepSeek, sem recarga automática.
+  - **Segredo:** a chave nunca vai ao navegador (sem prefixo `VITE_`; `src/arquitetura.test.ts` recusa `process.env` e `VITE_` com cara de chave no `src/`) nem ao repositório (`scripts/sem-segredos.mjs`, no `npm run check` e no CI). As respostas de erro não repetem a mensagem da LLM.
