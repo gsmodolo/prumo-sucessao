@@ -1,0 +1,211 @@
+// Seam: transição pura do caso sucessório, (caso, comando) → (caso, eventos). Invariantes 3, 5 e 12.
+// História da demo com a família Rivera (FICTÍCIA); os valores esperados vêm da spec e da regra A-6.
+import { describe, expect, it } from "vitest";
+import { familiaRivera, planoRiveraV1, regrasDemo } from "../../dados";
+import { type Caso, type Comando, abrirCaso, planoTravado, transicionar } from "../index";
+
+const ABERTURA = "2026-12-02";
+
+function abrir(over: Partial<Parameters<typeof abrirCaso>[0]> = {}) {
+  return abrirCaso({
+    id: "caso-1",
+    familia: familiaRivera,
+    plano: planoRiveraV1,
+    regras: regrasDemo,
+    data: ABERTURA,
+    solicitanteId: "bruno",
+    confirmadores: ["helena", "ana", "marta"],
+    analistaId: "analista",
+    canal: "assessor",
+    ...over,
+  });
+}
+
+function casoAberto(): Caso {
+  const r = abrir();
+  if (!r.ok) throw new Error(r.motivo);
+  return r.caso;
+}
+
+function aplicar(caso: Caso, ...comandos: Comando[]): Caso {
+  return comandos.reduce((c, cmd) => {
+    const r = transicionar(c, cmd);
+    if (!r.ok) throw new Error(`${cmd.tipo}: ${r.motivo}`);
+    return r.caso;
+  }, caso);
+}
+
+const certidao: Comando = { tipo: "enviar-documento", documento: "Certidão de óbito", por: "bruno", data: "2026-12-02" };
+const biometria: Comando = { tipo: "biometria", por: "bruno", data: "2026-12-02" };
+const confirma = (por: string, data = "2026-12-03"): Comando => ({ tipo: "confirmar", por, data });
+
+function emContestacao(): Caso {
+  return aplicar(casoAberto(), certidao, biometria, confirma("helena"), confirma("marta"));
+}
+
+describe("caso sucessório: abertura e aviso", () => {
+  it("abre o caso com o plano travado na versão 1 e a regra A-6 citada", () => {
+    const caso = casoAberto();
+    expect(caso.estado).toBe("aberto");
+    expect(caso.planoVersao).toBe(1);
+    expect(caso.regra).toEqual({ id: "A-6", versao: 1 });
+    expect(caso.confirmacoesExigidas).toBe(2);
+    expect(planoTravado(caso)).toBe(true);
+  });
+
+  it("avisa cada herdeiro do plano uma vez, pelo canal escolhido", () => {
+    const r = abrir();
+    if (!r.ok) throw new Error(r.motivo);
+    const avisados = r.eventos.filter((e) => e.tipo === "HerdeiroAvisado").map((e) => e.herdeiroId);
+    expect(avisados.sort()).toEqual(["ana", "bruno", "helena", "sofia"]);
+    expect(r.caso.avisos.every((a) => a.canal === "assessor" && a.data === ABERTURA)).toBe(true);
+    expect(r.eventos[0]?.tipo).toBe("CasoAberto");
+  });
+
+  it("sem plano, avisa quem a regra padrão alcança, inclusive quem não sabia que era herdeiro", () => {
+    const r = abrir({ plano: null });
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.caso.planoVersao).toBeNull();
+    expect(r.caso.avisos.map((a) => a.herdeiroId).sort()).toEqual(["ana", "bruno", "helena"]);
+  });
+
+  it("recusa abrir quando o analista é quem pediu ou um dos confirmadores", () => {
+    expect(abrir({ analistaId: "bruno" }).ok).toBe(false);
+    expect(abrir({ analistaId: "marta" }).ok).toBe(false);
+  });
+
+  it("recusa abrir quando, sem quem pediu, não sobram confirmadores para a regra", () => {
+    expect(abrir({ confirmadores: ["bruno", "helena", "helena"] }).ok).toBe(false);
+  });
+});
+
+describe("caso sucessório: verificação (2 de 3)", () => {
+  it("a primeira prova recebida põe o caso em verificação", () => {
+    expect(aplicar(casoAberto(), certidao).estado).toBe("em-verificacao");
+  });
+
+  it("a mesma pessoa confirmando duas vezes conta como uma", () => {
+    const caso = aplicar(casoAberto(), certidao, biometria, confirma("helena"), confirma("helena", "2026-12-04"));
+    expect(caso.confirmacoes.map((c) => c.pessoaId)).toEqual(["helena"]);
+    expect(caso.estado).toBe("em-verificacao");
+    const r = transicionar(aplicar(casoAberto(), confirma("helena")), confirma("helena"));
+    expect(r.ok && r.eventos).toEqual([]);
+  });
+
+  it("com a certidão, a biometria e 2 pessoas distintas, abre o prazo de 30 dias para contestar", () => {
+    const r = transicionar(aplicar(casoAberto(), certidao, biometria, confirma("helena")), confirma("marta"));
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.caso.estado).toBe("em-contestacao");
+    expect(r.caso.prazoContestacaoAte).toBe("2027-01-02");
+    expect(r.eventos.map((e) => [e.tipo, e.de, e.para])).toEqual([
+      ["ConfirmacaoRecebida", "em-verificacao", "em-verificacao"],
+      ["VerificacaoConcluida", "em-verificacao", "em-contestacao"],
+    ]);
+  });
+
+  it("a prova que abre o caso e já conclui a verificação encadeia os estados sem salto", () => {
+    const quase = aplicar(casoAberto(), biometria, confirma("helena"), confirma("marta"));
+    expect(quase.estado).toBe("em-verificacao");
+    const r = transicionar({ ...quase, estado: "pendente", documentosPedidos: [] }, certidao);
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.eventos.map((e) => [e.tipo, e.de, e.para])).toEqual([
+      ["DocumentoRecebido", "pendente", "em-verificacao"],
+      ["VerificacaoConcluida", "em-verificacao", "em-contestacao"],
+    ]);
+  });
+
+  it("quem pediu a abertura não confirma o óbito", () => {
+    expect(transicionar(casoAberto(), confirma("bruno")).ok).toBe(false);
+  });
+
+  it("só confirma quem foi indicado como pessoa de confiança", () => {
+    expect(transicionar(casoAberto(), confirma("sofia")).ok).toBe(false);
+  });
+
+  it("a biometria é de quem pediu a abertura", () => {
+    expect(transicionar(casoAberto(), { ...biometria, por: "ana" }).ok).toBe(false);
+  });
+
+  it("o analista pede um documento: o caso fica pendente até ele chegar", () => {
+    const pedido: Comando = { tipo: "pedir-documento", documento: "Procuração da Ana", por: "analista", data: "2026-12-03" };
+    const pendente = aplicar(casoAberto(), certidao, pedido);
+    expect(pendente.estado).toBe("pendente");
+    const volta = aplicar(pendente, { tipo: "enviar-documento", documento: "Procuração da Ana", por: "ana", data: "2026-12-04" });
+    expect(volta.estado).toBe("em-verificacao");
+  });
+
+  it("só o analista pede documento", () => {
+    expect(transicionar(casoAberto(), { tipo: "pedir-documento", documento: "X", por: "helena", data: "2026-12-03" }).ok).toBe(false);
+  });
+});
+
+describe("caso sucessório: contestação, prazo e revogação", () => {
+  it("o prazo não se encerra antes do fim", () => {
+    expect(transicionar(emContestacao(), { tipo: "encerrar-prazo", data: "2027-01-02" }).ok).toBe(false);
+  });
+
+  it("passado o prazo sem contestação, o caso vai para decisão", () => {
+    const r = transicionar(emContestacao(), { tipo: "encerrar-prazo", data: "2027-01-03" });
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.caso.estado).toBe("em-decisao");
+    expect(r.eventos.map((e) => e.tipo)).toEqual(["PrazoEncerrado"]);
+  });
+
+  it("uma contestação dentro do prazo suspende o caso até o analista decidir", () => {
+    const contestado = aplicar(emContestacao(), { tipo: "contestar", por: "ana", motivo: "Quero ver a certidão", data: "2026-12-10" });
+    expect(contestado.estado).toBe("em-contestacao");
+    expect(transicionar(contestado, { tipo: "encerrar-prazo", data: "2027-01-03" }).ok).toBe(false);
+    const decidido = aplicar(contestado, { tipo: "decidir-contestacao", contestacao: 1, procedente: false, por: "analista", data: "2026-12-12" });
+    expect(aplicar(decidido, { tipo: "encerrar-prazo", data: "2027-01-03" }).estado).toBe("em-decisao");
+  });
+
+  it("contestação fora do prazo é recusada", () => {
+    expect(transicionar(emContestacao(), { tipo: "contestar", por: "ana", motivo: "tarde", data: "2027-01-03" }).ok).toBe(false);
+  });
+
+  it("contestação procedente revoga o caso e destrava o plano", () => {
+    const contestado = aplicar(emContestacao(), { tipo: "contestar", por: "helena", motivo: "O Carlos está vivo", data: "2026-12-05" });
+    const r = transicionar(contestado, { tipo: "decidir-contestacao", contestacao: 1, procedente: true, por: "analista", data: "2026-12-06" });
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.caso.estado).toBe("revogado");
+    expect(r.eventos.map((e) => e.tipo)).toEqual(["ContestacaoDecidida", "CasoRevogado"]);
+    expect(planoTravado(r.caso)).toBe(false);
+    expect(transicionar(r.caso, confirma("ana", "2026-12-07")).ok).toBe(false);
+  });
+
+  it("o titular vivo revoga o caso em qualquer estado antes da execução", () => {
+    for (const caso of [casoAberto(), emContestacao()]) {
+      const r = transicionar(caso, { tipo: "revogar", por: "carlos", motivo: "Estou vivo", data: "2026-12-08" });
+      expect(r.ok && r.caso.estado).toBe("revogado");
+    }
+  });
+
+  it("um herdeiro não revoga o caso", () => {
+    expect(transicionar(casoAberto(), { tipo: "revogar", por: "ana", motivo: "x", data: "2026-12-08" }).ok).toBe(false);
+  });
+
+  it("mudança no plano depois de aberto o caso é recusada, e a versão do caso não muda (invariante 5)", () => {
+    for (const caso of [casoAberto(), emContestacao()]) {
+      const r = transicionar(caso, { tipo: "versionar-plano", versao: 2, por: "carlos", data: "2026-12-08" });
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.motivo).toMatch(/travado/);
+    }
+  });
+
+  it("documento que nem a regra nem o analista pediram é recusado", () => {
+    expect(transicionar(casoAberto(), { ...certidao, documento: "Foto da família" }).ok).toBe(false);
+  });
+
+  it("no país B, a regra B-6 pede as 3 confirmações e 60 dias de contestação", () => {
+    const familia = { ...familiaRivera, titular: { ...familiaRivera.titular, residencia: "B" } };
+    const r = abrir({ familia });
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.caso.regra).toEqual({ id: "B-6", versao: 1 });
+    expect(r.caso.confirmacoesExigidas).toBe(3);
+    expect(r.caso.prazoContestacaoDias).toBe(60);
+  });
+
+  it("comando com data anterior à abertura é recusado", () => {
+    expect(transicionar(casoAberto(), { ...certidao, data: "2026-12-01" }).ok).toBe(false);
+  });
+});

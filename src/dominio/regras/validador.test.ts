@@ -75,3 +75,43 @@ describe("validador de regra", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("validador: regra de verificação do óbito (cartório)", () => {
+  const verificacaoA = {
+    id: "A-6",
+    pais: "A",
+    versao: 1,
+    vigenteDesde: "2020-01-01",
+    titulo: "Verificação do óbito",
+    texto: "O caso só segue com a certidão de óbito e 2 de 3 confirmações de pessoas distintas; depois, 30 dias para contestar.",
+    ficticia: true,
+    efeito: {
+      tipo: "verificacao-do-obito",
+      confirmacoesExigidas: 2,
+      confirmadores: 3,
+      prazoContestacaoDias: 30,
+      documentos: ["Certidão de óbito"],
+    },
+  };
+
+  it("aceita o número de confirmações, o prazo de contestação e os documentos como dado", () => {
+    const r = validarRegra(verificacaoA);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.regra.efeito).toEqual(verificacaoA.efeito);
+  });
+
+  it("recusa exigir mais confirmações do que pessoas indicadas", () => {
+    const efeito = { ...verificacaoA.efeito, confirmacoesExigidas: 4 };
+    expect(validarRegra({ ...verificacaoA, efeito }).ok).toBe(false);
+  });
+
+  it("recusa prazo de contestação que não seja um número inteiro de dias", () => {
+    const efeito = { ...verificacaoA.efeito, prazoContestacaoDias: 0 };
+    expect(validarRegra({ ...verificacaoA, efeito }).ok).toBe(false);
+  });
+
+  it("recusa verificação sem documento exigido", () => {
+    const efeito = { ...verificacaoA.efeito, documentos: [] };
+    expect(validarRegra({ ...verificacaoA, efeito }).ok).toBe(false);
+  });
+});

@@ -4,14 +4,16 @@ import { type KeyboardEvent, useMemo, useState } from "react";
 import { carregarHistorico, guardarHistorico } from "../adaptadores/historico";
 import { hoje } from "../adaptadores/relogio";
 import { dataPlanoRiveraV1, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { type Ensaio, EnsaioImpossivel, type Historico, type Mudanca, ensaiar, versionar } from "../dominio";
+import { type Ensaio, EnsaioImpossivel, type Historico, type Mudanca, ensaiar, transicionar, versionar } from "../dominio";
+import { Cartorio } from "./Cartorio";
+import { useCasoDemo } from "./casoDemo";
 import { EnsaioDaFamilia, type Modo } from "./Ensaio";
 import { Ficha } from "./Ficha";
 import { Marca } from "./Marca";
 import { Versoes } from "./Versoes";
 import { dataPorExtenso, idadeEm, reais } from "./formato";
 
-type Aba = "ensaio" | "familia" | "versoes";
+type Aba = "ensaio" | "familia" | "versoes" | "cartorio";
 export type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
 
 function tentar(fazer: () => Ensaio): Resultado {
@@ -27,19 +29,26 @@ const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "ensaio", rotulo: "Ensaio" },
   { id: "familia", rotulo: "Família e plano" },
   { id: "versoes", rotulo: "Versões" },
+  { id: "cartorio", rotulo: "Cartório" },
 ];
 
 export function App() {
   const data = useMemo(hoje, []);
   const [modo, setModo] = useState<Modo>("com-plano");
-  const [aba, setAba] = useState<Aba>("ensaio");
+  const [aba, setAba] = useState<Aba>(() => (window.location.hash === "#cartorio" ? "cartorio" : "ensaio"));
   const [historico, setHistorico] = useState<Historico>(() => carregarHistorico(familiaRivera, planoRiveraV1, dataPlanoRiveraV1));
   const { familia, plano } = historico.at(-1)!;
+  const demo = useCasoDemo();
   const mudarHistorico = (h: Historico) => {
     setHistorico(h);
     guardarHistorico(h);
   };
   const aoVersionar = (mudancas: Mudanca[]): string[] => {
+    // Com um caso sucessório aberto, quem diz se o plano pode mudar é o cartório (invariante 5).
+    if (demo) {
+      const travado = transicionar(demo.caso, { tipo: "versionar-plano", versao: plano.versao + 1, por: "assessor", data });
+      if (!travado.ok) return [travado.motivo];
+    }
     const r = versionar(historico, mudancas, data);
     if (!r.ok) return r.motivos;
     mudarHistorico(r.historico);
@@ -160,6 +169,10 @@ export function App() {
             aoVersionar={aoVersionar}
             aoReiniciar={() => mudarHistorico(historico.slice(0, 1))}
           />
+        </section>
+
+        <section id="painel-cartorio" role="tabpanel" tabIndex={0} aria-labelledby="aba-cartorio" hidden={aba !== "cartorio"}>
+          <Cartorio familia={familia} plano={plano} regras={regrasDemo} data={data} />
         </section>
       </main>
 

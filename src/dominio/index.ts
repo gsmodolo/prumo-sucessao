@@ -3,4 +3,5 @@
 export * from "./cadastro";
 export * from "./ensaio";
 export * from "./regras";
+export * from "./cartorio";
 export * from "./explicacao";

@@ -11,5 +11,6 @@ function carregar(json: unknown): Regra[] {
 }
 
 export const regrasDemo: Regra[] = [...carregar(paisA), ...carregar(paisB)];
+export { cartorioRivera } from "./cartorio";
 export { dataPlanoRiveraV1, familiaRivera, planoRiveraV1 } from "./rivera";
 export { correcaoRivera } from "./rivera-correcao";
