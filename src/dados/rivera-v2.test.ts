@@ -41,3 +41,4 @@ describe("família Rivera, plano v2", () => {
     expect(Math.max(...e2.recebimentos.map((r) => r.prazoMeses.max))).toBe(12);
   });
 });
+
