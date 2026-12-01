@@ -243,7 +243,6 @@ function Cronograma({
           />
         ))}
       </ol>
-      <p className="crono__dica">Toque num nome para ver a conta bem a bem.</p>
     </section>
   );
 }
@@ -272,10 +271,7 @@ function LinhaDoHerdeiro({
         <span className="avatar" aria-hidden="true">
           {iniciais(r.nome)}
         </span>
-        <span className="linha__nomes">
-          <span className="linha__nome">{r.nome}</span>
-          <span className="linha__vinculo">{vinculo}</span>
-        </span>
+        <span className="linha__nome">{r.nome}</span>
         <span className="seta">
           <IconeSeta />
         </span>
@@ -307,6 +303,10 @@ function LinhaDoHerdeiro({
 
       <div id={id} hidden={!aberta} className="linha__detalhe">
         <dl className="fatos">
+          <div>
+            <dt>Vínculo</dt>
+            <dd>{vinculo}</dd>
+          </div>
           <div>
             <dt>Prazo</dt>
             <dd>{faixaDeMeses(r.prazoMeses)}</dd>
