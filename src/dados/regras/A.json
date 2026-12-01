@@ -1,0 +1,54 @@
+{
+  "pais": "A",
+  "nome": "País A (FICTÍCIO)",
+  "aviso": "País inventado para a demonstração. Nenhuma destas regras descreve a lei de um país real.",
+  "regras": [
+    {
+      "id": "A-1", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "Partilha sem plano",
+      "texto": "Sem plano, metade do patrimônio fica com o cônjuge ou companheiro, e a outra metade é dividida em partes iguais entre os filhos. Sem filhos, tudo fica com o cônjuge ou companheiro; sem cônjuge nem companheiro, tudo fica com os filhos.",
+      "efeito": { "tipo": "partilha-padrao", "fracaoConjuge": 0.5 }
+    },
+    {
+      "id": "A-2", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "Inventário",
+      "texto": "Contas, investimentos, imóveis e previdência sem beneficiário designado passam por inventário: de 6 a 12 meses, com custo de 6% a 10% do valor (imposto de transmissão e custas).",
+      "efeito": {
+        "tipo": "prazo-de-recebimento",
+        "tiposDeBem": ["conta", "investimento", "imovel", "previdencia"],
+        "comBeneficiarioDesignado": false,
+        "prazoMeses": { "min": 6, "max": 12 },
+        "custoPercentual": { "min": 6, "max": 10 }
+      }
+    },
+    {
+      "id": "A-3", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "Previdência com beneficiário designado",
+      "texto": "A previdência com beneficiário designado é paga direto a ele, fora do inventário: de 1 a 2 meses, com custo de até 1%.",
+      "efeito": {
+        "tipo": "prazo-de-recebimento",
+        "tiposDeBem": ["previdencia"],
+        "comBeneficiarioDesignado": true,
+        "prazoMeses": { "min": 1, "max": 2 },
+        "custoPercentual": { "min": 0, "max": 1 }
+      }
+    },
+    {
+      "id": "A-4", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "Herdeiro menor e tutor",
+      "texto": "Herdeiro com menos de 18 anos recebe por meio de tutor. O plano indica os tutores em ordem. Se nenhum tutor indicado puder assumir, o juiz nomeia um, o que soma de 6 a 12 meses ao recebimento.",
+      "efeito": { "tipo": "menor-exige-tutor", "maioridade": 18, "prazoExtraSemTutorMeses": { "min": 6, "max": 12 } }
+    },
+    {
+      "id": "A-5", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "União estável sem escritura",
+      "texto": "A união estável sem escritura pública só produz efeitos na herança depois de reconhecida na Justiça. Até lá, a parte do companheiro no inventário fica reservada: soma de 12 a 24 meses e de 3% a 6% de custo.",
+      "efeito": {
+        "tipo": "uniao-sem-escritura",
+        "prazoExtraMeses": { "min": 12, "max": 24 },
+        "custoExtraPercentual": { "min": 3, "max": 6 },
+        "documento": "Escritura pública de união estável"
+      }
+    }
+  ]
+}
