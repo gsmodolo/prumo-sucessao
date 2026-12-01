@@ -16,6 +16,7 @@ function abrir(over: Partial<Parameters<typeof abrirCaso>[0]> = {}) {
     solicitanteId: "bruno",
     confirmadores: ["helena", "ana", "marta"],
     analistaId: "analista",
+    executorId: "operacoes",
     canal: "assessor",
     ...over,
   });

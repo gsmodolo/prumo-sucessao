@@ -1,7 +1,8 @@
 // Caso sucessório: estados, comandos e eventos com os nomes do dominio.md (sem acento nos identificadores).
+import type { Ensaio } from "../ensaio";
 import type { Citacao } from "../regras";
 
-export type EstadoCaso = "aberto" | "em-verificacao" | "pendente" | "em-contestacao" | "em-decisao" | "revogado";
+export type EstadoCaso = "aberto" | "em-verificacao" | "pendente" | "em-contestacao" | "em-decisao" | "executado" | "negado" | "revogado";
 
 /** Canal simulado do aviso ao herdeiro. */
 export type Canal = "assessor" | "e-mail" | "app";
@@ -26,6 +27,52 @@ export interface Contestacao {
   decisao: "aberta" | "procedente" | "improcedente";
 }
 
+export type Decisao = "aprova" | "nega" | "pede-documentos";
+
+/** A decisão do analista para uma jurisdição do caso, citando regra e versão (invariante 7). */
+export interface Parecer {
+  pais: string;
+  decisao: Decisao;
+  regras: Citacao[];
+  justificativa: string;
+  /** Só em "pede-documentos": o que falta para aquele país. */
+  documentos: string[];
+  por: string;
+  data: string;
+}
+
+export type TipoSaida = "portabilidade" | "resgate";
+
+/** Para onde vai a parte de um bem que chega a um herdeiro. Em reais, com centavos exatos: penalidade + líquido = posição. */
+export interface Saida {
+  herdeiroId: string;
+  bemId: string;
+  /** País do bem: é a regra dele que dá a penalidade. */
+  pais: string;
+  tipo: TipoSaida;
+  posicao: number;
+  percentual: number;
+  penalidade: number;
+  liquido: number;
+  /** A regra de penalidade aplicada; `null` na portabilidade. */
+  regra: Citacao | null;
+}
+
+export interface Execucao {
+  data: string;
+  por: string;
+  planoVersao: number | null;
+  /** O ensaio na data do óbito, pela mesma função `ensaiar` (invariante 6). */
+  distribuicao: Ensaio;
+  saidas: Saida[];
+}
+
+export interface EscolhaDeSaida {
+  herdeiroId: string;
+  bemId: string;
+  tipo: TipoSaida;
+}
+
 export interface Caso {
   id: string;
   familiaId: string;
@@ -38,6 +85,13 @@ export interface Caso {
   solicitanteId: string;
   confirmadores: string[];
   analistaId: string;
+  /** Quem executa a saída (Operações): não pede, não confirma e não decide. */
+  executorId: string;
+  /** Países cujas regras o ensaio alcança: cada um precisa de parecer. O do titular vem primeiro. */
+  jurisdicoes: string[];
+  /** Os pareceres na ordem em que saíram; vale o último de cada país. */
+  pareceres: Parecer[];
+  execucao: Execucao | null;
   /** Quem o ensaio alcança: cada um recebe exatamente um aviso (invariante 12). */
   herdeiros: string[];
   avisos: Aviso[];
@@ -87,6 +141,8 @@ export type EventoCaso =
   | (Base & { tipo: "ContestacaoAberta"; por: string; numero: number; motivo: string })
   | (Base & { tipo: "ContestacaoDecidida"; por: string; numero: number; procedente: boolean })
   | (Base & { tipo: "PrazoEncerrado" })
-  | (Base & { tipo: "CasoRevogado"; por: string; motivo: string });
+  | (Base & { tipo: "CasoRevogado"; por: string; motivo: string })
+  | (Base & { tipo: "ParecerEmitido"; por: string; pais: string; decisao: Decisao; regras: Citacao[] })
+  | (Base & { tipo: "SaidaExecutada"; por: string; planoVersao: number | null; regras: Citacao[] });
 
 export type ResultadoCaso = { ok: true; caso: Caso; eventos: EventoCaso[] } | { ok: false; motivo: string };

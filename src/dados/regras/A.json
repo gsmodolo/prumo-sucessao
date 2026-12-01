@@ -61,6 +61,18 @@
         "prazoContestacaoDias": 30,
         "documentos": ["Certidão de óbito"]
       }
+    },
+    {
+      "id": "A-7", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "Resgate da previdência herdada",
+      "texto": "Quem herda previdência no país A pode manter a posição (portabilidade, sem custo) ou resgatar o dinheiro. No resgate, paga 3% do valor resgatado.",
+      "efeito": { "tipo": "penalidade-de-resgate", "tiposDeBem": ["previdencia"], "percentual": 3 }
+    },
+    {
+      "id": "A-8", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
+      "titulo": "Resgate de investimentos herdados",
+      "texto": "Quem herda investimentos no país A pode manter a posição (portabilidade, sem custo) ou resgatar o dinheiro. No resgate antes do vencimento, paga 1% do valor resgatado.",
+      "efeito": { "tipo": "penalidade-de-resgate", "tiposDeBem": ["investimento"], "percentual": 1 }
     }
   ]
 }

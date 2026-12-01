@@ -29,8 +29,8 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Confirmador** | Uma das pessoas de confiança indicadas, que confirma o óbito. **A mesma pessoa conta 1**; quem pediu a abertura não confirma |
 | **Contestação** | Uma objeção feita dentro do prazo da regra. Suspende o caso |
 | **Parecer** | A decisão por jurisdição: `aprova | nega | pede-documentos`, com a justificativa citando regra e versão |
-| **Saída** | `portabilidade` (assumir a posição) ou `resgate` (com penalidade fictícia calculada) |
-| **Registro de auditoria** | caso, ator, papel, ação, instante, estado anterior, estado novo, versão da regra, hash anterior |
+| **Saída** | `portabilidade` (assumir a posição) ou `resgate` (com penalidade fictícia calculada pela regra `penalidade-de-resgate` do país do bem) |
+| **Registro de auditoria** | caso (código), ator (pseudônimo), papel, ação, instante, estado anterior, estado novo, regras com versão, hash anterior, hash |
 
 ## Contextos (bounded contexts)
 1. **Cadastro** (Família, Bem, Plano e versões)
@@ -48,9 +48,9 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 ```
 aberto → em-verificação → em-contestação → em-decisão → executado
                 ↘ pendente (faltam documentos ou o analista em B)   ↘ negado
-qualquer estado antes de "executado" → revogado (só se o titular estiver vivo; óbito simulado e contestado)
+qualquer estado antes de "executado" ou "negado" → revogado (só se o titular estiver vivo; óbito simulado e contestado)
 ```
-Papéis separados: **quem solicita ≠ quem confirma ≠ quem executa.**
+Papéis separados: **quem solicita ≠ quem confirma ≠ quem decide (analista) ≠ quem executa (Operações).**
 
 Precisões (fatia 4, `src/dominio/cartorio/`):
 - **A regra manda:** documentos, quantas confirmações e o prazo de contestação vêm da regra `verificacao-do-obito` do país do titular (A-6: 2 de 3 e 30 dias; B-6: 3 de 3 e 60 dias), não do código.
@@ -61,6 +61,13 @@ Precisões (fatia 4, `src/dominio/cartorio/`):
 - **A análise começa na abertura:** do caso aberto até a revogação, o plano fica travado (`planoTravado`), e o caso guarda a versão em que abriu.
 - Os **herdeiros avisados** são os que o ensaio alcança (com ou sem plano), inclusive quem tem bem com beneficiário designado.
 - **Quem confirma** está entre as pessoas de confiança indicadas e não pediu a abertura; **quem decide** (analista) não pediu nem confirma; só o titular vivo ou o analista revogam.
+
+Precisões (fatia 5, `src/dominio/cartorio/decisao.ts` e `src/dominio/auditoria/`):
+- **Jurisdições do caso:** o país do titular e os países de toda regra que o ensaio da abertura citou (na família Rivera, A e B). Cada uma precisa de parecer.
+- **Parecer:** só o analista, só em decisão. Cita regras **do próprio país, vigentes na data da abertura** (a sucessão segue a lei do tempo do óbito, e o ensaio e a execução calculam nessa data). Vale o último parecer de cada país. `pede-documentos` mantém o caso em decisão e acrescenta o pedido; o documento pode chegar em decisão, e só então o país aprova. `nega` encerra o caso como **negado**. País aprovado não recebe outro parecer.
+- **Saída:** só Operações executa, depois de parecer que aprova em todas as jurisdições, sobre o **plano em que o caso abriu**. A execução chama `ensaiar(família, plano, regras, data da abertura)`; cada parcela vai por **portabilidade** (sem custo) ou **resgate**, este só se uma regra `penalidade-de-resgate` do país do bem cobre o tipo do bem. A conta é em centavos inteiros: penalidade = arredondamento de posição × percentual; líquido = posição − penalidade.
+- **Executado** e **negado** são finais: nenhum comando muda o caso depois deles.
+- **Registro de auditoria:** um por evento. Guarda código do caso e pseudônimo do ator (derivados por hash), papel, ação, data, estado antes e depois e regras como `id@versão`; nunca nome, documento ou motivo escrito. Cada registro guarda o hash do anterior (o primeiro, a gênese de zeros). Limite: quem refaz todos os hashes até o último passa na verificação, por isso o último hash deve ser guardado fora do sistema.
 
 ## Eventos
 `PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `DocumentoRecebido` · `BiometriaConfirmada` · `ConfirmaçãoRecebida` · `DocumentoPedido` · `VerificacaoConcluida` · `ContestaçãoAberta` · `ContestacaoDecidida` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`

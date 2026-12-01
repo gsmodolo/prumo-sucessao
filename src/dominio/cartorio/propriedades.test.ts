@@ -19,6 +19,7 @@ function abrir(plano: typeof planoRiveraV1 | null = planoRiveraV1) {
     solicitanteId: "bruno",
     confirmadores: ["helena", "ana", "marta"],
     analistaId: "analista",
+    executorId: "operacoes",
     canal: "assessor",
   });
   if (!r.ok) throw new Error(r.motivo);

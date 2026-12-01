@@ -1,3 +1,4 @@
 // Contexto auditoria: a cadeia de registros com hash.
 // Interface pública do contexto: outros contextos importam só deste arquivo.
-export {};
+export type { Hash, Lancamento, Papel, Registro, Verificacao } from "./cadeia";
+export { GENESE, anexar, lancamentosDoCaso, verificar } from "./cadeia";

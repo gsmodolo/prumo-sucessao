@@ -1,10 +1,11 @@
 // Família Rivera (FICTÍCIA): o ensaio "e se fosse hoje?" e a ficha, na tela do assessor.
 // A tela não decide nada: chama `ensaiar` e mostra o resultado.
-import { type KeyboardEvent, useMemo, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { carregarHistorico, guardarHistorico } from "../adaptadores/historico";
 import { hoje } from "../adaptadores/relogio";
 import { dataPlanoRiveraV1, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { type Ensaio, EnsaioImpossivel, type Historico, type Mudanca, ensaiar, transicionar, versionar } from "../dominio";
+import { type Ensaio, EnsaioImpossivel, type Historico, type Mudanca, ensaiar, planoTravado, transicionar, versionar } from "../dominio";
+import { Auditoria } from "./Auditoria";
 import { Cartorio } from "./Cartorio";
 import { useCasoDemo } from "./casoDemo";
 import { EnsaioDaFamilia, type Modo } from "./Ensaio";
@@ -13,7 +14,7 @@ import { Marca } from "./Marca";
 import { Versoes } from "./Versoes";
 import { dataPorExtenso, idadeEm, reais } from "./formato";
 
-type Aba = "ensaio" | "familia" | "versoes" | "cartorio";
+type Aba = "ensaio" | "familia" | "versoes" | "cartorio" | "auditoria";
 export type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
 
 function tentar(fazer: () => Ensaio): Resultado {
@@ -30,22 +31,33 @@ const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "familia", rotulo: "Família e plano" },
   { id: "versoes", rotulo: "Versões" },
   { id: "cartorio", rotulo: "Cartório" },
+  { id: "auditoria", rotulo: "Auditoria" },
 ];
 
 export function App() {
   const data = useMemo(hoje, []);
   const [modo, setModo] = useState<Modo>("com-plano");
-  const [aba, setAba] = useState<Aba>(() => (window.location.hash === "#cartorio" ? "cartorio" : "ensaio"));
+  const [aba, setAba] = useState<Aba>(() => {
+    const h = window.location.hash.slice(1);
+    return h === "cartorio" || h === "auditoria" ? h : "ensaio";
+  });
   const [historico, setHistorico] = useState<Historico>(() => carregarHistorico(familiaRivera, planoRiveraV1, dataPlanoRiveraV1));
   const { familia, plano } = historico.at(-1)!;
   const demo = useCasoDemo();
+  // No celular a fileira de abas rola: a aba escolhida precisa ficar à vista.
+  useEffect(() => {
+    const el = document.getElementById(`aba-${aba}`);
+    if (!el?.parentElement) return;
+    const fila = el.parentElement;
+    fila.scrollLeft = Math.max(0, el.offsetLeft - (fila.clientWidth - el.offsetWidth) / 2);
+  }, [aba]);
   const mudarHistorico = (h: Historico) => {
     setHistorico(h);
     guardarHistorico(h);
   };
   const aoVersionar = (mudancas: Mudanca[]): string[] => {
     // Com um caso sucessório aberto, quem diz se o plano pode mudar é o cartório (invariante 5).
-    if (demo) {
+    if (demo && planoTravado(demo.caso)) {
       const travado = transicionar(demo.caso, { tipo: "versionar-plano", versao: plano.versao + 1, por: "assessor", data });
       if (!travado.ok) return [travado.motivo];
     }
@@ -173,6 +185,10 @@ export function App() {
 
         <section id="painel-cartorio" role="tabpanel" tabIndex={0} aria-labelledby="aba-cartorio" hidden={aba !== "cartorio"}>
           <Cartorio familia={familia} plano={plano} regras={regrasDemo} data={data} />
+        </section>
+
+        <section id="painel-auditoria" role="tabpanel" tabIndex={0} aria-labelledby="aba-auditoria" hidden={aba !== "auditoria"}>
+          <Auditoria />
         </section>
       </main>
 

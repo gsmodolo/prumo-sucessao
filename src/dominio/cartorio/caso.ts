@@ -1,7 +1,7 @@
 // Caso sucessório como transição pura: (caso, comando) → (caso, eventos) ou recusa.
 // Sem relógio: toda data chega no comando. Ver os estados em docs/dominio.md.
 import type { Familia, Plano } from "../cadastro";
-import { EnsaioImpossivel, ensaiar } from "../ensaio";
+import { type Ensaio, EnsaioImpossivel, ensaiar } from "../ensaio";
 import { type Citacao, type Regra, regrasVigentes } from "../regras";
 import type { Canal, Caso, Comando, EstadoCaso, EventoCaso, ResultadoCaso } from "./tipos";
 
@@ -17,6 +17,8 @@ export interface AberturaDeCaso {
   /** As pessoas de confiança indicadas para confirmar o óbito. */
   confirmadores: string[];
   analistaId: string;
+  /** Operações: quem executa a saída depois do parecer. */
+  executorId: string;
   canal: Canal;
 }
 
@@ -47,18 +49,25 @@ export function abrirCaso(p: AberturaDeCaso): ResultadoCaso {
   if (p.analistaId === p.solicitanteId || confirmadores.includes(p.analistaId)) {
     return recusa("Quem decide não pode ter pedido a abertura nem confirmar o óbito.");
   }
-  if ([p.solicitanteId, p.analistaId, ...confirmadores].includes(titular.id)) {
+  if ([p.solicitanteId, p.analistaId, ...confirmadores].includes(p.executorId)) {
+    return recusa("Quem executa não pode ter pedido, confirmado nem decidido o caso.");
+  }
+  if ([p.solicitanteId, p.analistaId, p.executorId, ...confirmadores].includes(titular.id)) {
     return recusa("O titular não participa do próprio caso.");
   }
 
-  let herdeiros: string[];
+  let ensaio: Ensaio;
   try {
-    herdeiros = ensaiar(p.familia, p.plano, p.regras, p.data).recebimentos.map((r) => r.herdeiroId);
+    ensaio = ensaiar(p.familia, p.plano, p.regras, p.data);
   } catch (erro) {
     if (erro instanceof EnsaioImpossivel) return recusa(erro.message);
     throw erro;
   }
-  herdeiros = [...new Set(herdeiros)];
+  const herdeiros = [...new Set(ensaio.recebimentos.map((r) => r.herdeiroId))];
+  const citadas = [...ensaio.recebimentos.flatMap((r) => r.regras), ...ensaio.alertas.map((a) => a.regra)];
+  const paisDe = new Map(p.regras.map((r) => [r.id, r.pais]));
+  const outros = new Set(citadas.map((c) => paisDe.get(c.id)).filter((x): x is string => x !== undefined && x !== titular.residencia));
+  const jurisdicoes = [titular.residencia, ...[...outros].sort()];
 
   const citacao: Citacao = { id: regra.id, versao: regra.versao };
   const caso: Caso = {
@@ -71,6 +80,10 @@ export function abrirCaso(p: AberturaDeCaso): ResultadoCaso {
     solicitanteId: p.solicitanteId,
     confirmadores: [...confirmadores],
     analistaId: p.analistaId,
+    executorId: p.executorId,
+    jurisdicoes,
+    pareceres: [],
+    execucao: null,
     herdeiros,
     avisos: herdeiros.map((h) => ({ herdeiroId: h, canal: p.canal, data: p.data })),
     regra: citacao,
@@ -95,7 +108,7 @@ export function abrirCaso(p: AberturaDeCaso): ResultadoCaso {
 
 /** Enquanto o caso não for revogado, o plano não muda (invariante 5): a análise começa na abertura. */
 export function planoTravado(caso: Caso): boolean {
-  return caso.estado !== "revogado";
+  return caso.estado !== "revogado" && caso.estado !== "negado";
 }
 
 const EM_VERIFICACAO: readonly EstadoCaso[] = ["aberto", "em-verificacao", "pendente"];
@@ -122,6 +135,8 @@ function aposProva(caso: Caso, data: string, prova: EventoCaso): ResultadoCaso {
 export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
   if (cmd.data < caso.abertoEm) return recusa("A data é anterior à abertura do caso.");
   if (caso.estado === "revogado") return recusa("O caso foi revogado.");
+  if (caso.estado === "executado") return recusa("O caso já foi executado.");
+  if (caso.estado === "negado") return recusa("O caso foi negado no parecer.");
   const de = caso.estado;
   const semMudanca: ResultadoCaso = { ok: true, caso, eventos: [] };
 
@@ -140,7 +155,20 @@ export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
       eventos: [{ tipo: "CasoRevogado", data: cmd.data, de, para: "revogado", por: cmd.por, motivo: cmd.motivo }],
     };
   }
-  if (caso.estado === "em-decisao") return recusa("O caso já está em decisão.");
+  if (caso.estado === "em-decisao") {
+    // Em decisão, só chega o documento que um parecer pediu; o resto espera o parecer.
+    if (cmd.tipo !== "enviar-documento" || !caso.documentosPedidos.includes(cmd.documento)) return recusa("O caso já está em decisão.");
+    if (cmd.por === caso.analistaId) return recusa("O analista não envia documento do caso.");
+    return {
+      ok: true,
+      caso: {
+        ...caso,
+        documentosRecebidos: [...caso.documentosRecebidos.filter((d) => d !== cmd.documento), cmd.documento],
+        documentosPedidos: caso.documentosPedidos.filter((d) => d !== cmd.documento),
+      },
+      eventos: [{ tipo: "DocumentoRecebido", data: cmd.data, de, para: de, por: cmd.por, documento: cmd.documento }],
+    };
+  }
   const prova = cmd.tipo === "enviar-documento" || cmd.tipo === "biometria" || cmd.tipo === "confirmar" || cmd.tipo === "pedir-documento";
   if (prova && !EM_VERIFICACAO.includes(de)) return recusa("A verificação já terminou.");
 

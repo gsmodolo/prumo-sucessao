@@ -19,7 +19,7 @@ export interface Citacao {
 /**
  * Cada efeito tem um alcance fixo:
  * - país do titular: `partilha-padrao`, `uniao-sem-escritura`, `menor-exige-tutor`, `verificacao-do-obito`;
- * - país do bem: `prazo-de-recebimento`;
+ * - país do bem: `prazo-de-recebimento`, `penalidade-de-resgate`;
  * - país onde mora o herdeiro, quando o bem é de fora: `exige-representante-local`, `imposto-de-entrada`.
  */
 export type Efeito =
@@ -70,6 +70,15 @@ export type Efeito =
       confirmadores: number;
       prazoContestacaoDias: number;
       documentos: string[];
+    }
+  | {
+      /**
+       * Saída do caso (país do bem): quem herda um bem destes tipos e prefere resgatar, em vez de assumir a
+       * posição (portabilidade), paga `percentual` do valor resgatado. Sem regra destas, o bem só se transfere.
+       */
+      tipo: "penalidade-de-resgate";
+      tiposDeBem: TipoBem[];
+      percentual: number;
     };
 
 export type TipoEfeito = Efeito["tipo"];
