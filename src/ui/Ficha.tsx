@@ -6,94 +6,118 @@ import { nomeNaFamilia, reais } from "./formato";
 
 export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano | null; data: string }) {
   const nomeDe = (id: string) => nomeNaFamilia(familia, id);
-  const primeiro = (id: string) => nomeDe(id).split(" ")[0];
   const total = familia.bens.reduce((s, b) => s + b.valor, 0);
-  const maior = Math.max(...familia.bens.map((b) => b.valor));
 
   return (
     <div className="ficha">
-      <h2 id="titulo-ficha">Ficha da família</h2>
-
-      <section aria-labelledby="ficha-pessoas">
-        <h3 id="ficha-pessoas">Pessoas</h3>
+      <section className="caixa" aria-labelledby="ficha-pessoas">
+        <div className="caixa__topo">
+          <h2 id="ficha-pessoas">Pessoas</h2>
+        </div>
         <Arvore familia={familia} data={data} />
       </section>
 
-      <section aria-labelledby="ficha-bens">
-        <h3 id="ficha-bens">
-          Bens <span className="h3__total">{reais(total)}</span>
-        </h3>
-        <ul className="bens">
-          {familia.bens.map((b) => (
-            <li key={b.id}>
-              <span className="bens__nome">
-                {b.descricao}
-                <span className="pais-selo" title={`País ${b.pais}`}>
-                  <span className="so-leitor">país </span>
-                  {b.pais}
-                </span>
-              </span>
-              <span className="bens__valor num">{reais(b.valor)}</span>
-              <span className="bens__barra" aria-hidden="true">
-                <span style={{ width: `${(b.valor / maior) * 100}%` }} />
-              </span>
-              {b.beneficiarioDesignado && <span className="bens__nota">Vai direto para {primeiro(b.beneficiarioDesignado)}, fora do inventário</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="ficha-plano">
-        <h3 id="ficha-plano">{plano ? `Plano, versão ${plano.versao}` : "Plano"}</h3>
-        {!plano ? (
-          <p className="vazio">Ainda não há plano. O ensaio usa a partilha padrão do país {familia.titular.residencia}.</p>
-        ) : (
-          <>
-            <ul className="partes" aria-label="Percentuais do plano sobre os bens sem beneficiário designado">
-              {plano.beneficiarios.map((b) => (
-                <li key={b.pessoaId}>
-                  <span className="partes__nome">{primeiro(b.pessoaId)}</span>
-                  <span className="partes__barra" aria-hidden="true">
-                    <span style={{ width: `${b.percentual}%` }} />
-                  </span>
-                  <span className="num">{b.percentual}%</span>
-                </li>
+      <div className="ficha__lado">
+        <section className="caixa" aria-labelledby="ficha-bens">
+          <div className="caixa__topo">
+            <h2 id="ficha-bens">Bens</h2>
+          </div>
+          <table className="tabela">
+            <thead>
+              <tr>
+                <th scope="col">Bem</th>
+                <th scope="col">País</th>
+                <th scope="col" className="num">
+                  Valor
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {familia.bens.map((b) => (
+                <tr key={b.id}>
+                  <th scope="row">
+                    {b.descricao}
+                    {b.beneficiarioDesignado && <span className="tabela__nota">Beneficiário designado: {nomeDe(b.beneficiarioDesignado)}</span>}
+                  </th>
+                  <td>{b.pais}</td>
+                  <td className="num">{reais(b.valor)}</td>
+                </tr>
               ))}
-            </ul>
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" colSpan={2}>
+                  Total
+                </th>
+                <td className="num">{reais(total)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </section>
 
-            <dl className="plano">
-              <div>
-                <dt>Tutor</dt>
-                <dd>
-                  {plano.tutores.length === 0 ? "nenhum" : plano.tutores.map(primeiro).join(", depois ")}
-                  {plano.tutores.length === 1 && (
-                    <span className="etiqueta etiqueta--media">
-                      <IconeRisco /> sem reserva
-                    </span>
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>Representante no exterior</dt>
-                <dd>{plano.representantes.length === 0 ? "nenhum" : plano.representantes.map((r) => `${r.nome} (país ${r.pais})`).join(", ")}</dd>
-              </div>
-            </dl>
-
-            {plano.instrucoes.length > 0 && (
-              <details className="instrucoes">
-                <summary>
-                  {plano.instrucoes.length} {plano.instrucoes.length === 1 ? "instrução" : "instruções"} do titular
-                </summary>
-                <ul>
-                  {plano.instrucoes.map((t) => (
-                    <li key={t}>{t}</li>
+        <section className="caixa" aria-labelledby="ficha-plano">
+          <div className="caixa__topo">
+            <h2 id="ficha-plano">Plano</h2>
+            {plano && <span className="caixa__nota">Versão {plano.versao}</span>}
+          </div>
+          {!plano ? (
+            <p className="caixa__vazio">Ainda não há plano. O ensaio usa a partilha padrão do país {familia.titular.residencia}.</p>
+          ) : (
+            <>
+              <table className="tabela">
+                <thead>
+                  <tr>
+                    <th scope="col">Beneficiário</th>
+                    <th scope="col" className="num">
+                      Percentual
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {plano.beneficiarios.map((b) => (
+                    <tr key={b.pessoaId}>
+                      <th scope="row">{nomeDe(b.pessoaId)}</th>
+                      <td className="num">
+                        <span className="parte">
+                          <span className="parte__barra" aria-hidden="true">
+                            <span style={{ width: `${b.percentual}%` }} />
+                          </span>
+                          {b.percentual}%
+                        </span>
+                      </td>
+                    </tr>
                   ))}
-                </ul>
-              </details>
-            )}
-          </>
-        )}
-      </section>
+                </tbody>
+              </table>
+              <p className="tabela__rodape">Percentuais sobre os bens sem beneficiário designado.</p>
+
+              <dl className="dados">
+                <div>
+                  <dt>Tutores, em ordem</dt>
+                  <dd>
+                    {plano.tutores.length === 0 ? "Nenhum" : plano.tutores.map(nomeDe).join(", depois ")}
+                    {plano.tutores.length === 1 && (
+                      <span className="situacao situacao--media">
+                        <IconeRisco /> Sem reserva
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Representante no exterior</dt>
+                  <dd>{plano.representantes.length === 0 ? "Nenhum" : plano.representantes.map((r) => `${r.nome} (país ${r.pais})`).join(", ")}</dd>
+                </div>
+                {plano.instrucoes.map((t, i) => (
+                  <div key={t}>
+                    <dt>{i === 0 ? "Instruções do titular" : ""}</dt>
+                    <dd className="dados__texto">{t}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

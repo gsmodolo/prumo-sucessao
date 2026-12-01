@@ -16,16 +16,16 @@ Uma ferramenta do assessor de investimentos.
 Regra da IA: a IA suspeita e explica; o motor calcula; o humano confirma e decide.
 
 ## Como testar (avaliador, 3 cliques)
-1. Abra a demo: a família Rivera (FICTÍCIA) aparece com o ensaio "e se fosse hoje?" pelo plano vigente.
-2. Clique em **Sem plano** e veja a partilha padrão do país A: a neta sai da partilha, e as barras de prazo se movem.
-3. Num ponto de atenção, clique em **Regra B-3, versão 1** para ler a regra citada. Em cada herdeiro, **Como o ensaio chegou a isso** mostra a conta bem a bem.
+1. Abra a demo: a família Rivera (FICTÍCIA) aparece com o ensaio "e se fosse hoje?" pelo plano atual, com as pendências e a tabela de distribuição.
+2. Em **Cenário**, escolha **Sem plano**: vale a partilha padrão do país A, a neta deixa de receber e as barras de prazo se movem.
+3. Em **Pendências**, toque em **Ver regra B-3** para ler a explicação e a regra citada. Na tabela, toque no nome de um herdeiro para ver a conta bem a bem. A aba **Família e plano** mostra a árvore, os bens e o plano.
 
 ## Atendimento ao desafio (rastreabilidade)
 Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda não.
 
 | Item esperado no D-6 | Função | Teste | Evidência | Status |
 |---|---|---|---|---|
-| Cadastro de beneficiários, %, instruções, histórico | Ficha + plano versionado | Soma ≠ 100% é recusada; beneficiário duplicado é recusado; a versão nova preserva a anterior. **Já passa:** o ensaio recusa plano que não soma 100% ([teste](src/dominio/ensaio/ensaiar.test.ts)); a tela escreve prazo e custo sempre em faixa e separa os momentos de cada herdeiro ([teste](src/ui/formato.test.ts)) | Tela da ficha e do ensaio no ar: [desktop](docs/prints/fatia-2-ensaio-com-plano-desktop.webp), [sem plano](docs/prints/fatia-2-ensaio-sem-plano-desktop.webp), [celular](docs/prints/fatia-2-ensaio-celular-topo.webp) | 🟡 exibição pronta; versionamento e histórico pendentes |
+| Cadastro de beneficiários, %, instruções, histórico | Ficha + plano versionado | Soma ≠ 100% é recusada; beneficiário duplicado é recusado; a versão nova preserva a anterior. **Já passa:** o ensaio recusa plano que não soma 100% ([teste](src/dominio/ensaio/ensaiar.test.ts)); a tela escreve prazo e custo sempre em faixa e separa os momentos de cada herdeiro ([teste](src/ui/formato.test.ts)) | Tela da ficha e do ensaio no ar: [desktop](docs/prints/fatia-2-ensaio-com-plano-desktop.webp), [sem plano](docs/prints/fatia-2-ensaio-sem-plano-desktop.webp), [celular](docs/prints/fatia-2-ensaio-celular-topo.webp), [família e plano](docs/prints/fatia-2-familia-e-plano-desktop.webp) | 🟡 exibição pronta; versionamento e histórico pendentes |
 | Comunicação do evento, inclusive ao beneficiário que não sabia | Caso → aviso ao herdeiro + página de entrada sem conta | Todo herdeiro do plano recebe exatamente 1 aviso | Tela "você foi indicado" | ❌ |
 | Verificação: documentos, biometria simulada, 2 de 3, contestação | Estados do caso | A mesma pessoa conta 1; confirmações simultâneas dão 1 decisão; contestação × revogação concorrentes deixam o estado consistente | Testes de propriedade | ❌ |
 | Máquina de jurisdições + parecer com justificativa | Regras como dado (A, B, C) + parecer citando regra e versão | Cada parecer cita uma regra existente; o país C entra sem mudar código. **Já passa:** todo alerta do ensaio cita a regra na versão vigente ([propriedade, 200 casos](src/dominio/ensaio/propriedades.test.ts)); um país novo entra só como dado ([teste](src/dominio/ensaio/propriedades.test.ts)); as regras A e B passam pelo [validador](src/dominio/regras/validador.test.ts) ([JSON](src/dados/regras/)); a família Rivera gera B-3, A-5 e tutor reserva ([teste](src/dados/rivera.test.ts)) | Tela do parecer, regras em JSON | 🟡 motor do ensaio pronto; parecer e tela pendentes |

@@ -8,7 +8,7 @@ O **assessor de investimentos**, no computador, muitas vezes **durante a reuniã
 ## Feito por gente: clássico, anterior à IA
 **Alvo:** parecer obra de um designer de produto experiente, com o rigor do software financeiro sério e do impresso editorial: relatório anual, extrato de private bank, tabela de jornal de economia. É clássico no sentido de atemporal, não de antigo.
 - **Grid rigoroso** e alinhamento à esquerda; a hierarquia vem da tipografia, não de efeito.
-- **Filetes finos e cores chapadas** no lugar de sombras e gradientes. Cantos discretos (2 a 4 px).
+- **Bordas finas e cores chapadas** no lugar de sombras e gradientes.
 - **Densidade honesta:** tabelas e números bem compostos valem mais que cartões vazios.
 - **Ícones de linha** de uma só família, usados com parcimônia.
 - **Microcopy específico** do domínio, como "A Ana precisa de representante no país B". Nunca frase genérica.
@@ -32,13 +32,11 @@ O **assessor de investimentos**, no computador, muitas vezes **durante a reuniã
 - **Performance:** a primeira tela abre rápido. As imagens da Lina são reduzidas (WebP de ~400 px). Os PNGs originais têm mais de 1 MB cada.
 
 ## Visual
-- **Paleta**, em conversa com a Lina sem copiar a marca da Glina:
-  - base: azul-petróleo profundo;
-  - superfícies: neutras quentes (bege-claro, cinzas quentes);
-  - destaque: laranja queimado, usado com parcimônia (a ação principal);
-  - estados: verde-musgo, âmbar e vermelho-terroso.
-- **Tipografia:** uma família legível de interface, com números tabulares nos valores. Fonte externa precisa de licença declarada: uma OFL (Google Fonts, `@fontsource`) exige acrescentar `OFL-1.1` em `scripts/licencas.mjs`, de propósito e no README.
-- **Respiro:** espaço generoso, cartões com hierarquia clara e no máximo dois níveis de destaque por tela.
+- **Cara de ferramenta, não de página de apresentação.** Trilha de navegação ("Carteira / Família Rivera"), título curto, abas, um seletor de cenário, painéis brancos sobre fundo cinza neutro e **tabelas** com linha de total. É o que um assessor reconhece de um sistema de private bank.
+- **Paleta:** fundo `#f3f4f6`, painel branco com borda de 1 px e canto de 8 px, sem sombra. A base é azul-petróleo (`#12404c`): topo, abas, links e barras. O laranja só aparece no símbolo da marca. Estados: verde, âmbar e vermelho sóbrios, sempre com texto ("Normal", "Em risco", "Atrasa").
+- **Tipografia:** uma família só, a do sistema (sem serifa), em tamanho de produto (15 px), com números tabulares e alinhados à direita. Sem fonte externa (evita a licença OFL).
+- **O desenho entra onde informa:** barra de prazo dentro da célula da tabela, barra de percentual ao lado do número e árvore da família. Nada de número gigante como "herói".
+- **Guarda específica:** não voltar ao trio fundo creme + títulos em serifa + destaque terracota, nem a avatar com iniciais em toda linha, selo colorido por todo lado ou seta ">" em tudo.
 - **A Lina** aparece só onde ensina ou acolhe: boas-vindas, explicação do ensaio, parecer, estados vazios. As poses ficam em `Docs/Arquivos Brutos/mascote-lina/` (repositório de planejamento), com proporções e cores mantidas.
 
 ## Como verificar
