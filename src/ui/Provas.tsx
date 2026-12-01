@@ -89,13 +89,15 @@ export default function Provas({ ativo }: { ativo: boolean }) {
   const total = CASOS_NO_CI;
   const [resumo, setResumo] = useState<Resumo | null>(null);
   const [rodando, setRodando] = useState(false);
+  // O StrictMode desmonta e remonta em desenvolvimento: o ref volta a true a cada montagem.
   const montado = useRef(true);
-  useEffect(
-    () => () => {
+  const iniciou = useRef(false);
+  useEffect(() => {
+    montado.current = true;
+    return () => {
       montado.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const rodar = useCallback(async () => {
     const semente = novaSemente();
@@ -107,8 +109,10 @@ export default function Provas({ ativo }: { ativo: boolean }) {
 
   // A primeira rodada começa quando a aba abre: é o que o avaliador veio ver.
   useEffect(() => {
-    if (ativo && !resumo && !rodando) void rodar();
-  }, [ativo, resumo, rodando, rodar]);
+    if (!ativo || iniciou.current) return;
+    iniciou.current = true;
+    void rodar();
+  }, [ativo, rodar]);
 
   const atual = resumo ?? resumoVazio(0);
   const terminou = !rodando && resumo !== null && resumo.casos === total;

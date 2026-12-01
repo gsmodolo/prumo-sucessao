@@ -10,12 +10,12 @@ import { Cartorio } from "./Cartorio";
 import { useCasoDemo } from "./casoDemo";
 import { EnsaioDaFamilia, type Modo } from "./Ensaio";
 import { Ficha } from "./Ficha";
-
-// O fast-check e os geradores só baixam quando a aba Provas abre.
-const Provas = lazy(() => import("./Provas"));
 import { Marca } from "./Marca";
 import { Versoes } from "./Versoes";
 import { dataPorExtenso, idadeEm, reais } from "./formato";
+
+// O fast-check e os geradores só baixam quando a aba Provas abre.
+const Provas = lazy(() => import("./Provas"));
 
 type Aba = "ensaio" | "familia" | "versoes" | "cartorio" | "auditoria" | "provas";
 export type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };

@@ -1,7 +1,8 @@
 // Roda um cenário gerado no cartório e confere três invariantes por oráculos escritos à parte do motor:
 // as regras vêm direto do JSON e as condições vêm só do registro de eventos.
 //   4: no máximo uma execução por caso, com comandos de várias pessoas em qualquer ordem;
-//   6: ensaio = execução (a distribuição executada é a do ensaio que o assessor viu antes do óbito);
+//   6: ensaio = execução (a distribuição executada é a do ensaio na data do óbito, que o assessor viu antes de o caso existir);
+//      os comandos entram em série no registro do caso, em qualquer ordem entre os papéis.
 //  13: nenhuma transferência fora das regras (quando, para quem, quanto e com que penalidade).
 import paisA from "../dados/regras/A.json";
 import paisB from "../dados/regras/B.json";
@@ -35,7 +36,7 @@ export interface Rodada {
   ensaioNaAbertura: Ensaio | null;
   caso: Caso | null;
   eventos: EventoCaso[];
-  /** Pedidos de execução mandados pelos terminais de Operações (aceitos ou recusados). */
+  /** Pedidos de execução mandados pelos terminais de Operações, aceitos ou recusados (no máximo um é aceito). */
   pedidosDeExecucao: number;
   regraNovaEntrou: boolean;
   /** A regra nova mudaria a distribuição se a execução recalculasse pela data dela: a prova tem dente. */
@@ -198,7 +199,10 @@ const JSON_REGRAS = [...paisA.regras, ...paisB.regras] as unknown as RegraBruta[
 const doJson = (pais: string, tipo: string) => JSON_REGRAS.filter((x) => x.pais === pais && x.efeito.tipo === tipo);
 const centavos = (reais: number) => Math.round(reais * 100);
 
-/** Para quem vai cada fração de um bem, pela letra das regras e do plano. */
+/**
+ * Para quem vai cada fração de um bem, pela letra das regras e do plano. Repete de propósito a partilha
+ * do motor, escrita de novo a partir do JSON: é o oráculo independente.
+ */
 function destinosEsperados(f: Familia, p: Plano | null, bem: Bem): Map<string, number> {
   if (bem.beneficiarioDesignado) return new Map([[bem.beneficiarioDesignado, 1]]);
   if (p) return new Map(p.beneficiarios.filter((b) => b.percentual > 0).map((b) => [b.pessoaId, b.percentual / 100]));

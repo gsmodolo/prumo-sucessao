@@ -17,7 +17,7 @@ export interface Resumo {
   casos: number;
   executados: number;
   revogados: number;
-  /** Pedidos de execução que chegaram de dois terminais; só um por caso pode passar. */
+  /** Pedidos de execução mandados (ao menos dois por caso); só um por caso pode passar. */
   pedidosDeExecucao: number;
   /** Execuções em que uma versão nova de regra já valia e mudaria a distribuição: o ensaio venceu. */
   regraNovaIgnorada: number;
@@ -85,10 +85,11 @@ export function somar(resumo: Resumo, r: Rodada): Resumo {
  * para a tela seguir respondendo. A mesma semente gera os mesmos cenários.
  */
 export async function rodarProvas(casos: number, semente: number, aoAvancar: (r: Resumo) => void, lote = 50): Promise<Resumo> {
-  const cenarios: Cenario[] = fc.sample(cenarioArb, { numRuns: casos, seed: semente });
   let resumo = resumoVazio(semente);
-  for (let i = 0; i < cenarios.length; i += lote) {
-    for (const c of cenarios.slice(i, i + lote)) resumo = somar(resumo, rodar(c));
+  for (let i = 0; i < casos; i += lote) {
+    // Gera lote a lote, com semente derivada da rodada, para a tela não travar na geração.
+    const cenarios: Cenario[] = fc.sample(cenarioArb, { numRuns: Math.min(lote, casos - i), seed: (semente * 1009 + i) | 0 });
+    for (const c of cenarios) resumo = somar(resumo, rodar(c));
     aoAvancar(resumo);
     await new Promise((pronto) => setTimeout(pronto, 0));
   }

@@ -139,8 +139,8 @@ export type Passo =
   | { tipo: "versionar-plano"; por: string }
   /** `jurisdicao` é um índice na lista de países do caso. */
   | { tipo: "parecer"; jurisdicao: number; decisao: "aprova" | "nega" | "pede-documentos"; citacoes: "certas" | "erradas"; por: string }
-  /** Dois terminais de Operações podem mandar a execução: a corrida que a invariante 4 trava. */
-  | { tipo: "executar"; terminal: 1 | 2; por: string; escolhas: EscolhaGerada[] }
+  /** Pedido de execução: há sempre ao menos dois por caso, e a invariante 4 deixa passar um só. */
+  | { tipo: "executar"; por: string; escolhas: EscolhaGerada[] }
   | { tipo: "regra-nova" };
 
 const escolhasArb = fc.array(
@@ -158,9 +158,9 @@ const caminhoArb: fc.Arbitrary<Passo[]> = fc.tuple(escolhasArb, escolhasArb).map
   { tipo: "encerrar-prazo" },
   { tipo: "parecer", jurisdicao: 0, decisao: "aprova", citacoes: "certas", por: ANALISTA },
   { tipo: "parecer", jurisdicao: 1, decisao: "aprova", citacoes: "certas", por: ANALISTA },
-  { tipo: "executar", terminal: 1, por: EXECUTOR, escolhas },
-  // O segundo terminal pede a mesma execução logo depois (ou antes, se o ruído inverter): a corrida.
-  { tipo: "executar", terminal: 2, por: EXECUTOR, escolhas: outras },
+  { tipo: "executar", por: EXECUTOR, escolhas },
+  // Um segundo pedido da mesma execução, logo depois (o ruído pode pôr outros antes ou entre eles).
+  { tipo: "executar", por: EXECUTOR, escolhas: outras },
 ]);
 
 /** Ruído: comandos de todo tipo, de várias pessoas, que entram em qualquer ponto da fila. */
@@ -194,7 +194,7 @@ const ruidoArb: fc.Arbitrary<Passo> = fc.oneof(
   },
   {
     weight: 3,
-    arbitrary: fc.record({ tipo: fc.constant("executar" as const), terminal: fc.constantFrom(1 as const, 2 as const), por: ou(fc.constant(EXECUTOR)), escolhas: escolhasArb }),
+    arbitrary: fc.record({ tipo: fc.constant("executar" as const), por: ou(fc.constant(EXECUTOR)), escolhas: escolhasArb }),
   },
 );
 

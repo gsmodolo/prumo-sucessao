@@ -45,7 +45,7 @@ export function garantias(r: Resumo): Garantia[] {
       invariante: "4",
       titulo: "Uma execução por caso",
       explicacao:
-        "Dois terminais de Operações pedem a execução, e confirmações, contestações, revogações e pareceres chegam em qualquer ordem. Só um pedido passa.",
+        "A execução é pedida mais de uma vez, e confirmações, contestações, revogações e pareceres chegam em qualquer ordem ao registro do caso. Só um pedido passa.",
       medida: `${plural(r.pedidosDeExecucao, "pedido de execução", "pedidos de execução")}; ${plural(r.executados, "aceito", "aceitos")}, nunca dois no mesmo caso.`,
     },
     {

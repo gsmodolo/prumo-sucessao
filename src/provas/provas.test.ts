@@ -9,7 +9,7 @@ import { regraNovaArb } from "./geradores";
 import { CASOS_NO_CI, type Rodada, cenarioArb, rodar, rodarProvas, verificar } from "./index";
 
 describe("provas do cartório com famílias geradas", () => {
-  it("ensaio = execução: a distribuição executada é a do ensaio feito antes do óbito, mesmo com regra nova vigente na execução (invariante 6)", () => {
+  it("ensaio = execução: a distribuição executada é a do ensaio na data do óbito, feito antes de o caso existir, mesmo com regra nova vigente na execução (invariante 6)", () => {
     let executados = 0;
     let regraNovaMudaria = 0;
     fc.assert(
@@ -26,7 +26,7 @@ describe("provas do cartório com famílias geradas", () => {
     expect(regraNovaMudaria).toBeGreaterThan(CASOS_NO_CI * 0.05);
   });
 
-  it("no máximo uma execução por caso, com dois terminais de Operações e comandos de todos em qualquer ordem (invariante 4)", () => {
+  it("no máximo uma execução por caso, com dois pedidos de execução e comandos de todos os papéis em qualquer ordem no registro do caso (invariante 4)", () => {
     let disputados = 0;
     fc.assert(
       fc.property(cenarioArb, (c) => {
