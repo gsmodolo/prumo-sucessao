@@ -17,3 +17,6 @@ export function gravar(chave: string, valor: unknown): void {
     // sem armazenamento: segue em memória
   }
 }
+
+/** O segredo do cartório (pseudônimos da auditoria): é deste navegador, não da história; o reinício o mantém. */
+export const CHAVE_SEGREDO_DO_CARTORIO = "prumo:segredo-do-cartorio";

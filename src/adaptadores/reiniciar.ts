@@ -2,9 +2,11 @@
 // cartório, que não é estado da história, só a chave dos pseudônimos deste navegador. Quem chama recarrega
 // a página, para que o estado em memória também volte ao começo.
 
+import { CHAVE_SEGREDO_DO_CARTORIO } from "./armazenamento";
+
 type Armazenamento = Pick<Storage, "length" | "key" | "removeItem">;
 
-const MANTER = new Set(["prumo:segredo-do-cartorio"]);
+const MANTER = new Set([CHAVE_SEGREDO_DO_CARTORIO]);
 
 export function reiniciarDemo(armazenamento: Armazenamento | null = lerArmazenamento()): void {
   if (!armazenamento) return;

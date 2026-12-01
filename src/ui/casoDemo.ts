@@ -1,7 +1,7 @@
 // Estado do caso sucessório da demo (família Rivera, FICTÍCIA), compartilhado pela tela do assessor e pela
 // página do herdeiro. O motor decide tudo: aqui só se guarda o que ele devolve e o "dia" simulado do caso.
 import { useSyncExternalStore } from "react";
-import { gravar, ler } from "../adaptadores/armazenamento";
+import { CHAVE_SEGREDO_DO_CARTORIO, gravar, ler } from "../adaptadores/armazenamento";
 import { sha256 } from "../adaptadores/sha256";
 import { cartorioRivera, familiaRivera, regrasDemo } from "../dados";
 import {
@@ -40,17 +40,16 @@ export interface CasoDemo {
 }
 
 const CHAVE = "prumo:caso-rivera:v4";
-const CHAVE_SEGREDO = "prumo:segredo-do-cartorio";
 
 /**
  * O segredo do cartório que entra nos pseudônimos: sorteado uma vez por navegador e guardado à parte do caso.
  * Sem ele, quem lê o registro público não refaz os pseudônimos com um dicionário de nomes.
  */
 function segredoDoCartorio(): string {
-  const guardado = ler<string>(CHAVE_SEGREDO);
+  const guardado = ler<string>(CHAVE_SEGREDO_DO_CARTORIO);
   if (typeof guardado === "string" && guardado.length >= 32) return guardado;
   const novo = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-  gravar(CHAVE_SEGREDO, novo);
+  gravar(CHAVE_SEGREDO_DO_CARTORIO, novo);
   return novo;
 }
 export const SEGREDO = segredoDoCartorio();

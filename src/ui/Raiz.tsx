@@ -20,7 +20,8 @@ function useHash(): string {
 export function Raiz() {
   const hash = useHash();
   // Uma âncora dentro da página (como "#pendencia-ana") não troca de tela: fica a última rota.
-  const ultima = useRef<{ rota: Rota; hash: string }>({ rota: lerRota("") as Rota, hash: "" });
+  // Se a página já abre numa âncora (recarregar com "#pendencia-ana"), a âncora é da ficha da família.
+  const ultima = useRef<{ rota: Rota; hash: string }>({ rota: { papel: "assessor", tela: "familia", aba: "ensaio" }, hash: "" });
   const lida = lerRota(hash);
   if (lida) ultima.current = { rota: lida, hash };
   const { rota, hash: chave } = ultima.current;
