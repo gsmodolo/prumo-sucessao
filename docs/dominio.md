@@ -27,6 +27,7 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Carteira** | As famílias de um assessor, cada uma com o estado do plano: `sem-plano` · `ok-até-último-evento` · `pode-estar-velho` · `quebrado` |
 | **Cadastro de família** | O rascunho que o assessor preenche (titular, pessoas com o vínculo, bens). `cadastrarFamilia` o aceita como **Família** ou o recusa com **recusas**, cada uma com o campo e o motivo |
 | **Rascunho lido de um texto** | O que a IA leu no texto do assessor, conferido pelo motor (`conferirRascunho`): só entra o que está copiado no texto. Traz lacunas, os campos **a conferir** e o que ficou **de fora** (vontade do titular, outro assunto, acima do limite). Preenche o formulário do cadastro; nunca vira Família sozinho |
+| **Pedido de ajuda** | A pergunta entendida, só por ids: **tema**, pessoa, regra e **recado** (`conselho`, `acao` ou `fora`, o que a ajuda não responde nem faz). Quem responde é o motor (`responder`), com o contexto recortado pelo papel (`contextoDaAjuda`) |
 | **Caso sucessório** | A execução no cartório depois do óbito (simulado) |
 | **Confirmador** | Uma das pessoas de confiança indicadas, que confirma o óbito. **A mesma pessoa conta 1**; quem pediu a abertura não confirma |
 | **Contestação** | Uma objeção feita dentro do prazo da regra. Suspende o caso. Fundamento **parentesco**: quem não está entre os herdeiros diz ter parte na herança |
@@ -38,11 +39,11 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 1. **Cadastro** (Família, Bem, Plano e versões)
 2. **Regras** (Jurisdição, Regra, Proposta de regra)
 3. **Ensaio** (Ensaio, Recebimento, Alerta, Checagens)
-4. **Sinais** (Sinal, Suspeita, Evento de vida). A LLM só aparece aqui, na proposta de regra e no rascunho lido de um texto (Cadastro), sempre atrás de uma interface com resposta gravada de reserva
+4. **Sinais** (Sinal, Suspeita, Evento de vida). A LLM só aparece aqui, na proposta de regra, no rascunho lido de um texto (Cadastro) e para entender a pergunta da ajuda (Explicação), sempre atrás de uma interface com reserva sem rede
 5. **Carteira** (estado de cada família)
 6. **Cartório** (Caso sucessório, Confirmação, Contestação, Parecer, Saída)
 7. **Auditoria** (cadeia de registros)
-8. **Explicação** (Lina: transforma o resultado em texto, sem recomendar)
+8. **Explicação** (Lina: transforma o resultado em texto e responde à ajuda, sem recomendar)
 
 **Princípio central:** o Ensaio e o Cartório chamam **a mesma função do motor**. A propriedade "ensaio = execução" garante isso.
 
@@ -123,3 +124,4 @@ Precisões (fatia 13, `src/dominio/cadastro/rascunhoDeTexto.ts`):
 13. Nenhuma transferência acontece fora das regras.
 14. Toda família aceita pelo cadastro pode ser ensaiada: sem plano, e com qualquer plano válido (invariante 1), `ensaiar` e `checar` não lançam erro.
 15. O rascunho lido de um texto nunca entra sozinho na carteira, e todo nome, data e valor dele está no texto.
+16. A ajuda só diz texto do time ou do motor, e só do que o papel pode ver: a assessora e o titular, a família; a herdeira, a própria parte; a pessoa de confiança, o processo; o analista, processo e regras. Toda regra citada existe e está em vigor (inv. 7). Nenhuma IA escreve a resposta, e a ajuda não grava, confirma, aprova nem paga.

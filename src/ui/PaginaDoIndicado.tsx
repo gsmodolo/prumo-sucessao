@@ -1,29 +1,14 @@
 // Página de entrada do herdeiro, aberta pelo link do aviso: sem conta, sem download, sem senha.
 // O que a pessoa recebe vem do mesmo `ensaiar` que o assessor usa; o andamento vem do caso do motor.
-import { carregarHistorico } from "../adaptadores/historico";
-import { carregarSinais } from "../adaptadores/sinais";
-import { dataPlanoRiveraV1, familiaRivera, familiaRiveraCadastrada, planoRiveraV1 } from "../dados";
-import { EnsaioImpossivel, aplicarEventos, ensaiar, type Recebimento, type Regra } from "../dominio";
+import { familiaRivera } from "../dados";
+import type { Regra } from "../dominio";
 import { executar, nomeNoCaso, useCasoDemo } from "./casoDemo";
+import { ensaioDoCaso } from "./ensaioDoCaso";
 import { Trilho } from "./Cartorio";
 import { andamentoParaOHerdeiro, faltaParaOHerdeiro, NOME_DO_CANAL, quandoParaOHerdeiro } from "./formatoCartorio";
 import { dataPorExtenso, faixaDeReais, reais } from "./formato";
 import lina from "./imagens/lina-ola.png";
 import { Barra } from "./Barra";
-
-/** O que o herdeiro recebe pela versão do plano travada no caso (a mesma conta do ensaio do assessor). */
-function recebimentoDe(herdeiroId: string, planoVersao: number | null, regras: readonly Regra[], data: string): Recebimento | undefined {
-  // A mesma família que o assessor vê: o cadastro mais os eventos de vida confirmados.
-  const familia = aplicarEventos(familiaRiveraCadastrada, carregarSinais().eventos);
-  const versao = carregarHistorico(familia, planoRiveraV1, dataPlanoRiveraV1).find((v) => v.plano.versao === planoVersao);
-  if (!versao) return undefined;
-  try {
-    return ensaiar(versao.familia, versao.plano, regras, data).recebimentos.find((r) => r.herdeiroId === herdeiroId);
-  } catch (erro) {
-    if (erro instanceof EnsaioImpossivel) return undefined;
-    throw erro;
-  }
-}
 
 export function PaginaDoIndicado({ herdeiroId, regras }: { herdeiroId: string; regras: readonly Regra[] }) {
   const demo = useCasoDemo();
@@ -65,7 +50,7 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
   const aviso = caso.avisos.find((a) => a.herdeiroId === herdeiroId)!;
   const nome = nomeNoCaso(herdeiroId);
   const genero = familiaRivera.pessoas.find((p) => p.id === herdeiroId)?.genero;
-  const r = recebimentoDe(herdeiroId, caso.planoVersao, regras, caso.abertoEm);
+  const r = ensaioDoCaso(caso, regras)?.recebimentos.find((x) => x.herdeiroId === herdeiroId);
   const prazo = caso.prazoContestacaoAte;
   const minhas = caso.contestacoes.filter((c) => c.pessoaId === herdeiroId);
   // Depois de pago, o prazo da simulação não pode parecer o desta página: é o de um inventário de verdade.

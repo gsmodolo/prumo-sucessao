@@ -13,7 +13,14 @@ export type Rota =
   | { papel: Exclude<Papel, "herdeiro">; tela: "familia"; aba: Aba; abas?: Aba[]; familiaId?: string }
   | { papel: "herdeiro"; tela: "indicado"; herdeiroId: string };
 
-const ABAS: Aba[] = ["ensaio", "sinais", "familia", "versoes", "cartorio", "auditoria", "provas"];
+export const ABAS: readonly Aba[] = ["ensaio", "sinais", "familia", "versoes", "cartorio", "auditoria", "provas"];
+
+/** As abas que cada conta vê, além da assessora (que vê todas). */
+export const ABAS_DO_PAPEL = {
+  titular: ["ensaio", "familia", "versoes"],
+  confirmador: ["cartorio"],
+  analista: ["cartorio", "auditoria"],
+} as const satisfies Partial<Record<Papel, readonly Aba[]>>;
 
 /** Uma conta da demonstração: quem entra, por onde entra e o que faz. Todas FICTÍCIAS e sem senha. */
 export interface Conta {
@@ -63,13 +70,17 @@ export function lerRota(hash: string): Rota | null {
   const h = hash.replace(/^#/, "");
   const indicado = /^\/indicado\/([\w-]+)$/.exec(h);
   if (indicado) return { papel: "herdeiro", tela: "indicado", herdeiroId: indicado[1]! };
-  if (h === "/titular") return { papel: "titular", tela: "familia", aba: "ensaio", abas: ["ensaio", "familia", "versoes"] };
-  if (h === "/confirmador") return { papel: "confirmador", tela: "familia", aba: "cartorio", abas: ["cartorio"] };
-  if (h === "/analista") return { papel: "analista", tela: "familia", aba: "cartorio", abas: ["cartorio", "auditoria"] };
+  // "#/titular/versoes" abre a conta numa aba; a que o papel não vê cai na primeira dele.
+  const conta = /^\/(titular|confirmador|analista)(?:\/(\w+))?$/.exec(h);
+  if (conta) {
+    const papel = conta[1] as keyof typeof ABAS_DO_PAPEL;
+    const abas = [...ABAS_DO_PAPEL[papel]];
+    return { papel, tela: "familia", aba: abas.find((a) => a === conta[2]) ?? abas[0]!, abas };
+  }
   if (h === "/leis") return { papel: "assessor", tela: "leis" };
   if (h === "/nova-familia") return { papel: "assessor", tela: "nova-familia" };
-  const cadastrada = /^\/familia\/([\w-]+)$/.exec(h);
-  if (cadastrada) return { papel: "assessor", tela: "familia", aba: "ensaio", familiaId: cadastrada[1]! };
+  const cadastrada = /^\/familia\/([\w-]+)(?:\/(ensaio|familia|versoes))?$/.exec(h);
+  if (cadastrada) return { papel: "assessor", tela: "familia", aba: (cadastrada[2] as Aba | undefined) ?? "ensaio", familiaId: cadastrada[1]! };
   if (h === "/familia") return { papel: "assessor", tela: "familia", aba: "ensaio" };
   const antiga = ABAS.find((a) => a === h);
   if (antiga) return { papel: "assessor", tela: "familia", aba: antiga };

@@ -53,6 +53,13 @@ describe("rota da demo", () => {
     expect(lerRota("#/analista")).toEqual({ papel: "analista", tela: "familia", aba: "cartorio", abas: ["cartorio", "auditoria"] });
   });
 
+  it("a ajuda leva à aba: cada conta abre só as dela", () => {
+    expect(lerRota("#/titular/versoes")).toMatchObject({ papel: "titular", aba: "versoes" });
+    expect(lerRota("#/analista/auditoria")).toMatchObject({ papel: "analista", aba: "auditoria" });
+    expect(lerRota("#/confirmador/auditoria")).toMatchObject({ papel: "confirmador", aba: "cartorio" });
+    expect(lerRota("#/familia/moura/versoes")).toMatchObject({ familiaId: "moura", aba: "versoes" });
+  });
+
   it("a família cadastrada abre pelo código dela; o cadastro tem endereço próprio", () => {
     expect(lerRota("#/familia/moura")).toEqual({ papel: "assessor", tela: "familia", aba: "ensaio", familiaId: "moura" });
     expect(lerRota("#/familia/moura-2")).toMatchObject({ familiaId: "moura-2" });

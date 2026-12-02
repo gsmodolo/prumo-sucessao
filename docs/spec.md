@@ -49,7 +49,7 @@
    - portabilidade, ou resgate com penalidade fictícia calculada e explicada;
    - **no máximo uma execução**.
 8. **Auditoria.** Uma cadeia de registros com hash, com os campos: caso, ator, papel, ação, instante, estado anterior e novo, versão da regra. Os dados pessoais ficam fora do registro público.
-9. **Lina.** Explica o ensaio e o parecer em português simples. **Nunca recomenda** e nunca inventa regra: ela só lê o que o motor produziu.
+9. **Lina.** Explica o ensaio e o parecer em português simples. **Nunca recomenda** e nunca inventa regra: ela só lê o que o motor produziu. Na aba **Ajuda da Lina**, em toda conta, a IA só entende a pergunta; a resposta vem do motor ou de frases do time, com a regra à vista, só do que a conta pode ver, e leva à tela (invariante 16).
 10. **Demo sem senha.** A entrada (`#/`) mostra cinco contas (assessora, titular, pessoa de confiança, analista, herdeira), na ordem em que a herança acontece; entrar é 1 clique, sem senha nem cadastro. O menu da conta, no cabeçalho, troca de conta, reinicia a demonstração e sai para a entrada. O link direto (`#/carteira`, `#/analista`) continua abrindo a tela.
 
 ## 4. Fora do escopo (citado como futuro, com rótulo)
@@ -95,7 +95,7 @@ Os testes citam `arquivo › nome do teste`, com o caminho a partir de `src/domi
 - **UI:** Vite 7 + React 19 (MIT). Vite 7, e não 8, porque o 8 puxa o `lightningcss` (MPL-2.0, copyleft fraco). O grafo da família em SVG simples, ou React Flow (MIT) se der tempo.
 - **Testes:** Vitest (MIT) + **fast-check (MIT)**, reaproveitando as ideias de `produto/prototipo-testamento-testado/`, reescritas no repositório de entrega e não copiadas. A regra 9.6 vale: tudo é escrito durante o evento, e o protótipo foi escrito em 29/11.
 - **Deploy:** Vercel (plano Hobby) + 1 Vercel Function em `api/` (mesmo domínio, sem CORS: proxy da LLM, com limite). A demo entregue é o domínio de produção, porque o preview pede login. Deploy no dia 1. **Nunca servir a demo desta VM.**
-- **LLM:** DeepSeek (`deepseek-flash`), via Vercel Function (`api/suspeitas`, `api/propostas` e `api/familias`), com saída em JSON conferida pelo motor. Detalhes e limites em `arquitetura.md`.
+- **LLM:** DeepSeek (`deepseek-flash`), via Vercel Function (`api/suspeitas`, `api/propostas`, `api/familias` e `api/ajuda`), com saída em JSON conferida pelo motor. Detalhes e limites em `arquitetura.md`.
 
 ## 9. Validação (o que vai para o README)
 - **Testes de propriedade:** "ensaio = execução" (a mesma conta; na demo, o calendário do cartório é simulado), no máximo 1 execução, a mesma pessoa conta 1, a soma é 100%, e nenhuma transferência fora da regra. Com o número de casos gerados.

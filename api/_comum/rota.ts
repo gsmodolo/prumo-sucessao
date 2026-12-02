@@ -22,7 +22,7 @@ const responder = (status: number, corpo: unknown, extras: Record<string, string
 /** O IP do cliente: o primeiro item do x-forwarded-for (a Vercel o preenche). */
 const ipDe = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "desconhecido";
 
-export function criarRotaDaLLM<P>(lerPedido: (corpo: unknown) => Lido<P>, aparar: (json: unknown) => unknown, { chave, chamarLLM, limite, agora, custoMaximoUsd }: DepsDaRota<P>) {
+export function criarRotaDaLLM<P>(lerPedido: (corpo: unknown) => Lido<P>, aparar: (json: unknown, pedido: P) => unknown, { chave, chamarLLM, limite, agora, custoMaximoUsd }: DepsDaRota<P>) {
   return async (req: Request): Promise<Response> => {
     if (req.method !== "POST") return responder(405, { erro: "Use POST." }, { allow: "POST" });
     let corpo: unknown;
@@ -44,7 +44,7 @@ export function criarRotaDaLLM<P>(lerPedido: (corpo: unknown) => Lido<P>, aparar
     try {
       const resposta = await chamarLLM(lido.pedido, segredo);
       custo = resposta.custoUsd;
-      const leitura = aparar(resposta.json);
+      const leitura = aparar(resposta.json, lido.pedido);
       if (!leitura) return responder(502, { erro: "A LLM respondeu fora do contrato." });
       return responder(200, leitura);
     } catch {
