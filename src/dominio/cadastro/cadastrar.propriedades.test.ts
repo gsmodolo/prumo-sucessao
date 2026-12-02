@@ -88,7 +88,8 @@ const rascunhoArb: fc.Arbitrary<RascunhoDeFamilia> = fc
     n: quase(fc.integer({ min: 1, max: 6 }), fc.constant(0)),
     nb: quase(fc.integer({ min: 1, max: 3 }), fc.constant(0)),
     residenciaTitular: pais,
-    nascimentoTitular: nascimento,
+    // Quase sempre mais velho que os descendentes: a idade incoerente já é recusada e aparece nas outras pessoas.
+    nascimentoTitular: quase(fc.constantFrom("1940-05-10", "1950-05-10"), nascimento),
   })
   .chain(({ n, nb, residenciaTitular, nascimentoTitular }) =>
     fc.record({
