@@ -55,3 +55,5 @@ export interface Plano {
 
 export type { Historico, Mudanca, ResultadoVersionar, VersaoDoPlano } from "./versionar";
 export { iniciarHistorico, validarPlano, versionar } from "./versionar";
+export type { PessoaNoRascunho, RascunhoDeFamilia, Recusa, ResultadoCadastro, TipoDeVinculo } from "./cadastrar";
+export { TIPOS_DE_VINCULO, cadastrarFamilia } from "./cadastrar";
