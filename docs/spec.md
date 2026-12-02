@@ -66,7 +66,7 @@
    - a união do titular não tem escritura (regra A-5);
    - a neta não tem tutor reserva.
 4. Assessor e titular corrigem. Nasce a versão 2 do plano, e o ensaio fica verde. A Lina explica.
-5. Lei nova no país C: proposta → aprovada → "3 famílias mudaram".
+5. Lei nova no país C: na aba Leis da carteira, o assessor cola o texto, vê ao lado o que entra nas regras e "se aprovar, muda a situação de 3 famílias", aprova, e a carteira avisa "3 famílias mudaram" (Holanda, Toledo e Novaes), com link para cada uma.
 6. O titular morre (simulado). O caso é aberto, a Ana recebe o aviso, chegam 2 de 3 confirmações, o prazo de contestação passa, sai o parecer e a execução acontece.
 7. **O resultado executado é idêntico ao ensaio da v2**, e a auditoria mostra a cadeia.
 
@@ -80,7 +80,7 @@
 | Portabilidade ou resgate com penalidade | Saída do caso | Penalidade = fórmula da regra; a soma das saídas = a posição | Tela da saída |
 | Trilha de auditoria | Cadeia com hash | Adulterar um registro quebra a cadeia; todo estado novo tem registro | Tela da auditoria |
 | Estados, testes, documento "tecnologia × lei" | Máquina de estados + `docs/tecnologia-x-lei.md` | **No máximo 1 execução**; mudança depois de iniciada a análise é recusada; **ensaio = execução** | CI verde, README |
-| Difícil: menor, revogação, guardiões substituíveis, país novo sem reprogramar | Tutores em ordem, revogação, lei nova via proposta + aprovação | Propriedade "nenhuma transferência fora das regras" | Testes |
+| Difícil: menor, revogação, guardiões substituíveis, país novo sem reprogramar | Tutores em ordem, revogação, lei nova via proposta + aprovação | Propriedade "nenhuma transferência fora das regras"; país novo: `regras/proposta.test.ts` (malformada recusada, nada vale antes da aprovação), `regras/proposta.propriedades.test.ts` (nenhuma proposta recusada muda as regras, 500 casos), `carteira/reensaiar.test.ts` (a lei do país C muda Holanda, Toledo e Novaes, e só elas; propriedade: família sem ninguém e sem bem no país C não muda, 300 casos) | Testes; `docs/prints/fatia-9-lei-proposta-desktop.webp`, `docs/prints/fatia-9-carteira-3-familias-mudaram-desktop.webp` |
 
 ## 7. Requisitos de qualidade
 - A demo abre **sem login** em host público. Os dados ficam no navegador, com seed FICTÍCIO e botão de reiniciar.
@@ -93,7 +93,7 @@
 - **UI:** Vite 7 + React 19 (MIT). Vite 7, e não 8, porque o 8 puxa o `lightningcss` (MPL-2.0, copyleft fraco). O grafo da família em SVG simples, ou React Flow (MIT) se der tempo.
 - **Testes:** Vitest (MIT) + **fast-check (MIT)**, reaproveitando as ideias de `produto/prototipo-testamento-testado/`, reescritas no repositório de entrega e não copiadas. A regra 9.6 vale: tudo é escrito durante o evento, e o protótipo foi escrito em 29/11.
 - **Deploy:** Vercel (plano Hobby) + 1 Vercel Function em `api/` (mesmo domínio, sem CORS: proxy da LLM, com limite). A demo entregue é o domínio de produção, porque o preview pede login. Deploy no dia 1. **Nunca servir a demo desta VM.**
-- **LLM:** a API do Claude (modelo Haiku), via Vercel Function, com saída estruturada em JSON validado.
+- **LLM:** DeepSeek (`deepseek-flash`), via Vercel Function (`api/suspeitas` e `api/propostas`), com saída em JSON conferida pelo motor. Detalhes e limites em `arquitetura.md`.
 
 ## 9. Validação (o que vai para o README)
 - **Testes de propriedade:** "ensaio = execução", no máximo 1 execução, a mesma pessoa conta 1, a soma é 100%, e nenhuma transferência fora da regra. Com o número de casos gerados.

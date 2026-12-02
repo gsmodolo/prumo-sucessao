@@ -9,6 +9,10 @@ describe("rota da demo", () => {
     expect(lerRota("#/qualquer-coisa")).toEqual({ papel: "assessor", tela: "carteira" });
   });
 
+  it("as leis dos países ficam na carteira do assessor", () => {
+    expect(lerRota("#/leis")).toEqual({ papel: "assessor", tela: "leis" });
+  });
+
   it("uma âncora dentro da página (como #pendencia-ana) não é rota: a tela fica onde está", () => {
     expect(lerRota("#pendencia-ana")).toBeNull();
     expect(lerRota("#indicado-titulo")).toBeNull();

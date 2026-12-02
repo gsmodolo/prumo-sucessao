@@ -15,3 +15,4 @@ export { cartorioRivera } from "./cartorio";
 export { dataPlanoRiveraV1, familiaRivera, planoRiveraV1 } from "./rivera";
 export { correcaoRivera } from "./rivera-correcao";
 export { anotacaoReuniaoRivera, familiaRiveraCadastrada } from "./rivera-sinais";
+export { sugestaoLeiC, textoLeiC } from "./lei-c";

@@ -4,13 +4,14 @@ import { type KeyboardEvent, Suspense, lazy, useEffect, useMemo, useState } from
 import { carregarHistorico, guardarHistorico, refazerHistorico } from "../adaptadores/historico";
 import { hoje } from "../adaptadores/relogio";
 import { carregarSinais, guardarSinais } from "../adaptadores/sinais";
-import { anotacaoReuniaoRivera, dataPlanoRiveraV1, familiaRiveraCadastrada, planoRiveraV1, regrasDemo } from "../dados";
+import { anotacaoReuniaoRivera, dataPlanoRiveraV1, familiaRiveraCadastrada, planoRiveraV1 } from "../dados";
 import {
   type Checagens,
   type Ensaio,
   EnsaioImpossivel,
   type Familia,
   type Plano,
+  type Regra,
   type Historico,
   type Mudanca,
   type Sinais as EstadoSinais,
@@ -40,9 +41,9 @@ const Provas = lazy(() => import("./Provas"));
 export type Resultado = { ok: true; ensaio: Ensaio; checagens: Checagens } | { ok: false; motivo: string };
 
 /** O ensaio de hoje e, por trás, as checagens "e se" sobre os mesmos fatos, plano e regras. */
-function tentar(familia: Familia, plano: Plano | null, data: string): Resultado {
+function tentar(familia: Familia, plano: Plano | null, regras: readonly Regra[], data: string): Resultado {
   try {
-    return { ok: true, ensaio: ensaiar(familia, plano, regrasDemo, data), checagens: checar(familia, plano, regrasDemo, data) };
+    return { ok: true, ensaio: ensaiar(familia, plano, regras, data), checagens: checar(familia, plano, regras, data) };
   } catch (erro) {
     if (erro instanceof EnsaioImpossivel) return { ok: false, motivo: erro.message };
     throw erro;
@@ -59,8 +60,18 @@ const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "provas", rotulo: "Provas" },
 ];
 
-/** A ficha da família Rivera. Cada papel vê só as abas que lhe cabem; o assessor vê todas. */
-export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel?: Papel; abaInicial?: Aba; abas?: readonly Aba[] }) {
+/** A ficha da família Rivera. Cada papel vê só as abas que lhe cabem; o assessor vê todas. As regras em vigor vêm do `Raiz`. */
+export function App({
+  regras,
+  papel = "assessor",
+  abaInicial = "ensaio",
+  abas,
+}: {
+  regras: Regra[];
+  papel?: Papel;
+  abaInicial?: Aba;
+  abas?: readonly Aba[];
+}) {
   const data = useMemo(hoje, []);
   const [modo, setModo] = useState<Modo>("com-plano");
   const [aba, setAba] = useState<Aba>(abaInicial);
@@ -117,10 +128,10 @@ export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel
 
   const resultados = useMemo<Record<Modo, Resultado>>(
     () => ({
-      "com-plano": tentar(familia, plano, data),
-      "sem-plano": tentar(familia, null, data),
+      "com-plano": tentar(familia, plano, regras, data),
+      "sem-plano": tentar(familia, null, regras, data),
     }),
-    [familia, plano, data],
+    [familia, plano, regras, data],
   );
 
   // Teclado das abas (padrão WAI-ARIA): setas andam e dão a volta; Home e End vão às pontas.
@@ -218,7 +229,7 @@ export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel
             aoTrocarModo={setModo}
             familia={familia}
             planoVersao={plano.versao}
-            regras={regrasDemo}
+            regras={regras}
             data={data}
           />
         </section>
@@ -227,7 +238,7 @@ export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel
           <Sinais
             familia={familia}
             plano={plano}
-            regras={regrasDemo}
+            regras={regras}
             data={data}
             sinais={sinais}
             travado={fatosTravados}
@@ -253,7 +264,7 @@ export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel
         <section id="painel-versoes" role="tabpanel" tabIndex={0} aria-labelledby="aba-versoes" hidden={aba !== "versoes"}>
           <Versoes
             historico={historico}
-            regras={regrasDemo}
+            regras={regras}
             data={data}
             aoVersionar={aoVersionar}
             aoReiniciar={() => mudarHistorico(historico.slice(0, 1))}
@@ -261,7 +272,7 @@ export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel
         </section>
 
         <section id="painel-cartorio" role="tabpanel" tabIndex={0} aria-labelledby="aba-cartorio" hidden={aba !== "cartorio"}>
-          <Cartorio familia={familia} plano={plano} regras={regrasDemo} data={data} />
+          <Cartorio familia={familia} plano={plano} regras={regras} data={data} />
         </section>
 
         <section id="painel-auditoria" role="tabpanel" tabIndex={0} aria-labelledby="aba-auditoria" hidden={aba !== "auditoria"}>

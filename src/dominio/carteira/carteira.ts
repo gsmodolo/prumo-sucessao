@@ -125,3 +125,55 @@ export function avaliarCarteira(entradas: readonly FamiliaNaCarteira[], regras: 
       : `${atencao} de ${linhas.length} ${linhas.length === 1 ? "família" : "famílias"} ${atencao === 1 ? "pede" : "pedem"} atenção.`;
   return { linhas, total: linhas.length, contagem, resumo };
 }
+
+export interface FamiliaQueMudou {
+  familiaId: string;
+  nome: string;
+  antes: LinhaDaCarteira;
+  depois: LinhaDaCarteira;
+}
+
+export interface CarteiraReensaiada {
+  /** A carteira com as regras de depois. */
+  carteira: Carteira;
+  /** Quem a mudança de regras alcançou: muda o que alguém recebe, quando, quanto custa, ou alguma pendência. */
+  mudaram: FamiliaQueMudou[];
+}
+
+/** O que a família recebe e o que falta, sem a lista de regras vigentes (que muda para todos quando entra uma lei). */
+function resultado({ familia, plano }: FamiliaNaCarteira, regras: readonly Regra[], data: string): unknown {
+  try {
+    const { recebimentos, alertas } = ensaiar(familia, plano, regras, data);
+    return { recebimentos, alertas };
+  } catch (erro) {
+    if (!(erro instanceof EnsaioImpossivel)) throw erro;
+    return { impossivel: erro.message };
+  }
+}
+
+function iguais(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  return ka.every((k) => Object.hasOwn(b, k) && iguais((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+/** Refaz o ensaio de toda a carteira com as regras novas e diz quem mudou (evento `CarteiraReensaiada`). */
+export function reensaiarCarteira(
+  entradas: readonly FamiliaNaCarteira[],
+  antes: readonly Regra[],
+  depois: readonly Regra[],
+  data: string,
+): CarteiraReensaiada {
+  const carteira = avaliarCarteira(entradas, depois, data);
+  const mudaram: FamiliaQueMudou[] = [];
+  entradas.forEach((e, i) => {
+    if (iguais(resultado(e, antes, data), resultado(e, depois, data))) return;
+    const linha = carteira.linhas[i]!;
+    mudaram.push({ familiaId: linha.familiaId, nome: linha.nome, antes: avaliarFamilia(e, antes, data), depois: linha });
+  });
+  return { carteira, mudaram };
+}

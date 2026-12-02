@@ -131,7 +131,7 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
               type="button"
               className="alavanca alavanca--forte"
               onClick={() =>
-                emitirParecerDemo({ pais, decisao: "aprova", regras: citaveis.map(citacaoDe), justificativa: justificativaDoParecer(pais, "aprova", citaveis) })
+                emitirParecerDemo({ pais, decisao: "aprova", regras: citaveis.map(citacaoDe), justificativa: justificativaDoParecer(pais, "aprova", citaveis) }, regras)
               }
             >
               Simular: o analista aprova ({ids})
@@ -148,7 +148,7 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
                   regras: [citacaoDe(comDocumento)],
                   documentos: [documento],
                   justificativa: justificativaDoParecer(pais, "pede-documentos", [comDocumento], [documento]),
-                })
+                }, regras)
               }
             >
               Simular: o analista pede a {documento.split(" ")[0]!.toLowerCase()} ({comDocumento.id})
@@ -157,14 +157,14 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
           <button
             type="button"
             className="alavanca"
-            onClick={() => emitirParecerDemo({ pais, decisao: "nega", regras: citaveis.map(citacaoDe), justificativa: justificativaDoParecer(pais, "nega", citaveis) })}
+            onClick={() => emitirParecerDemo({ pais, decisao: "nega", regras: citaveis.map(citacaoDe), justificativa: justificativaDoParecer(pais, "nega", citaveis) }, regras)}
           >
             Simular: o analista nega
           </button>
           <button
             type="button"
             className="alavanca"
-            onClick={() => emitirParecerDemo({ pais, decisao: "aprova", regras: [{ id: `${pais}-99`, versao: 1 }], justificativa: "Aprovo." })}
+            onClick={() => emitirParecerDemo({ pais, decisao: "aprova", regras: [{ id: `${pais}-99`, versao: 1 }], justificativa: "Aprovo." }, regras)}
           >
             Simular: aprovar citando uma regra que não existe
           </button>
@@ -315,10 +315,10 @@ function SaidaDoCaso({
 
       {podeExecutar && (
         <div className="alavancas">
-          <button type="button" className="alavanca alavanca--forte" onClick={() => executarSaidaDemo(familia, plano, caso.executorId)}>
+          <button type="button" className="alavanca alavanca--forte" onClick={() => executarSaidaDemo(familia, plano, regras, caso.executorId)}>
             Simular: Operações executa a saída
           </button>
-          <button type="button" className="alavanca" onClick={() => executarSaidaDemo(familia, plano, caso.analistaId)}>
+          <button type="button" className="alavanca" onClick={() => executarSaidaDemo(familia, plano, regras, caso.analistaId)}>
             Simular: o analista tenta executar
           </button>
         </div>

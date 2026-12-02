@@ -1,14 +1,24 @@
 // A carteira do assessor: "quem precisa de atenção?". O estado de cada família vem do motor
-// (`avaliarCarteira`, que ensaia cada plano); a tela só ordena, filtra e mostra. Tudo FICTÍCIO.
+// (`avaliarCarteira`, que ensaia cada plano); a tela só ordena, filtra e mostra. A aba "Leis" recebe a lei
+// nova; a aprovada volta aqui como aviso de quem mudou (`reensaiarCarteira`). Tudo FICTÍCIO.
+// As famílias e as regras em vigor chegam prontas do `Raiz` (`estadoDaDemo.ts`).
 import { useMemo, useState } from "react";
-import { carregarHistorico } from "../adaptadores/historico";
 import { hoje } from "../adaptadores/relogio";
-import { carregarSinais } from "../adaptadores/sinais";
-import { dataPlanoRiveraV1, familiaRiveraCadastrada, planoRiveraV1, regrasDemo } from "../dados";
-import { type EstadoDoPlano, type LinhaDaCarteira, aplicarEventos, avaliarCarteira } from "../dominio";
+import {
+  type EstadoDoPlano,
+  type FamiliaNaCarteira,
+  type FamiliaQueMudou,
+  type LinhaDaCarteira,
+  type PropostaDeRegra,
+  type Regra,
+  avaliarCarteira,
+  reensaiarCarteira,
+} from "../dominio";
 import { AVISO_REINICIO } from "./BarraDaDemo";
-import { entradasDaCarteira } from "./carteiraDemo";
+import { regrasAntesDe } from "./estadoDaDemo";
 import { dataPorExtenso, reais } from "./formato";
+import { avisoDaLei } from "./formatoLeis";
+import { Leis } from "./Leis";
 import { IconeAtencao, IconeOk, IconeRelogio } from "./Icones";
 import { Marca } from "./Marca";
 import { Rodape } from "./Rodape";
@@ -37,19 +47,33 @@ function lerAvisoDeReinicio(): boolean {
   }
 }
 
-export function Carteira() {
+export type AbaDaCarteira = "familias" | "leis";
+
+interface Props {
+  aba?: AbaDaCarteira;
+  regras: Regra[];
+  entradas: readonly FamiliaNaCarteira[];
+  propostas: PropostaDeRegra[];
+  aoMudarPropostas: (p: PropostaDeRegra[]) => void;
+}
+
+export function Carteira({ aba = "familias", regras, entradas, propostas, aoMudarPropostas }: Props) {
   const data = useMemo(hoje, []);
   const [reiniciada] = useState(lerAvisoDeReinicio);
   const [filtro, setFiltro] = useState<Filtro>("atencao");
 
   const carteira = useMemo(() => {
-    // A Rivera entra com o estado vivo da demo: os eventos confirmados e as versões do plano.
-    const sinais = carregarSinais();
-    const historico = carregarHistorico(aplicarEventos(familiaRiveraCadastrada, sinais.eventos), planoRiveraV1, dataPlanoRiveraV1);
-    const entradas = entradasDaCarteira(historico, sinais);
     const patrimonio = entradas.reduce((s, e) => s + e.familia.bens.reduce((t, b) => t + b.valor, 0), 0);
-    return { ...avaliarCarteira(entradas, regrasDemo, data), patrimonio };
-  }, [data]);
+    return { ...avaliarCarteira(entradas, regras, data), patrimonio };
+  }, [entradas, regras, data]);
+
+  // A última lei aprovada: quem ela mudou, comparando com as regras de antes dela.
+  const ultimaLei = useMemo(() => {
+    const lei = propostas.filter((p) => p.estado === "aprovada").at(-1);
+    if (!lei) return null;
+    return { lei, mudaram: reensaiarCarteira(entradas, regrasAntesDe(propostas, lei.id), regras, data).mudaram };
+  }, [propostas, entradas, regras, data]);
+  const mudouPelaLei = new Set(ultimaLei?.mudaram.map((m) => m.familiaId));
 
   const { contagem, total } = carteira;
   const pedemAtencao = contagem["pode-estar-velho"] + contagem.quebrado;
@@ -89,15 +113,34 @@ export function Carteira() {
               <dd>{reais(carteira.patrimonio)}</dd>
             </div>
           </dl>
+          <nav className="abas" aria-label="Carteira">
+            <a className="abas__aba" href="#/carteira" aria-current={aba === "familias" ? "page" : undefined}>
+              Famílias
+            </a>
+            <a className="abas__aba" href="#/leis" aria-current={aba === "leis" ? "page" : undefined}>
+              Leis
+              {propostas.some((p) => p.estado === "pendente") && (
+                <span className="abas__contagem">
+                  1<span className="so-leitor"> lei por aprovar</span>
+                </span>
+              )}
+            </a>
+          </nav>
         </div>
       </header>
 
+      {aba === "leis" ? (
+        <main className="pagina carteira">
+          <Leis regras={regras} propostas={propostas} aoMudarPropostas={aoMudarPropostas} entradas={entradas} data={data} />
+        </main>
+      ) : (
       <main className="pagina carteira">
         {reiniciada && (
           <p className="carteira__aviso" role="status">
             Demonstração reiniciada.
           </p>
         )}
+        {ultimaLei && <AvisoDaLei lei={ultimaLei.lei} mudaram={ultimaLei.mudaram} />}
 
         <section className="carteira__topo" aria-labelledby="carteira-resumo">
           <h2 id="carteira-resumo" className="veredito__resumo">
@@ -143,13 +186,14 @@ export function Carteira() {
             </thead>
             <tbody>
               {visiveis.map((l) => (
-                <Linha key={l.familiaId} linha={l} />
+                <Linha key={l.familiaId} linha={l} lei={ultimaLei && mudouPelaLei.has(l.familiaId) ? ultimaLei.lei.pais : null} />
               ))}
             </tbody>
           </table>
           <p className="tabela__rodape">Na demonstração, só a família Rivera abre.</p>
         </section>
       </main>
+      )}
 
       <footer className="rodape">
         <Rodape />
@@ -167,11 +211,32 @@ function detalheDaAtencao(rever: number, graves: number): string {
   return `${partes.join(" e ")}.`.replace(/^./, (c) => c.toUpperCase());
 }
 
-function Linha({ linha: l }: { linha: LinhaDaCarteira }) {
+/** Depois de aprovar uma lei: quantas famílias ela mudou e, para cada uma, o motivo novo, com link para a linha. */
+function AvisoDaLei({ lei, mudaram }: { lei: PropostaDeRegra; mudaram: FamiliaQueMudou[] }) {
+  return (
+    <div className="carteira__aviso carteira__aviso--lei" role="status">
+      <p>
+        <b>{avisoDaLei(lei.pais, mudaram.length)}</b>
+      </p>
+      {mudaram.length > 0 && (
+        <ul>
+          {mudaram.map((m) => (
+            <li key={m.familiaId}>
+              <a href={`#familia-${m.familiaId}`}>{m.nome}</a>. {m.depois.motivo}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** `lei`: o país da última lei aprovada, quando ela mudou esta família. */
+function Linha({ linha: l, lei }: { linha: LinhaDaCarteira; lei: string | null }) {
   const { rotulo, classe, Icone } = ESTADO[l.estado];
   const abre = l.familiaId === "rivera";
   return (
-    <tr className={abre ? "carteira__linha carteira__linha--abre" : "carteira__linha"}>
+    <tr id={`familia-${l.familiaId}`} className={abre ? "carteira__linha carteira__linha--abre" : "carteira__linha"}>
       <th scope="row">
         {abre ? (
           <a className="carteira__familia" href="#/familia">
@@ -188,7 +253,10 @@ function Linha({ linha: l }: { linha: LinhaDaCarteira }) {
           {rotulo}
         </span>
       </td>
-      <td className="carteira__motivo">{l.motivo}</td>
+      <td className="carteira__motivo">
+        {l.motivo}
+        {lei && <span className="tabela__nota">Mudou com a lei nova do país {lei}.</span>}
+      </td>
       <td className={l.ultimoEvento ? undefined : "carteira__sem-evento"}>
         {l.ultimoEvento ? (
           <>
