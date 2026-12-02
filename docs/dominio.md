@@ -13,7 +13,7 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Sem plano** | A família ainda não tem plano. O ensaio usa a **regra padrão** da jurisdição |
 | **Jurisdição** | País fictício A, B ou C, com as suas **regras** |
 | **Regra** | Um dado, não código: id (ex.: `B-3`), versão, texto, condição e efeito (documentos, confirmações, prazo de contestação, prazo de recebimento por tipo de bem, exige representante local, reconhece união sem escritura, fórmula de penalidade) |
-| **Proposta de regra** | Uma regra sugerida pela LLM a partir do texto de uma lei. Estados: `proposta → aprovada | rejeitada`. Só uma regra aprovada entra no motor |
+| **Proposta de regra** | As regras sugeridas (pela LLM ou a proposta de exemplo, gravada) a partir do texto de uma lei. Estados: `pendente → aprovada | recusada`, uma vez só. Só a regra de uma proposta aprovada entra no motor |
 | **Ensaio** | O resultado de aplicar as regras a (família, plano em uma versão, data-base). Lista **recebimentos** e **alertas** |
 | **Recebimento** | Por herdeiro: o que recebe, **quando** (faixa), custo (faixa), documentos que faltam, regra citada |
 | **Parcela** | A parte de um bem que chega a um herdeiro: fração, valor, prazo e custo em faixa, regras citadas. Um recebimento soma as parcelas |
@@ -85,6 +85,12 @@ Precisões (fatia 10, `src/dominio/ensaio/checagens.ts`):
 - **No futuro, quem morreu** sai da família, dos tutores, dos representantes e das designações (a previdência dele entra no inventário). A parte dele no plano segue a partilha sem plano do país do titular entre os que ficam (texto da A-1 e da B-1). Sem plano, o próprio ensaio refaz a partilha.
 - **Checagem quebrada** = alerta grave que o futuro traz e o ensaio de hoje não tem: `tutor-unico` (menor sem tutor indicado vivo), `herdeiro-no-exterior` (quem mora fora passa a receber sem representante), `uniao-sem-escritura` (o companheiro sem escritura passa a receber pelo inventário) e `morte-simultanea` (a parte fica sem ninguém pela partilha). A checagem cita a regra do alerta. O que passa não aparece.
 - **Mudança de país não é futuro checado:** ela chega como sinal e refaz o ensaio; mudar qualquer herdeiro de país quebraria todo plano.
+
+Precisões (fatia 9, `src/dominio/regras/proposta.ts` e `src/dominio/carteira/carteira.ts`):
+- **Proposta:** `proporRegras` passa a sugestão pelo mesmo `validarJurisdicao` das regras em JSON e confere contra as regras de hoje: recusa id e versão que já existem e duas regras do mesmo país para um efeito que só admite uma (partilha, representante, imposto de entrada, união, tutor, verificação do óbito). Precisa do texto da lei e de ao menos uma regra.
+- **Aprovar** confere de novo contra as regras de hoje (outra lei pode ter sido aprovada no meio). **Recusar** não apaga: a proposta fica no histórico.
+- **Regras em vigor** = as de partida + as das propostas aprovadas, na ordem (`aplicarPropostas`). Pendente e recusada não contam.
+- **Reensaiar a carteira** (`reensaiarCarteira`): uma família mudou quando muda o que alguém recebe, quando, quanto custa ou alguma pendência. A lista de regras vigentes do ensaio não conta, porque ela muda para todos quando entra uma lei.
 
 ## Eventos
 `PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `DocumentoRecebido` · `BiometriaConfirmada` · `ConfirmaçãoRecebida` · `DocumentoPedido` · `VerificacaoConcluida` · `ContestaçãoAberta` · `ContestacaoDecidida` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`

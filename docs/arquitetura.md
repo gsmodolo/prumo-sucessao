@@ -54,6 +54,11 @@ Também roda no CI: `npm run licencas`, que falha com qualquer dependência fora
 - O hook `.githooks/commit-msg` (ligado pelo `npm install`) e o passo "Commits sem coautoria" do CI (`scripts/sem-coautoria.mjs`) verificam as mensagens. Nunca usar `--no-verify`.
 - A Vercel (plano Hobby, repositório privado) só publica commits do dono da conta. Por isso o PR de outra pessoa entra na `main` só por **merge commit feito pelo P1**, nunca por squash ou rebase.
 
+## Estado comum da demo (fatia 9; base da fatia 12)
+- **Uma fonte só:** `src/ui/estadoDaDemo.ts` (`useEstadoDaDemo`, chamado no `Raiz`) guarda as leis propostas e devolve as **regras em vigor** (`aplicarPropostas(regrasDemo, propostas)`); o `Raiz` as passa por parâmetro à carteira, à ficha (`App`) e à página do herdeiro. Nenhuma tela importa `regrasDemo`. As famílias da carteira vêm de `lerEntradasDaCarteira()` (`src/ui/carteiraDemo.ts`), relidas a cada troca de tela: é ali que entram as famílias cadastradas.
+- **Armazenamento:** `src/adaptadores/armazenamento.ts` (`ler`, `lerConferido`, `gravar`, todos com um `Guarda` injetável para teste e try/catch). Chaves `prumo:<nome>:v<n>`; dado que não passa na conferência volta ao seed. As leis ficam em `prumo:leis:v1` (`src/adaptadores/leis.ts`), refeitas pelo motor ao carregar.
+- **"Reiniciar demo"** apaga toda chave `prumo:` (menos o segredo do cartório): leis e o que vier depois com o mesmo prefixo.
+
 ## Execução e deploy
 - **Navegador:** o estado fica em memória, salvo em `localStorage` por um adaptador. "Reiniciar demo" recarrega o seed.
 - **Vercel:** detecta o Vite sozinha (build `npm run build`, saída `dist`), com Node 24 pelo `engines` do `package.json`. Cada PR ganha uma URL de preview, mas **o preview pede login da Vercel** (Standard Protection). Por isso, a demo entregue é sempre o domínio de produção (`<projeto>.vercel.app`), que é público.
