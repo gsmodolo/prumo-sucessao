@@ -106,7 +106,7 @@ Precisões (fatia 12, `src/dominio/cadastro/cadastrar.ts`):
 3. A mesma pessoa confirmando duas vezes conta como uma.
 4. No máximo uma execução por caso, mesmo com confirmações e contestações concorrentes.
 5. Não há mudança no plano depois de iniciada a análise do caso.
-6. **Ensaio = execução**: para os mesmos fatos e as mesmas versões de regra, a distribuição executada é igual à ensaiada.
+6. **Ensaio = execução**: para os mesmos fatos e as mesmas versões de regra, a distribuição executada é igual à ensaiada. Vale para a conta (quem, quanto, como); o prazo do ensaio é o de um inventário de verdade, e na demo o calendário do cartório é simulado (a tela diz isso ao lado do pagamento).
 7. Todo parecer e todo alerta citam uma regra que existe, na versão vigente.
 8. Nenhum texto gerado contém linguagem de recomendação.
 9. Adulterar um registro de auditoria quebra a cadeia.
