@@ -27,11 +27,13 @@ describe("formulário de família nova", () => {
     if (!r.ok) throw new Error(r.recusas.map((x) => `${x.campo}: ${x.motivo}`).join("; "));
     expect(r.familia.pessoas.length + 1).toBe(4);
     expect(r.familia.bens.length).toBe(2);
-    expect(r.familia.bens[0]!.beneficiarioDesignado).toBe("pessoa-1");
+    expect(r.familia.vinculos.map((v) => v.tipo)).toEqual(["conjuge", "filho", "filho"]);
   });
 
   it("designação só vale para previdência; trocar o tipo a tira", () => {
     const f = doRascunho(exemploDeFamiliaNova);
+    f.bens[0]!.designado = "pessoa-1";
+    expect(paraRascunho(f, "moura").bens[0]).toHaveProperty("beneficiarioDesignado", "pessoa-1");
     f.bens[0]!.tipo = "conta";
     expect(paraRascunho(f, "moura").bens[0]).not.toHaveProperty("beneficiarioDesignado");
   });

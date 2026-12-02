@@ -422,7 +422,7 @@ export function NovaFamilia({ regras, entradas }: Props) {
                   )}
                   {form.bens.length > 1 && (
                     <button type="button" className="botao-texto cadastro__tirar" onClick={() => mudar({ ...form, bens: form.bens.filter((_, j) => j !== i) })}>
-                      Tirar {bem.descricao.trim() ? `"${bem.descricao.trim()}"` : `o bem ${i + 1}`}
+                      Tirar este bem
                     </button>
                   )}
                 </fieldset>

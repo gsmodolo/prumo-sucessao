@@ -111,7 +111,7 @@ export function doRascunho(r: Omit<RascunhoDeFamilia, "id">): FormularioDeFamili
       descricao: b.descricao,
       tipo: b.tipo,
       pais: b.pais,
-      valor: String(b.valor),
+      valor: b.valor.toLocaleString("pt-BR"),
       designado: b.beneficiarioDesignado ?? "",
     })),
   };

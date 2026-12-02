@@ -12,7 +12,7 @@ export const exemploDeFamiliaNova: Omit<RascunhoDeFamilia, "id"> = {
     { id: "pessoa-3", nome: "Rosa Moura", nascimento: "1988-07-15", residencia: "A", genero: "feminino", vinculo: "filho" },
   ],
   bens: [
-    { id: "bem-1", descricao: "Previdência privada", tipo: "previdencia", pais: "A", valor: 450_000, beneficiarioDesignado: "pessoa-1" },
+    { id: "bem-1", descricao: "Previdência privada", tipo: "previdencia", pais: "A", valor: 450_000 },
     { id: "bem-2", descricao: "Apartamento em Vila Serena", tipo: "imovel", pais: "A", valor: 1_200_000 },
   ],
 };

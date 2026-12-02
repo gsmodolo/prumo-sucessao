@@ -50,7 +50,8 @@ export function PrimeiroPlano({ familia, data, rotuloGravar, aoGravar, outrasAco
   };
 
   return (
-    <form className="correcao" onSubmit={gravar} noValidate>
+    <div className="correcao">
+    <form onSubmit={gravar} noValidate>
       <fieldset className="correcao__grupo">
         <legend>Quanto cada um recebe dos bens que não vão direto para alguém</legend>
         <div className="percentuais">
@@ -134,5 +135,6 @@ export function PrimeiroPlano({ familia, data, rotuloGravar, aoGravar, outrasAco
         {outrasAcoes}
       </p>
     </form>
+    </div>
   );
 }
