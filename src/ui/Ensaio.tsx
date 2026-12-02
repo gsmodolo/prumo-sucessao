@@ -17,6 +17,7 @@ import {
   prazoPorExtenso,
   primeiroNome,
   reais,
+  prazoDoUltimo,
   ultimoMes,
   veredito,
   vinculoPorExtenso,
@@ -130,7 +131,7 @@ function Cenarios({
                 "Monte o plano na aba Plano."
               ) : r.ok ? (
                 <>
-                  Todos recebem em até <b>{prazoPorExtenso(ultimoMes(r.ensaio))}</b>
+                  O último recebe em até <b>{prazoPorExtenso(ultimoMes(r.ensaio))}</b>
                   <br />
                   Custo de <b>{faixaDeReais(custoTotal(r.ensaio))}</b>
                 </>
@@ -228,7 +229,7 @@ function Regua({
                 <path d="M6 0v4" />
                 <path d="M6 4 11 9.5 6 18 1 9.5Z" />
               </svg>
-              Todos recebem em até {prazoPorExtenso(prumo)}
+              {prazoDoUltimo(prumo)}
             </span>
           </span>
           <span className="num">Recebe</span>

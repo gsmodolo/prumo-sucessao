@@ -92,6 +92,12 @@ export function prazoDaUltimaParte(r: Recebimento): Faixa {
 /** O prazo em que o último herdeiro termina de receber: onde cai o fio de prumo. */
 export const ultimoMes = (ensaio: Ensaio) => Math.max(0, ...ensaio.recebimentos.map((r) => r.prazoMeses.max));
 
+/**
+ * O prazo final do cenário, dito pelo último a receber. "Todos recebem em até…" soava como "ninguém atrasa"
+ * ao lado de "Ana recebe com atraso"; o prazo já conta o atraso.
+ */
+export const prazoDoUltimo = (meses: number) => `O último recebe em até ${prazoPorExtenso(meses)}`;
+
 export const custoTotal = (ensaio: Ensaio): Faixa =>
   ensaio.recebimentos.reduce((s, r) => ({ min: s.min + r.custo.min, max: s.max + r.custo.max }), { min: 0, max: 0 });
 

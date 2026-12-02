@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ensaiar } from "../dominio";
 import { familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { agruparPorPrazo, comparar, prazoDaUltimaParte, faixaDeMeses, faixaDeReais, juntar, prazoPorExtenso, reais, veredito, vinculoPorExtenso } from "./formato";
+import { agruparPorPrazo, comparar, prazoDaUltimaParte, prazoDoUltimo, ultimoMes, faixaDeMeses, faixaDeReais, juntar, prazoPorExtenso, reais, veredito, vinculoPorExtenso } from "./formato";
 
 describe("faixas, nunca número exato", () => {
   it("o prazo sai como intervalo de meses", () => {
@@ -146,5 +146,14 @@ describe("a diferença entre os cenários, que é o valor do plano", () => {
 
   it("os números da frase de resposta são marcados para leitura rápida", () => {
     expect(veredito(comPlano, familiaRivera).dados).toEqual(["R$ 2,7 milhões", "4 pessoas", "3 anos"]);
+  });
+});
+
+describe("prazo final do cenário", () => {
+  it("diz quando o último recebe, sem prometer que todos recebem no prazo quando alguém atrasa", () => {
+    const comPlano = ensaiar(familiaRivera, planoRiveraV1, regrasDemo, "2026-12-01");
+    expect(veredito(comPlano, familiaRivera).atencao).toMatch(/atraso/);
+    expect(prazoDoUltimo(ultimoMes(comPlano))).toBe("O último recebe em até 3 anos");
+    expect(prazoDoUltimo(ultimoMes(comPlano))).not.toMatch(/Todos/);
   });
 });
