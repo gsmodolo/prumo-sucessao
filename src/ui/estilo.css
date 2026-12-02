@@ -1460,6 +1460,8 @@ a.estado:hover .estado__regra {
 .indicado__numeros dd {
   font-size: 19px;
   font-weight: 650;
+  /* O número fica embaixo do rótulo, mesmo quando o rótulo é mais largo ("Num inventário de verdade") */
+  text-align: left;
 }
 
 @media (max-width: 880px) {
