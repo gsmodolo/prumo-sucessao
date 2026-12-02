@@ -14,6 +14,8 @@ import {
   faixaDeReais,
   type Momento,
   nomeNaFamilia,
+  prazoPorExtenso,
+  primeiroNome,
   reais,
   ultimoMes,
   veredito,
@@ -26,7 +28,7 @@ type Estado = "ok" | Alerta["gravidade"];
 
 const mesma = (a: Citacao, b: Citacao) => a.id === b.id && a.versao === b.versao;
 const ICONE: Record<Estado, () => JSX.Element> = { ok: IconeOk, alta: IconeAtencao, media: IconeRisco };
-const SITUACAO: Record<Estado, string> = { ok: "Prazo normal", alta: "Atrasa", media: "Em risco" };
+const SITUACAO: Record<Estado, string> = { ok: "No prazo", alta: "Atrasa", media: "Em risco" };
 const pior = (alertas: Alerta[]): Estado =>
   alertas.some((a) => a.gravidade === "alta") ? "alta" : alertas.some((a) => a.gravidade === "media") ? "media" : "ok";
 const pct = (x: number) => `${(x * 100).toFixed(3)}%`;
@@ -77,9 +79,9 @@ export function EnsaioDaFamilia({ resultados, modo, aoTrocarModo, familia, plano
       ) : (
         <div className="erro" role="alert">
           <p>
-            <strong>O motor recusou este ensaio.</strong> {resultado.motivo}
+            <strong>Não deu para simular.</strong> {resultado.motivo}
           </p>
-          <p>Confira bens, percentuais e vínculos na aba Família e plano.</p>
+          <p>Confira bens, percentuais e vínculos na aba Família.</p>
         </div>
       )}
     </div>
@@ -101,12 +103,12 @@ function Cenarios({
 }) {
   const nome = useId();
   const opcoes: { id: Modo; titulo: string; detalhe: string }[] = [
-    { id: "com-plano", titulo: "Com o plano atual", detalhe: `Versão ${planoVersao}` },
-    { id: "sem-plano", titulo: "Sem plano", detalhe: `Partilha padrão do país ${pais}` },
+    { id: "com-plano", titulo: "Com o plano", detalhe: `Versão ${planoVersao}` },
+    { id: "sem-plano", titulo: "Sem plano", detalhe: `Regra do país ${pais}` },
   ];
   return (
     <fieldset className="cenarios">
-      <legend className="so-leitor">Cenário do ensaio</legend>
+      <legend className="so-leitor">Cenário</legend>
       {opcoes.map((o) => {
         const r = resultados[o.id];
         return (
@@ -117,12 +119,12 @@ function Cenarios({
             <span className="cenario__numeros">
               {r.ok ? (
                 <>
-                  Último recebe em até <b>{ultimoMes(r.ensaio)} meses</b>
+                  Todos recebem em até <b>{prazoPorExtenso(ultimoMes(r.ensaio))}</b>
                   <br />
                   Custo de <b>{faixaDeReais(custoTotal(r.ensaio))}</b>
                 </>
               ) : (
-                "Sem ensaio: o motor recusou os dados"
+                "Não deu para simular"
               )}
             </span>
           </label>
@@ -193,8 +195,8 @@ function Regua({
   return (
     <section className={outro !== null ? "regua regua--comparando" : "regua"} aria-labelledby="titulo-regua" style={varsDaRegua}>
       <div className="secao__topo">
-        <h2 id="titulo-regua">Quem recebe, quando e quanto custa</h2>
-        <p className="secao__nota">Clique num nome para ver os bens um a um.</p>
+        <h2 id="titulo-regua">Quem recebe</h2>
+        <p className="secao__nota">Toque num nome para ver bem a bem.</p>
       </div>
 
       <div className="regua__quadro">
@@ -215,10 +217,10 @@ function Regua({
                 <path d="M6 0v4" />
                 <path d="M6 4 11 9.5 6 18 1 9.5Z" />
               </svg>
-              Último recebe em até {prumo} meses
+              Todos recebem em até {prazoPorExtenso(prumo)}
             </span>
           </span>
-          <span className="num">Valor e custo</span>
+          <span className="num">Recebe</span>
         </div>
 
         <ul className="raias">
@@ -230,6 +232,7 @@ function Regua({
               vinculo={vinculoPorExtenso(
                 familia.vinculos.find((v) => v.pessoaId === r.herdeiroId),
                 (id) => nomeNaFamilia(familia, id),
+                familia.pessoas.find((p) => p.id === r.herdeiroId)?.genero,
               )}
               alertas={ensaio.alertas.filter((a) => a.herdeiroId === r.herdeiroId)}
               escala={escala}
@@ -241,7 +244,7 @@ function Regua({
             <li key={p.id} className="raia raia--fora">
               <span className="raia__quem">
                 <span className="raia__nome">{p.nome}</span>
-                <span className="raia__vinculo">Não recebe neste cenário</span>
+                <span className="raia__vinculo">Não recebe</span>
               </span>
               <span className="tempo" aria-hidden="true" />
               <span className="num raia__valor">
@@ -262,7 +265,7 @@ function Regua({
       </div>
       {outro !== null && (
         <p className="regua__legenda">
-          <span className="regua__legenda-traco" aria-hidden="true" /> No outro cenário, o último recebe em até {outro} meses.
+          <span className="regua__legenda-traco" aria-hidden="true" /> No outro cenário, todos recebem em até {prazoPorExtenso(outro)}.
         </p>
       )}
     </section>
@@ -301,7 +304,7 @@ function Raia({
           className="raia__nome"
           aria-expanded={aberta}
           aria-controls={id}
-          aria-label={`${r.nome}: ${aberta ? "fechar" : "ver"} os bens um a um`}
+          aria-label={`${r.nome}, ${aberta ? "fechar" : "ver"} bem a bem`}
           onClick={() => setAberta(!aberta)}
         >
           <IconeSeta />
@@ -312,7 +315,6 @@ function Raia({
           <a className={`estado estado--${situacao}`} href={`#${idDaPendencia(alertas[0]!)}`}>
             <Icone />
             {SITUACAO[situacao]}
-            <span className="estado__regra">, regra {alertas.map((a) => a.regra.id).join(" e ")}</span>
           </a>
         ) : (
           <span className={`estado estado--${situacao}`}>
@@ -351,11 +353,7 @@ function Raia({
       </span>
 
       <div id={id} hidden={!aberta} className="raia__detalhe">
-        {r.documentosFaltando.length > 0 && (
-          <p className="falta">
-            <b>Falta:</b> {r.documentosFaltando.join("; ")}
-          </p>
-        )}
+        {r.documentosFaltando.length > 0 && <Falta documentos={r.documentosFaltando} />}
         <div className="rolavel" tabIndex={0} role="region" aria-label={`Parcelas de ${r.nome}`}>
           <table className="tabela">
             <caption className="so-leitor">Parcelas de {r.nome}, bem a bem</caption>
@@ -411,6 +409,17 @@ function Raia({
   );
 }
 
+/** "Falta a escritura pública de união estável": o documento dito numa frase, sem rótulo com dois-pontos. */
+function Falta({ documentos }: { documentos: string[] }) {
+  const lista = juntarDocs(documentos.map((d) => d.replace(/^./, (c) => c.toLowerCase())));
+  return (
+    <p className="falta">
+      <b>{documentos.length === 1 ? "Falta" : "Faltam"}</b> {lista}.
+    </p>
+  );
+}
+const juntarDocs = (docs: string[]) => (docs.length > 1 ? `${docs.slice(0, -1).join(", ")} e ${docs.at(-1)}` : (docs[0] ?? ""));
+
 const regrasDasParcelas = (r: Recebimento): Citacao[] =>
   r.parcelas
     .flatMap((p) => p.regras)
@@ -439,11 +448,11 @@ function Pendencias({
     <section className="pendencias" aria-labelledby="titulo-pendencias">
       <div className="secao__topo">
         <h2 id="titulo-pendencias">Pendências</h2>
-        <p className="secao__nota">{n === 0 ? "Nenhuma" : `${n} ${n === 1 ? "item" : "itens"}, em ordem de impacto`}</p>
+        {n > 1 && <p className="secao__nota">As que atrasam vêm primeiro</p>}
       </div>
       {n === 0 ? (
         <p className="vazio">
-          <IconeOk /> Pelas regras vigentes, ninguém espera além do prazo normal.
+          <IconeOk /> Nenhuma pendência. Todos recebem no prazo.
         </p>
       ) : (
         <ol className="pendencias__lista">
@@ -453,7 +462,7 @@ function Pendencias({
               <Pendencia
                 key={`${a.tipo}-${a.herdeiroId}`}
                 alerta={a}
-                nome={nomeNaFamilia(familia, a.herdeiroId)}
+                nome={primeiroNome(nomeNaFamilia(familia, a.herdeiroId))}
                 regra={regraDe(a.regra)}
                 documentos={a.gravidade === "alta" ? docsDe(a.herdeiroId) : []}
                 aoDestacar={aoDestacar}
@@ -471,12 +480,9 @@ function Pendencia({
   regra,
   documentos,
   aoDestacar,
-  titulo,
 }: {
   alerta: Item;
   nome: string;
-  /** Quando a pendência é de um futuro, e não de hoje, o título diz qual é o futuro. */
-  titulo?: string;
   regra: Regra | undefined;
   documentos: string[];
   aoDestacar: (herdeiroId: string | null) => void;
@@ -500,20 +506,14 @@ function Pendencia({
         {SITUACAO[alerta.gravidade]}
       </span>
       <div className="pendencia__corpo">
-        <h3>
-          {titulo ?? nome}: {regra?.titulo ?? `regra ${alerta.regra.id} (texto indisponível)`}
-        </h3>
+        <h3>{nome}</h3>
         <p>{alerta.explicacao}</p>
-        {documentos.length > 0 && (
-          <p className="falta">
-            <b>Falta:</b> {documentos.join("; ")}
-          </p>
-        )}
+        {documentos.length > 0 && <Falta documentos={documentos} />}
         {regra && (
           <blockquote id={id} hidden={!aberta} className="citacao">
             <p className="citacao__fonte">
-              Regra {regra.id}, versão {regra.versao}, país {regra.pais}
-              {regra.ficticia ? " (FICTÍCIA)" : ""}
+              Regra {regra.id}, {regra.titulo.replace(/^./, (c) => c.toLowerCase())}. Versão {regra.versao}, país {regra.pais}
+              {regra.ficticia ? ", FICTÍCIA" : ""}.
             </p>
             <p>{regra.texto}</p>
             {regra.fonte && (
@@ -533,13 +533,13 @@ function Pendencia({
         className="botao-regra"
         aria-expanded={aberta}
         aria-controls={id}
-        aria-label={`${aberta ? "Fechar" : "Ler"} a regra ${alerta.regra.id}, sobre ${nome}`}
+        aria-label={`${aberta ? "Fechar" : "Ver"} a regra ${alerta.regra.id}, sobre ${nome}`}
         onClick={() => setAberta(!aberta)}
       >
         <span className="botao-regra__sinal" aria-hidden="true">
           §
         </span>
-        {aberta ? "Fechar a regra" : `Ler a regra ${alerta.regra.id}`}
+        {aberta ? "Fechar regra" : `Ver regra ${alerta.regra.id}`}
       </button>
     </li>
   );
@@ -563,24 +563,21 @@ function MorteSimultanea({
 }) {
   if (futuros === 0) return null;
   const quebram = new Set(quebradas.flatMap((q: Checagem) => q.morremJunto)).size;
-  const titular = familia.titular.nome;
+  const titular = primeiroNome(familia.titular.nome);
   return (
     <section className="pendencias" aria-labelledby="titulo-e-se">
       <div className="secao__topo">
-        <h2 id="titulo-e-se">E se alguém morrer junto?</h2>
+        <h2 id="titulo-e-se">Se alguém faltar junto com {titular}</h2>
         <p className="secao__nota">
           {quebram === 0
-            ? `${futuros} ${futuros === 1 ? "futuro conferido" : "futuros conferidos"}`
-            : `${quebram} de ${futuros} futuros ${quebram === 1 ? "quebra" : "quebram"} o plano`}
+            ? `${futuros} ${futuros === 1 ? "caso conferido" : "casos conferidos"}`
+            : `${quebram} de ${futuros} casos com pendência`}
         </p>
       </div>
       {quebradas.length === 0 ? (
         <p className="vazio">
           <IconeOk />
-          <span className="vazio__texto">
-            O motor refez o ensaio com {titular} morrendo no mesmo evento que cada pessoa da família, uma de cada vez. Nenhum
-            desses futuros cria atraso novo.
-          </span>
+          <span className="vazio__texto">Nenhum atraso novo, com qualquer pessoa da família faltando junto.</span>
         </p>
       ) : (
         <ol className="pendencias__lista">
@@ -588,11 +585,10 @@ function MorteSimultanea({
             <Pendencia
               key={`${q.tipo}-${q.herdeiroId}`}
               alerta={{ ...q, tipo: `e-se-${q.tipo}` }}
-              nome={nomeNaFamilia(familia, q.herdeiroId)}
+              nome={comQuemFalta(primeiroNome(nomeNaFamilia(familia, q.herdeiroId)), q.morremJunto.map((id) => primeiroNome(nomeNaFamilia(familia, id))))}
               regra={regraDe(q.regra)}
               documentos={[]}
               aoDestacar={aoDestacar}
-              titulo={`Se ${ouEntre(q.morremJunto.map((id) => nomeNaFamilia(familia, id)))} morrer junto`}
             />
           ))}
         </ol>
@@ -601,7 +597,9 @@ function MorteSimultanea({
   );
 }
 
-const ouEntre = (nomes: string[]) => (nomes.length > 1 ? `${nomes.slice(0, -1).join(", ")} ou ${nomes.at(-1)}` : (nomes[0] ?? ""));
+/** A explicação cita o primeiro caso; com mais de um, o título diz todos: "Sofia, se Bruno ou Ana faltar junto". */
+const comQuemFalta = (nome: string, mortos: string[]) =>
+  mortos.length > 1 ? `${nome}, se ${mortos.slice(0, -1).join(", ")} ou ${mortos.at(-1)} faltar junto` : nome;
 
 /** O rodapé de laudo: com que data, plano e regras este ensaio foi calculado. É o que a auditoria pede. */
 function Laudo({
@@ -628,9 +626,9 @@ function Laudo({
   const notas = [umaVersao ? `versão ${[...versoes][0]}` : "", ficticias ? "FICTÍCIAS" : ""].filter(Boolean).join(", ");
   return (
     <p className="laudo">
-      Ensaio de {dataPorExtenso(data)}, {ensaio.modo === "com-plano" ? `sobre o plano versão ${planoVersao}` : "sem plano, pela partilha padrão"}, com{" "}
-      {citadas.length === 1 ? "a regra" : "as regras"} {lista}
-      {notas && ` (${notas})`}. Com as mesmas entradas, o cálculo dá sempre o mesmo resultado.
+      Simulação de {dataPorExtenso(data)}, {ensaio.modo === "com-plano" ? `plano versão ${planoVersao}` : "sem plano"},{" "}
+      {citadas.length === 1 ? "regra" : "regras"} {lista}
+      {notas && ` (${notas})`}.
     </p>
   );
 }
