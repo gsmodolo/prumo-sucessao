@@ -124,7 +124,7 @@ export function cadastrarFamilia(rascunho: RascunhoDeFamilia, regras: readonly R
       recusar(`${campo}.beneficiarioDesignado`, "Quem recebe direto precisa ser alguém da família.");
     }
     // Com designação, o bem também precisa da regra do inventário: se a pessoa designada faltar, ele entra lá.
-    const precisa = designado ? [true, false] : [false];
+    const precisa = designado && b.tipo === "previdencia" ? [true, false] : [false];
     const temPrazo = precisa.every((comDesignado) =>
       doPais(b.pais, "prazo-de-recebimento").some(
         (r) => r.efeito.tiposDeBem.includes(b.tipo) && r.efeito.comBeneficiarioDesignado === comDesignado,
