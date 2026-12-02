@@ -25,7 +25,7 @@ Regra da IA: a IA suspeita e explica; o motor calcula; o humano confirma e decid
 1. Abra a demo: a carteira do assessor mostra "11 de 50 famílias pedem atenção". Toque em **Rivera** (FICTÍCIA): aparece o ensaio "e se fosse hoje?" pelo plano atual, com as pendências e a tabela de distribuição. A faixa do topo troca de papel com 1 clique (assessor, titular, herdeiro, pessoa de confiança, analista), e **Reiniciar demo** volta tudo ao começo.
 2. Em **Cenário**, escolha **Sem plano**: vale a partilha padrão do país A, a neta deixa de receber e as barras de prazo se movem.
 3. Em **Pendências**, toque em **Ver regra B-3** para ler a explicação e a regra citada. Na tabela, toque no nome de um herdeiro para ver a conta bem a bem. A aba **Família** mostra a árvore, os bens e o plano.
-4. Na aba **Mudanças**, toque em **Usar a anotação de exemplo** e em **Procurar eventos de vida**: aparece a suspeita "Ana Rivera: mudança para o país B", com o trecho marcado na anotação. **Confirmar** refaz o ensaio e acende o alerta B-3.
+4. Na aba **Mudanças**, toque em **Usar exemplo** e em **Ler a anotação**: aparece, para conferir, "Ana muda para o país B", com o trecho marcado na anotação. **Confirmar** refaz a simulação e acende a pendência B-3. Na aba **Plano**, **Salvar como versão 2** mostra as duas versões lado a lado e o que muda para cada herdeiro.
 5. Na aba **Provas**, o navegador gera 1.000 famílias inventadas e confere em cada uma que o cartório executa o que o ensaio mostrou, uma vez só, sem nenhuma transferência fora das regras. **Rodar outros 1.000 casos** repete com outra semente.
 
 ## Atendimento ao desafio (rastreabilidade)

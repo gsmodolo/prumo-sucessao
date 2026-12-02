@@ -351,3 +351,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* O id da regra ao lado do nome, discreto: a frase fala da pessoa, a regra fica à mão. */
+.correcao__quem .regra-id,
+.coluna__pendencias .regra-id {
+  margin-left: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+}

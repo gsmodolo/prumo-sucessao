@@ -136,7 +136,7 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
       <section aria-labelledby="titulo-suspeitas">
         <div className="secao__topo">
           <h2 id="titulo-suspeitas" tabIndex={-1}>
-            Por conferir
+            Para conferir
           </h2>
           <p className="secao__nota">Nada muda até você confirmar.</p>
         </div>
@@ -156,7 +156,7 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
             {abertas.map((s) => (
               <li key={s.id} className="pendencia suspeita">
                 <span className="estado estado--media">
-                  <IconeRisco /> Por conferir
+                  <IconeRisco /> Mudança
                 </span>
                 <div className="pendencia__corpo">
                   <h3>{tituloDaSuspeita(s, familia)}</h3>
