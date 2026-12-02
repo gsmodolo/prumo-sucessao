@@ -230,3 +230,37 @@
 .cadeia__regras {
   max-width: 16ch;
 }
+
+/* Alavancas da decisão: "Simular" como rótulo do grupo, a ação da história à vista e os casos-limite recolhidos. */
+.alavancas__rotulo {
+  align-self: center;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.casos-limite {
+  align-self: center;
+}
+.casos-limite[open] {
+  flex-basis: 100%;
+}
+.casos-limite > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 13.5px;
+  color: var(--petroleo-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.casos-limite > summary:focus-visible {
+  outline: 2px solid var(--petroleo-700);
+  outline-offset: 2px;
+}
+.casos-limite > .alavancas {
+  margin-top: 4px;
+}
+.decisao__secao {
+  margin-top: var(--espaco-secao);
+}
