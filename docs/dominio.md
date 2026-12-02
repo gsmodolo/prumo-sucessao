@@ -20,7 +20,7 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Faixa** | Intervalo `{ min, max }` de prazo (meses) ou de custo. O ensaio nunca promete número exato |
 | **Efeito** | O que uma regra faz, num vocabulário fixo que o motor interpreta: `partilha-padrao`, `prazo-de-recebimento`, `exige-representante-local`, `imposto-de-entrada`, `uniao-sem-escritura`, `menor-exige-tutor`, `verificacao-do-obito` (documentos, confirmações e prazo de contestação do caso). Vale no país do titular, do bem ou de residência do herdeiro, conforme o efeito. Um país novo combina esses efeitos em JSON (invariante 11) |
 | **Alerta** | Um problema achado pelo ensaio ou por uma checagem: tipo, gravidade, regra citada, explicação |
-| **Checagem "e se"** | Uma propriedade testada sobre futuros gerados (morte simultânea, tutor único, mudança de país). Só aparece quando quebra |
+| **Checagem "e se"** | Uma propriedade testada sobre futuros de morte simultânea (tutor único, herdeiro no exterior, união, parte sem destino). Só aparece quando quebra |
 | **Sinal** | Algo que pode indicar mudança de vida. Fonte: `suitability`, `reunião`, `cliente`, `lei` |
 | **Suspeita** | Um evento de vida **possível**, extraído de um sinal, com o trecho de origem. Nunca altera nada sozinha |
 | **Evento de vida** | Uma suspeita **confirmada pelo assessor**. Dispara um novo ensaio. Gera "último evento confirmado em [data]" |
@@ -79,6 +79,12 @@ Precisões (fatia 8, `src/dominio/sinais/`):
 - **Suspeita:** `aberta → confirmada | descartada`, uma vez só. Descartar não apaga: o histórico só cresce.
 - **Fatos da família = cadastro + eventos confirmados** (`aplicarEventos`). Hoje só a mudança de país muda o cadastro sozinha (a residência); união, separação, nascimento e óbito ficam registrados, e a ficha muda pela mão do assessor, porque pedem dados que a anotação não traz.
 - **O plano não muda com o evento:** as correções já feitas são refeitas, nas mesmas datas, sobre os fatos novos; o ensaio de toda versão passa a usar os fatos de hoje. Na demo, `familiaRiveraCadastrada` (Ana no país A) + o evento "Ana → país B" = `familiaRivera`.
+
+Precisões (fatia 10, `src/dominio/ensaio/checagens.ts`):
+- **Futuros checados:** o titular morre no mesmo evento que **uma** outra pessoa da família, uma de cada vez (um futuro por pessoa), enumerados sem sorteio. Dois ou mais mortos junto com o titular ficam fora (risco residual).
+- **No futuro, quem morreu** sai da família, dos tutores, dos representantes e das designações (a previdência dele entra no inventário). A parte dele no plano segue a partilha sem plano do país do titular entre os que ficam (texto da A-1 e da B-1). Sem plano, o próprio ensaio refaz a partilha.
+- **Checagem quebrada** = alerta grave que o futuro traz e o ensaio de hoje não tem: `tutor-unico` (menor sem tutor indicado vivo), `herdeiro-no-exterior` (quem mora fora passa a receber sem representante), `uniao-sem-escritura` (o companheiro sem escritura passa a receber pelo inventário) e `morte-simultanea` (a parte fica sem ninguém pela partilha). A checagem cita a regra do alerta. O que passa não aparece.
+- **Mudança de país não é futuro checado:** ela chega como sinal e refaz o ensaio; mudar qualquer herdeiro de país quebraria todo plano.
 
 ## Eventos
 `PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `DocumentoRecebido` · `BiometriaConfirmada` · `ConfirmaçãoRecebida` · `DocumentoPedido` · `VerificacaoConcluida` · `ContestaçãoAberta` · `ContestacaoDecidida` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`

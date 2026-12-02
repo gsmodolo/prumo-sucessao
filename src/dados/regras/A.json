@@ -6,7 +6,7 @@
     {
       "id": "A-1", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Partilha sem plano",
-      "texto": "Sem plano, metade do patrimônio fica com o cônjuge ou companheiro, e a outra metade é dividida em partes iguais entre os filhos. Sem filhos, tudo fica com o cônjuge ou companheiro; sem cônjuge nem companheiro, tudo fica com os filhos.",
+      "texto": "Sem plano, metade do patrimônio fica com o cônjuge ou companheiro, e a outra metade é dividida em partes iguais entre os filhos. Sem filhos, tudo fica com o cônjuge ou companheiro; sem cônjuge nem companheiro, tudo fica com os filhos. A parte de um beneficiário do plano que morre no mesmo evento que o titular segue esta mesma partilha entre os que ficam.",
       "efeito": { "tipo": "partilha-padrao", "fracaoConjuge": 0.5 }
     },
     {

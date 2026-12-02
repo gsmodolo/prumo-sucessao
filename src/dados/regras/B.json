@@ -6,7 +6,7 @@
     {
       "id": "B-1", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Partilha sem plano",
-      "texto": "Sem plano, um quarto do patrimônio fica com o cônjuge ou companheiro, e o resto é dividido em partes iguais entre os filhos.",
+      "texto": "Sem plano, um quarto do patrimônio fica com o cônjuge ou companheiro, e o resto é dividido em partes iguais entre os filhos. A parte de um beneficiário do plano que morre no mesmo evento que o titular segue esta mesma partilha entre os que ficam.",
       "efeito": { "tipo": "partilha-padrao", "fracaoConjuge": 0.25 }
     },
     {
