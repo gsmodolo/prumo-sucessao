@@ -61,7 +61,7 @@ export function Cartorio({ familia, plano, regras, data }: { familia: Familia; p
     );
   }
 
-  const { caso, eventos, dia, retorno, escolhas } = demo;
+  const { caso, eventos, dia, retorno, escolhas, ensaioNaAbertura = null } = demo;
   const naDecisao = caso.estado === "em-decisao" || caso.estado === "executado" || caso.estado === "negado";
   const regra = regras.find((r) => r.id === caso.regra.id && r.versao === caso.regra.versao);
 
@@ -99,7 +99,7 @@ export function Cartorio({ familia, plano, regras, data }: { familia: Familia; p
 
       <Trilho caso={caso} eventos={eventos} />
 
-      {naDecisao && <DecisaoDoCaso caso={caso} familia={familia} plano={plano} regras={regras} escolhas={escolhas} />}
+      {naDecisao && <DecisaoDoCaso caso={caso} familia={familia} plano={plano} regras={regras} escolhas={escolhas} ensaioNaAbertura={ensaioNaAbertura} />}
 
       <div className="caso__colunas">
         <div>

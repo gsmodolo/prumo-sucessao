@@ -19,6 +19,7 @@ import {
 } from "../dominio";
 import { Auditoria } from "./Auditoria";
 import { Cartorio } from "./Cartorio";
+import { pendenciasDaRivera } from "./carteiraDemo";
 import { useCasoDemo } from "./casoDemo";
 import { EnsaioDaFamilia, type Modo } from "./Ensaio";
 import { Ficha } from "./Ficha";
@@ -88,7 +89,8 @@ function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas }
       mudarHistorico(refazerHistorico(aplicarEventos(familiaRiveraCadastrada, s.eventos), planoRiveraV1, dataPlanoRiveraV1, historico));
     }
   };
-  const abertas = sinais.suspeitas.filter((x) => x.estado === "aberta").length;
+  // A mesma conta da carteira: a anotação por ler também é uma mudança por conferir.
+  const pendentes = pendenciasDaRivera(sinais);
   // Com o caso sucessório aberto, os fatos ficam como estavam na abertura: o caso executa o que ensaiou.
   const fatosTravados =
     demo && planoTravado(demo.caso) ? `Inventário aberto em ${dataPorExtenso(demo.caso.abertoEm)}. A família fica como estava nessa data.` : null;
@@ -115,7 +117,7 @@ function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas }
 
 
   const abasComContagem = visiveis.map((a) =>
-    a.id === "sinais" ? { ...a, contagem: { n: abertas, leitor: abertas === 1 ? "mudança por conferir" : "mudanças por conferir" } } : a,
+    a.id === "sinais" ? { ...a, contagem: { n: pendentes.total, leitor: pendentes.total === 1 ? "mudança por conferir" : "mudanças por conferir" } } : a,
   );
 
   return (
@@ -154,6 +156,7 @@ function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas }
             sinais={sinais}
             travado={fatosTravados}
             anotacaoExemplo={anotacaoReuniaoRivera}
+            anotacaoPorLer={pendentes.anotacaoPorLer}
             aoMudar={mudarSinais}
             aoRecomecar={() => {
               setSinais(sinaisVazios);

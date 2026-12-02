@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ensaiar } from "../dominio";
 import { familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { agruparPorPrazo, comparar, prazoDaUltimaParte, faixaDeMeses, faixaDeReais, juntar, prazoPorExtenso, reais, veredito, vinculoPorExtenso } from "./formato";
+import { agruparPorPrazo, comparar, lugarDosRotulos, prazoDaUltimaParte, inicioDoPrazoFinal, faixaDeMeses, faixaDeReais, juntar, prazoPorExtenso, reais, veredito, vinculoPorExtenso } from "./formato";
 
 describe("faixas, nunca número exato", () => {
   it("o prazo sai como intervalo de meses", () => {
@@ -146,5 +146,36 @@ describe("a diferença entre os cenários, que é o valor do plano", () => {
 
   it("os números da frase de resposta são marcados para leitura rápida", () => {
     expect(veredito(comPlano, familiaRivera).dados).toEqual(["R$ 2,7 milhões", "4 pessoas", "3 anos"]);
+  });
+});
+
+describe("prazo final do cenário", () => {
+  it("com alguém recebendo com atraso, diz que o prazo final já conta o atraso", () => {
+    const comPlano = ensaiar(familiaRivera, planoRiveraV1, regrasDemo, "2026-12-01");
+    expect(veredito(comPlano, familiaRivera).atencao).toMatch(/com atraso/);
+    expect(inicioDoPrazoFinal(comPlano)).toBe("Com o atraso, todos recebem em até");
+  });
+
+  it("sem atraso, só o prazo", () => {
+    const v2 = ensaiar(familiaRivera, planoRiveraV1, regrasDemo, "2026-12-01");
+    const semAtraso = { ...v2, alertas: v2.alertas.filter((a) => a.gravidade !== "alta") };
+    expect(inicioDoPrazoFinal(semAtraso)).toBe("Todos recebem em até");
+  });
+});
+
+describe("rótulos da régua", () => {
+  const r = (ini: number, fim: number, texto: string) => ({ ini, fim, texto });
+
+  it("duas faixas curtas do mesmo herdeiro: o segundo rótulo desce para baixo da barra, sem sobrepor", () => {
+    const l = lugarDosRotulos([r(1 / 42, 2 / 42, "Previdência privada, 1 a 2 meses"), r(6 / 42, 12 / 42, "Imóvel, 6 a 12 meses")]);
+    expect(l.map((x) => x.abaixo)).toEqual([false, true]);
+  });
+
+  it("faixas longe uma da outra ficam as duas acima; perto do fim, o rótulo fica antes do fim da barra", () => {
+    const l = lugarDosRotulos([r(1 / 42, 2 / 42, "Previdência privada, 1 a 2 meses"), r(18 / 42, 36 / 42, "18 a 36 meses")]);
+    expect(l).toEqual([
+      { abaixo: false, antes: false },
+      { abaixo: false, antes: true },
+    ]);
   });
 });

@@ -1,8 +1,8 @@
 // Textos do cartório: frases montadas só a partir do caso que o motor devolveu (sem recomendar nada).
 import { describe, expect, it } from "vitest";
 import { cartorioRivera, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { type Caso, type Comando, abrirCaso, emitirParecer, executarSaida, linguagemDeRecomendacao, transicionar, verificar } from "../dominio";
-import { andamentoParaOHerdeiro, dinheiro, eventoPorExtenso, faltasDoCaso, justificativaDoParecer, resumoDaCadeia, resumoDoCaso } from "./formatoCartorio";
+import { type Caso, type Comando, abrirCaso, ensaiar, emitirParecer, executarSaida, linguagemDeRecomendacao, transicionar, verificar } from "../dominio";
+import { andamentoParaOHerdeiro, pagoComoSimulado, dinheiro, eventoPorExtenso, faltasDoCaso, justificativaDoParecer, resumoDaCadeia, resumoDoCaso } from "./formatoCartorio";
 
 const nomeDe = (id: string) =>
   ({ carlos: "Carlos", helena: "Helena", ana: "Ana", bruno: "Bruno", sofia: "Sofia", marta: "Marta", analista: "o analista" })[id] ?? id;
@@ -116,5 +116,26 @@ describe("textos da decisão, da saída e da auditoria", () => {
     expect(resumoDaCadeia({ ok: true, registros: 1, ultimo: "x" })).toBe("1 registro conferido. Nenhum foi alterado.");
     expect(resumoDaCadeia({ ok: true, registros: 14, ultimo: "x" })).toBe("14 registros conferidos. Nenhum foi alterado.");
     expect(resumoDaCadeia({ ok: false, n: 6, motivo: "O registro 6 não aponta o hash do registro anterior." })).toBe("Alteração encontrada no registro 6.");
+  });
+});
+
+describe("selo do pagamento: compara com a simulação guardada na abertura, não com uma conta refeita", () => {
+  const ensaioNaAbertura = ensaiar(familiaRivera, planoRiveraV1, regrasDemo, "2026-12-02");
+
+  it("diz igual quando o pago é a simulação da abertura, mesmo com as chaves em outra ordem", () => {
+    const copia = JSON.parse(JSON.stringify(ensaioNaAbertura));
+    const reordenado = Object.fromEntries(Object.entries(copia).reverse());
+    expect(pagoComoSimulado(copia, ensaioNaAbertura)).toBe("igual");
+    expect(pagoComoSimulado(reordenado as unknown as typeof ensaioNaAbertura, ensaioNaAbertura)).toBe("igual");
+  });
+
+  it("diz difere quando uma parcela paga não bate com a simulação", () => {
+    const pago = JSON.parse(JSON.stringify(ensaioNaAbertura));
+    pago.recebimentos[0].valor += 1;
+    expect(pagoComoSimulado(pago, ensaioNaAbertura)).toBe("difere");
+  });
+
+  it("sem a simulação da abertura guardada, não afirma nada", () => {
+    expect(pagoComoSimulado(ensaioNaAbertura, null)).toBeNull();
   });
 });

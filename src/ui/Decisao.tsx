@@ -21,7 +21,7 @@ import {
 import { emitirParecerDemo, escolherSaida, executar, executarSaidaDemo, nomeNoCaso } from "./casoDemo";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
 import { dataPorExtenso } from "./formato";
-import { NOME_DA_DECISAO, dinheiro, justificativaDoParecer, somarEmCentavos } from "./formatoCartorio";
+import { NOME_DA_DECISAO, dinheiro, justificativaDoParecer, pagoComoSimulado, somarEmCentavos } from "./formatoCartorio";
 import "./decisao.css";
 
 const nomeDe = nomeNoCaso;
@@ -49,12 +49,15 @@ export function DecisaoDoCaso({
   plano,
   regras,
   escolhas,
+  ensaioNaAbertura,
 }: {
   caso: Caso;
   familia: Familia;
   plano: Plano;
   regras: Regra[];
   escolhas: EscolhaDeSaida[];
+  /** A simulação guardada quando o inventário abriu: o selo do pagamento compara com ela. */
+  ensaioNaAbertura: Ensaio | null;
 }) {
   const ensaio = distribuicaoDoCaso(familia, plano, regras, caso);
   return (
@@ -70,7 +73,7 @@ export function DecisaoDoCaso({
           ))}
         </div>
       </section>
-      {caso.estado !== "negado" && ensaio && <SaidaDoCaso caso={caso} familia={familia} plano={plano} regras={regras} ensaio={ensaio} escolhas={escolhas} />}
+      {caso.estado !== "negado" && ensaio && <SaidaDoCaso caso={caso} familia={familia} plano={plano} regras={regras} ensaio={ensaio} escolhas={escolhas} ensaioNaAbertura={ensaioNaAbertura} />}
     </>
   );
 }
@@ -214,6 +217,7 @@ function SaidaDoCaso({
   regras,
   ensaio,
   escolhas,
+  ensaioNaAbertura,
 }: {
   caso: Caso;
   familia: Familia;
@@ -221,6 +225,7 @@ function SaidaDoCaso({
   regras: Regra[];
   ensaio: Ensaio;
   escolhas: EscolhaDeSaida[];
+  ensaioNaAbertura: Ensaio | null;
 }) {
   const executado = caso.execucao;
   const previa = calcularSaidas(ensaio, familia, regras, escolhas);
@@ -230,7 +235,8 @@ function SaidaDoCaso({
   const soma = (f: (s: Saida) => number) => somarEmCentavos(saidas.map(f));
   const total = { posicao: soma((s) => s.posicao), penalidade: soma((s) => s.penalidade), liquido: soma((s) => s.liquido) };
   const resgates = saidas.filter((s) => s.tipo === "resgate");
-  const igualAoEnsaio = executado ? JSON.stringify(executado.distribuicao) === JSON.stringify(ensaiar(familia, plano, regras, caso.abertoEm)) : null;
+  // Compara com a simulação guardada na abertura, nunca com a mesma conta refeita agora (que não teria como diferir).
+  const selo = executado ? pagoComoSimulado(executado.distribuicao, ensaioNaAbertura) : null;
   const podeExecutar = caso.estado === "em-decisao";
 
   return (
@@ -244,10 +250,10 @@ function SaidaDoCaso({
         </p>
       </div>
 
-      {igualAoEnsaio !== null && (
-        <p className={`saida__prova${igualAoEnsaio ? "" : " saida__prova--difere"}`}>
-          {igualAoEnsaio ? <IconeOk /> : <IconeAtencao />}
-          {igualAoEnsaio
+      {selo !== null && (
+        <p className={`saida__prova${selo === "igual" ? "" : " saida__prova--difere"}`}>
+          {selo === "igual" ? <IconeOk /> : <IconeAtencao />}
+          {selo === "igual"
             ? `Pago exatamente como na simulação do ${caso.planoVersao === null ? "cenário sem plano" : `plano versão ${caso.planoVersao}`} na data do óbito, parcela por parcela.`
             : "O que foi pago difere da simulação."}
         </p>

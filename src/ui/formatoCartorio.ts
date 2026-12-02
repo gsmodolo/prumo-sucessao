@@ -1,8 +1,27 @@
 // Textos do cartório: só descrevem o caso que o motor devolveu. Nada aqui decide nem recomenda.
-import { type Canal, type Caso, type Decisao, type EstadoCaso, type EventoCaso, type Papel, type Regra, type Verificacao, parecerVigente } from "../dominio";
+import { type Canal, type Caso, type Decisao, type Ensaio, type EstadoCaso, type EventoCaso, type Papel, type Regra, type Verificacao, parecerVigente } from "../dominio";
 import { dataPorExtenso, juntar, reais } from "./formato";
 
 type NomeDe = (id: string) => string;
+
+/** Igualdade de conteúdo, sem depender da ordem das chaves (o que volta do navegador pode vir em outra ordem). */
+function mesmoConteudo(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  if (ka.length !== Object.keys(b).length) return false;
+  return ka.every((k) => Object.hasOwn(b, k) && mesmoConteudo((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+/**
+ * O selo do pagamento: compara o que foi pago com a simulação guardada quando o inventário abriu (antes de o
+ * caso existir), nunca com uma conta refeita agora. Sem a simulação guardada, não afirma nada.
+ */
+export function pagoComoSimulado(pago: Ensaio, simulacaoNaAbertura: Ensaio | null): "igual" | "difere" | null {
+  if (!simulacaoNaAbertura) return null;
+  return mesmoConteudo(pago, simulacaoNaAbertura) ? "igual" : "difere";
+}
 
 /** Dias corridos de `de` até `ate` (datas ISO). */
 export function diasEntre(de: string, ate: string): number {

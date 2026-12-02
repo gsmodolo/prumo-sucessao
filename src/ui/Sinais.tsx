@@ -39,6 +39,8 @@ interface Props {
   travado: string | null;
   /** Texto de exemplo da história da demo (FICTÍCIO). */
   anotacaoExemplo: string;
+  /** A anotação da reunião ainda não foi lida: é a pendência que a carteira conta (`pendenciasDaRivera`). */
+  anotacaoPorLer: boolean;
   aoMudar: (sinais: EstadoSinais) => void;
   /** Volta ao começo da história: sem suspeitas nem eventos. */
   aoRecomecar: () => void;
@@ -77,7 +79,7 @@ function alertas(familia: Familia, plano: Plano, regras: readonly Regra[], data:
   }
 }
 
-export function Sinais({ familia, plano, regras, data, sinais, travado, anotacaoExemplo, aoMudar, aoRecomecar, aoVerEnsaio }: Props) {
+export function Sinais({ familia, plano, regras, data, sinais, travado, anotacaoExemplo, anotacaoPorLer, aoMudar, aoRecomecar, aoVerEnsaio }: Props) {
   const paises = useMemo(() => [...new Set(regras.map((r) => r.pais))].sort(), [regras]);
   const [nota, setNota] = useState("");
   const [lendo, setLendo] = useState(false);
@@ -86,8 +88,7 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
   const abertas = sinais.suspeitas.filter((s) => s.estado === "aberta");
   const decididas = sinais.suspeitas.filter((s) => s.estado !== "aberta").reverse();
 
-  const lerNota = async () => {
-    const texto = nota.trim();
+  const lerNota = async (texto: string) => {
     if (texto === "" || lendo) return;
     setLendo(true);
     const { extraidas, origem } = await extrator(texto, familia);
@@ -147,7 +148,27 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
           {retorno && <RetornoDaDecisao retorno={retorno} familia={familia} aoVerEnsaio={aoVerEnsaio} />}
         </div>
 
-        {abertas.length === 0 ? (
+        {abertas.length === 0 && anotacaoPorLer && leitura === null ? (
+          <ul className="suspeitas">
+            <li className="pendencia suspeita">
+              <span className="estado estado--media">
+                <IconeAtencao /> Por ler
+              </span>
+              <div className="pendencia__corpo">
+                <h3>Anotação da última reunião</h3>
+                <figure className="suspeita__origem">
+                  <blockquote>{anotacaoExemplo}</blockquote>
+                  <figcaption>Ainda não lida</figcaption>
+                </figure>
+              </div>
+              <div className="suspeita__acoes">
+                <button type="button" className="botao botao--principal" disabled={lendo} onClick={() => void lerNota(anotacaoExemplo)}>
+                  {lendo ? "Lendo…" : "Ler esta anotação"}
+                </button>
+              </div>
+            </li>
+          </ul>
+        ) : abertas.length === 0 ? (
           <p className="vazio">
             <IconeOk /> Nenhuma mudança por conferir.
           </p>
@@ -228,7 +249,7 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
               className="entrada__form"
               onSubmit={(e) => {
                 e.preventDefault();
-                void lerNota();
+                void lerNota(nota.trim());
               }}
             >
               <label className="campo campo--largo">

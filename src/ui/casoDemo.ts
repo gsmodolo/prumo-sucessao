@@ -8,6 +8,7 @@ import {
   type Caso,
   type Ancora,
   type Comando,
+  type Ensaio,
   type EscolhaDeSaida,
   type EventoCaso,
   type Familia,
@@ -16,8 +17,10 @@ import {
   type Registro,
   type Regra,
   type ResultadoCaso,
+  EnsaioImpossivel,
   abrirCaso,
   anexar,
+  ensaiar,
   emitirParecer,
   executarSaida,
   lancamentosDoCaso,
@@ -36,6 +39,11 @@ export interface CasoDemo {
   escolhas: EscolhaDeSaida[];
   /** O dia simulado do caso: cada ação acontece nele; "passar o prazo" o adianta. */
   dia: string;
+  /**
+   * A simulação "e se fosse hoje?" feita no dia do óbito, antes de o inventário abrir: o que o assessor viu.
+   * O selo do pagamento compara o que foi pago com ela. `null` se a simulação não fechava (ou guardada antes dela existir).
+   */
+  ensaioNaAbertura?: Ensaio | null;
   /** O retorno da última ação: a recusa do motor (com o porquê) ou "nada mudou" (ação repetida). */
   retorno: { tipo: "recusa" | "nada-mudou"; texto: string } | null;
 }
@@ -92,10 +100,16 @@ export function useCasoDemo(): CasoDemo | null {
 
 /** Simula o óbito do titular na data de hoje e abre o caso sobre o plano vigente, que fica travado. */
 export function abrirCasoDemo(familia: Familia, plano: Plano, regras: Regra[], data: string): string | null {
+  let ensaioNaAbertura: Ensaio | null = null;
+  try {
+    ensaioNaAbertura = ensaiar(familia, plano, regras, data);
+  } catch (erro) {
+    if (!(erro instanceof EnsaioImpossivel)) throw erro;
+  }
   const r = abrirCaso({ id: "rivera-1", familia, plano, regras, data, ...cartorioRivera });
   if (!r.ok) return r.motivo;
   const cadeia = registrar([], r.caso, r.eventos);
-  publicar({ caso: r.caso, eventos: r.eventos, cadeia, ancora: ancoraDe(cadeia), escolhas: [], dia: data, retorno: null });
+  publicar({ caso: r.caso, eventos: r.eventos, cadeia, ancora: ancoraDe(cadeia), escolhas: [], dia: data, retorno: null, ensaioNaAbertura });
   return null;
 }
 

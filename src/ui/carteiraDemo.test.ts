@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { dataPlanoRiveraV1, familiaRiveraCadastrada, planoRiveraV1, regrasDemo } from "../dados";
 import { type Historico, type Sinais, avaliarCarteira, iniciarHistorico, sinaisVazios } from "../dominio";
-import { entradasDaCarteira } from "./carteiraDemo";
+import { entradasDaCarteira, pendenciasDaRivera } from "./carteiraDemo";
 
 const HOJE = "2026-12-01";
 const inicio = iniciarHistorico(familiaRiveraCadastrada, planoRiveraV1, dataPlanoRiveraV1);
@@ -36,5 +36,18 @@ describe("carteira da demo", () => {
     const rivera = entradasDaCarteira(historico, sinais).find((e) => e.familia.id === "rivera")!;
     expect(rivera.sinaisPendentes).toBe(0);
     expect(rivera.ultimoEvento).toBe(HOJE);
+  });
+
+  it("a aba Mudanças e a carteira contam a mesma coisa: a anotação por ler é a pendência do começo", () => {
+    const aberta: Sinais = {
+      suspeitas: [{ id: "s1", tipo: "mudanca-de-pais", pessoaId: "ana", pais: "B", trecho: "a Ana vai morar no país B", fonte: "reuniao", recebidaEm: HOJE, estado: "aberta" }],
+      eventos: [],
+    };
+    expect(pendenciasDaRivera(sinaisVazios)).toEqual({ anotacaoPorLer: true, abertas: 0, total: 1 });
+    expect(pendenciasDaRivera(aberta)).toEqual({ anotacaoPorLer: false, abertas: 1, total: 1 });
+    for (const s of [sinaisVazios, aberta]) {
+      const rivera = entradasDaCarteira(historico, s).find((e) => e.familia.id === "rivera")!;
+      expect(rivera.sinaisPendentes).toBe(pendenciasDaRivera(s).total);
+    }
   });
 });

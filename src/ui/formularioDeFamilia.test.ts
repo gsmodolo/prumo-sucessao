@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { exemploDeFamiliaNova, regrasDemo } from "../dados";
 import { cadastrarFamilia } from "../dominio";
-import { doRascunho, lerValor, paraRascunho, passoDaRecusa, proximoId } from "./formularioDeFamilia";
+import { dataDigitada, dataParaDigitar, doRascunho, lerValor, paraRascunho, passoDaRecusa, proximoId } from "./formularioDeFamilia";
 
 describe("formulário de família nova", () => {
   it("lê o valor como o assessor digita, com ponto de milhar e vírgula", () => {
@@ -44,5 +44,21 @@ describe("formulário de família nova", () => {
     expect(passoDaRecusa({ campo: "pessoas.0.nome", motivo: "" })).toBe(1);
     expect(proximoId("pessoa", [{ id: "pessoa-1" }, { id: "pessoa-3" }])).toBe("pessoa-4");
     expect(proximoId("bem", [])).toBe("bem-1");
+  });
+
+  it("a data se digita dd/mm/aaaa, em qualquer navegador, e vai ao motor como aaaa-mm-dd", () => {
+    expect(dataDigitada("02/12/1990")).toBe("1990-12-02");
+    expect(dataDigitada(" 2/3/1990 ")).toBe("1990-03-02");
+    expect(dataDigitada("1990-12-02")).toBe("1990-12-02");
+    expect(dataDigitada("")).toBe("");
+    expect(dataDigitada("31/02")).toBe("31/02"); // incompleta: o motor diz que a data não existe
+    expect(dataParaDigitar("1990-12-02")).toBe("02/12/1990");
+    expect(dataParaDigitar("")).toBe("");
+  });
+
+  it("o exemplo preenchido mostra as datas no formato brasileiro e volta igual ao motor", () => {
+    const f = doRascunho(exemploDeFamiliaNova);
+    expect(f.titular.nascimento).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+    expect(paraRascunho(f, "x").titular.nascimento).toBe(exemploDeFamiliaNova.titular.nascimento);
   });
 });

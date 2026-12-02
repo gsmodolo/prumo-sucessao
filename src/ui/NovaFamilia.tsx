@@ -219,8 +219,10 @@ export function NovaFamilia({ regras, entradas }: Props) {
                   {(p) => (
                     <input
                       {...p}
-                      type="date"
-                      max={data}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      placeholder="dd/mm/aaaa"
                       value={form.titular.nascimento}
                       onChange={(e) => mudar({ ...form, titular: { ...form.titular, nascimento: e.target.value } })}
                     />
@@ -269,7 +271,17 @@ export function NovaFamilia({ regras, entradas }: Props) {
                         )}
                       </Campo>
                       <Campo id={`${campo}.nascimento`} rotulo="Nascimento" erro={erroDe(`${campo}.nascimento`)}>
-                        {(p) => <input {...p} type="date" max={data} value={pessoa.nascimento} onChange={(e) => mudarPessoa(i, { nascimento: e.target.value })} />}
+                        {(p) => (
+                          <input
+                            {...p}
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            placeholder="dd/mm/aaaa"
+                            value={pessoa.nascimento}
+                            onChange={(e) => mudarPessoa(i, { nascimento: e.target.value })}
+                          />
+                        )}
                       </Campo>
                       <Campo id={`${campo}.residencia`} rotulo="Mora no país" erro={erroDe(`${campo}.residencia`)}>
                         {(p) => (
@@ -421,7 +433,12 @@ export function NovaFamilia({ regras, entradas }: Props) {
                     </Campo>
                   )}
                   {form.bens.length > 1 && (
-                    <button type="button" className="botao-texto cadastro__tirar" onClick={() => mudar({ ...form, bens: form.bens.filter((_, j) => j !== i) })}>
+                    <button
+                      type="button"
+                      className="botao-texto cadastro__tirar"
+                      aria-label={`Tirar este bem, ${bem.descricao.trim() || `bem ${i + 1}`}`}
+                      onClick={() => mudar({ ...form, bens: form.bens.filter((_, j) => j !== i) })}
+                    >
                       Tirar este bem
                     </button>
                   )}

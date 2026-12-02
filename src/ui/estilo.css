@@ -523,6 +523,13 @@ input {
   text-decoration: none;
   color: var(--tinta-2);
 }
+/* No toque, o nome da raia e o estado que leva à pendência têm alvo de 44 px (como a carteira). */
+@media (pointer: coarse) {
+  .raia__nome,
+  a.estado {
+    min-height: 44px;
+  }
+}
 .raia__vinculo {
   font-size: 13px;
   color: var(--tinta-2);
@@ -622,6 +629,11 @@ input {
 .faixa__rotulo--antes {
   left: auto;
   right: 6px; /* folga para não encostar no fio de prumo */
+}
+/* Quando colidiria com o rótulo da faixa anterior da mesma raia, desce para baixo da barra. */
+.faixa__rotulo--abaixo {
+  bottom: auto;
+  top: calc(100% + 4px);
 }
 
 /* Estado: sempre cor + ícone + texto */

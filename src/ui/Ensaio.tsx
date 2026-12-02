@@ -17,6 +17,8 @@ import {
   prazoPorExtenso,
   primeiroNome,
   reais,
+  inicioDoPrazoFinal,
+  lugarDosRotulos,
   ultimoMes,
   veredito,
   vinculoPorExtenso,
@@ -130,7 +132,7 @@ function Cenarios({
                 "Monte o plano na aba Plano."
               ) : r.ok ? (
                 <>
-                  Todos recebem em até <b>{prazoPorExtenso(ultimoMes(r.ensaio))}</b>
+                  {inicioDoPrazoFinal(r.ensaio)} <b>{prazoPorExtenso(ultimoMes(r.ensaio))}</b>
                   <br />
                   Custo de <b>{faixaDeReais(custoTotal(r.ensaio))}</b>
                 </>
@@ -228,6 +230,7 @@ function Regua({
                 <path d="M6 0v4" />
                 <path d="M6 4 11 9.5 6 18 1 9.5Z" />
               </svg>
+              {/* Na régua, a barra vermelha já mostra o atraso; o texto curto cabe no celular. */}
               Todos recebem em até {prazoPorExtenso(prumo)}
             </span>
           </span>
@@ -303,6 +306,11 @@ function Raia({
   const [aberta, setAberta] = useState(false);
   const id = useId();
   const momentos = agruparPorPrazo(r.parcelas);
+  // Com mais de uma faixa na raia, o rótulo diz de qual bem é cada uma (se for um só).
+  const qualDe = (m: Momento) => (momentos.length > 1 && m.descricoes.length === 1 ? `${m.descricoes[0]}, ` : "");
+  const lugares = lugarDosRotulos(
+    momentos.map((m) => ({ ini: m.prazoMeses.min / escala, fim: m.prazoMeses.max / escala, texto: qualDe(m) + faixaDeMeses(m.prazoMeses) })),
+  );
   const estadoDo = (m: Momento): Estado => alertas.find((x) => m.regras.some((c) => mesma(c, x.regra)))?.gravidade ?? "ok";
   const situacao = pior(alertas);
   const Icone = ICONE[situacao];
@@ -339,8 +347,8 @@ function Raia({
         {momentos.map((m, i) => {
           const ini = m.prazoMeses.min / escala;
           const fim = m.prazoMeses.max / escala;
-          // Com mais de uma faixa na raia, o rótulo diz de qual bem é cada uma (se for um só).
-          const qual = momentos.length > 1 && m.descricoes.length === 1 ? `${m.descricoes[0]}, ` : "";
+          const qual = qualDe(m);
+          const lugar = lugares[i]!;
           return (
             <span
               key={i}
@@ -348,7 +356,7 @@ function Raia({
               style={{ left: pct(ini), width: `max(8px, ${pct(fim - ini)})` }}
               title={`${m.descricoes.join(", ")}: ${faixaDeMeses(m.prazoMeses)}`}
             >
-              <span className={`faixa__rotulo${fim > 0.62 ? " faixa__rotulo--antes" : ""}`}>
+              <span className={`faixa__rotulo${lugar.antes ? " faixa__rotulo--antes" : ""}${lugar.abaixo ? " faixa__rotulo--abaixo" : ""}`}>
                 {qual && <span className="faixa__qual">{qual}</span>}
                 {faixaDeMeses(m.prazoMeses)}
               </span>
