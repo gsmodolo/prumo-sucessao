@@ -28,6 +28,7 @@ import { useCasoDemo } from "./casoDemo";
 import { EnsaioDaFamilia, type Modo } from "./Ensaio";
 import { Ficha } from "./Ficha";
 import { Marca } from "./Marca";
+import { Rodape } from "./Rodape";
 import { Sinais } from "./Sinais";
 import { Versoes } from "./Versoes";
 import type { Aba, Papel } from "./rota";
@@ -49,10 +50,10 @@ function tentar(familia: Familia, plano: Plano | null, data: string): Resultado 
 }
 
 const ABAS: { id: Aba; rotulo: string }[] = [
-  { id: "ensaio", rotulo: "Ensaio" },
-  { id: "sinais", rotulo: "Sinais" },
-  { id: "familia", rotulo: "Família e plano" },
-  { id: "versoes", rotulo: "Versões" },
+  { id: "ensaio", rotulo: "E se fosse hoje?" },
+  { id: "sinais", rotulo: "Mudanças" },
+  { id: "familia", rotulo: "Família" },
+  { id: "versoes", rotulo: "Plano" },
   { id: "cartorio", rotulo: "Cartório" },
   { id: "auditoria", rotulo: "Auditoria" },
   { id: "provas", rotulo: "Provas" },
@@ -97,7 +98,8 @@ export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel
   };
   const abertas = sinais.suspeitas.filter((x) => x.estado === "aberta").length;
   // Com o caso sucessório aberto, os fatos ficam como estavam na abertura: o caso executa o que ensaiou.
-  const fatosTravados = demo && planoTravado(demo.caso) ? "Há um caso sucessório aberto: os fatos da família ficam como estavam na abertura do caso." : null;
+  const fatosTravados =
+    demo && planoTravado(demo.caso) ? `Inventário aberto em ${dataPorExtenso(demo.caso.abertoEm)}. A família fica como estava nessa data.` : null;
   const ultimoEvento = sinais.eventos.at(-1)?.confirmadoEm;
   const aoVersionar = (mudancas: Mudanca[]): string[] => {
     // Com um caso sucessório aberto, quem diz se o plano pode mudar é o cartório (invariante 5).
@@ -159,7 +161,7 @@ export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel
                 {titular.nome}, {idadeEm(titular.nascimento, data)} anos
               </dd>
             </div>
-            <div>
+            <div className="mastro__dado--extra">
               <dt>Residência</dt>
               <dd>País {titular.residencia}</dd>
             </div>
@@ -167,23 +169,17 @@ export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel
               <dt>Patrimônio</dt>
               <dd>{reais(patrimonio)}</dd>
             </div>
-            <div>
-              <dt>Herdeiros no plano</dt>
+            <div className="mastro__dado--extra">
+              <dt>Herdeiros</dt>
               <dd>{plano.beneficiarios.length}</dd>
             </div>
             <div>
               <dt>Plano</dt>
               <dd>Versão {plano.versao}</dd>
             </div>
-            <div>
-              <dt>Último evento confirmado</dt>
-              <dd>{ultimoEvento ? <time dateTime={ultimoEvento}>{dataPorExtenso(ultimoEvento)}</time> : "Nenhum desde o plano"}</dd>
-            </div>
-            <div>
-              <dt>Data-base</dt>
-              <dd>
-                <time dateTime={data}>{dataPorExtenso(data)}</time>
-              </dd>
+            <div className="mastro__dado--extra">
+              <dt>Última mudança</dt>
+              <dd>{ultimoEvento ? <time dateTime={ultimoEvento}>{dataPorExtenso(ultimoEvento)}</time> : "Nenhuma desde o plano"}</dd>
             </div>
           </dl>
 
@@ -205,7 +201,7 @@ export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel
                 {a.id === "sinais" && abertas > 0 && (
                   <span className="abas__contagem">
                     {abertas}
-                    <span className="so-leitor"> {abertas === 1 ? "suspeita aberta" : "suspeitas abertas"}</span>
+                    <span className="so-leitor"> {abertas === 1 ? "mudança por conferir" : "mudanças por conferir"}</span>
                   </span>
                 )}
               </button>
@@ -282,10 +278,7 @@ export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel
       </main>
 
       <footer className="rodape">
-        <p>
-          Pessoas, países e regras desta demonstração são inventados. O Prumo explica as regras e mostra o efeito do plano; não
-          dá orientação jurídica nem de investimento. Hacklab Glina 2026.
-        </p>
+        <Rodape />
       </footer>
     </>
   );

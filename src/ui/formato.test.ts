@@ -32,6 +32,11 @@ describe("faixas, nunca número exato", () => {
     expect(reais(800)).toBe("R$ 800");
   });
 
+  it("a partir de 10 milhões, uma casa decimal basta", () => {
+    expect(reais(126_780_000)).toBe("R$ 126,8 milhões");
+    expect(reais(12_000_000)).toBe("R$ 12 milhões");
+  });
+
   it("perto de um milhão, o arredondamento sobe de unidade em vez de escrever mil mil", () => {
     expect(reais(999_600)).toBe("R$ 1 milhão");
     expect(reais(999_001, Math.ceil)).toBe("R$ 1 milhão");

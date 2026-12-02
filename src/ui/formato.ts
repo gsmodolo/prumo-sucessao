@@ -10,12 +10,13 @@ export function faixaDeMeses({ min, max }: Faixa): string {
   return `${min} a ${max} meses`;
 }
 
-/** Valor por extenso curto: R$ 800, R$ 525 mil, R$ 1,44 milhão. */
+/** Valor por extenso curto: R$ 800, R$ 525 mil, R$ 1,44 milhão, R$ 126,8 milhões. */
 export function reais(v: number, arredondar: (x: number) => number = Math.round): string {
   // A unidade é escolhida depois de arredondar, para 999.600 virar "1 milhão", e não "1.000 mil".
   const mil = arredondar(v / 1_000);
   if (mil >= 1_000) {
-    const milhoes = arredondar(v / 10_000) / 100;
+    // Até 10 milhões, duas casas ("R$ 1,44 milhão"); depois, uma basta ("R$ 126,8 milhões").
+    const milhoes = v >= 10_000_000 ? arredondar(v / 100_000) / 10 : arredondar(v / 10_000) / 100;
     return `R$ ${decimal(milhoes, 2)} ${milhoes < 2 ? "milhão" : "milhões"}`;
   }
   const unidades = arredondar(v);

@@ -11,19 +11,20 @@ import { entradasDaCarteira } from "./carteiraDemo";
 import { dataPorExtenso, reais } from "./formato";
 import { IconeAtencao, IconeOk, IconeRelogio } from "./Icones";
 import { Marca } from "./Marca";
+import { Rodape } from "./Rodape";
 import "./carteira.css";
 
 const ORDEM: EstadoDoPlano[] = ["pode-estar-velho", "quebrado", "ok-ate-ultimo-evento"];
 
 const ESTADO: Record<EstadoDoPlano, { rotulo: string; classe: string; Icone: () => React.JSX.Element }> = {
-  "pode-estar-velho": { rotulo: "Pode estar velho", classe: "estado--media", Icone: IconeRelogio },
-  quebrado: { rotulo: "Quebrado", classe: "estado--alta", Icone: IconeAtencao },
-  "ok-ate-ultimo-evento": { rotulo: "Ok até o último evento", classe: "estado--ok", Icone: IconeOk },
+  "pode-estar-velho": { rotulo: "A rever", classe: "estado--media", Icone: IconeRelogio },
+  quebrado: { rotulo: "Pendência grave", classe: "estado--alta", Icone: IconeAtencao },
+  "ok-ate-ultimo-evento": { rotulo: "Ok até a última mudança", classe: "estado--ok", Icone: IconeOk },
 };
 
 type Filtro = "atencao" | "todas";
 
-/** Números em seminegrito, como num relatório: "7 de 50 planos podem estar velhos." */
+/** Números em seminegrito, como num relatório: "11 de 50 famílias pedem atenção." */
 const comNumeros = (frase: string) => frase.split(/(\d+)/).map((p, i) => (i % 2 ? <b key={i}>{p}</b> : p));
 
 function lerAvisoDeReinicio(): boolean {
@@ -80,18 +81,12 @@ export function Carteira() {
               <dd>{total}</dd>
             </div>
             <div>
-              <dt>Patrimônio acompanhado</dt>
-              <dd>{reais(carteira.patrimonio)}</dd>
-            </div>
-            <div>
               <dt>Pedem atenção</dt>
               <dd>{pedemAtencao}</dd>
             </div>
             <div>
-              <dt>Data-base</dt>
-              <dd>
-                <time dateTime={data}>{dataPorExtenso(data)}</time>
-              </dd>
+              <dt>Patrimônio</dt>
+              <dd>{reais(carteira.patrimonio)}</dd>
             </div>
           </dl>
         </div>
@@ -100,7 +95,7 @@ export function Carteira() {
       <main className="pagina carteira">
         {reiniciada && (
           <p className="carteira__aviso" role="status">
-            A demo voltou ao começo: a Ana ainda mora no país A, o plano da Rivera está na versão 1 e não há caso aberto.
+            Demonstração reiniciada.
           </p>
         )}
 
@@ -108,10 +103,7 @@ export function Carteira() {
           <h2 id="carteira-resumo" className="veredito__resumo">
             {comNumeros(carteira.resumo)}
           </h2>
-          <p className="veredito__atencao">
-            {contagem.quebrado === 1 ? "1 está quebrado" : `${contagem.quebrado} estão quebrados`}, e {contagem["ok-ate-ultimo-evento"]} estão ok até
-            o último evento confirmado.
-          </p>
+          {pedemAtencao > 0 && <p className="veredito__atencao">{detalheDaAtencao(contagem["pode-estar-velho"], contagem.quebrado)}</p>}
 
           <div className="carteira__fileira" aria-hidden="true">
             {ordenadas.map((l) => (
@@ -143,9 +135,9 @@ export function Carteira() {
             <thead>
               <tr>
                 <th scope="col">Família</th>
-                <th scope="col">Estado do plano</th>
-                <th scope="col">Por quê</th>
-                <th scope="col">Último evento confirmado</th>
+                <th scope="col">Situação</th>
+                <th scope="col">Motivo</th>
+                <th scope="col">Última mudança</th>
                 <th scope="col">Plano</th>
               </tr>
             </thead>
@@ -155,21 +147,24 @@ export function Carteira() {
               ))}
             </tbody>
           </table>
-          <p className="tabela__rodape">
-            Nesta demonstração, só a família Rivera abre a ficha completa; as outras {total - 1} dão escala à carteira. O estado de cada uma
-            sai do mesmo ensaio da ficha, com as regras dos países A e B (FICTÍCIAS).
-          </p>
+          <p className="tabela__rodape">Na demonstração, só a família Rivera abre.</p>
         </section>
       </main>
 
       <footer className="rodape">
-        <p>
-          Pessoas, países e regras desta demonstração são inventados. O Prumo explica as regras e mostra o efeito do plano; não dá
-          orientação jurídica nem de investimento. Hacklab Glina 2026.
-        </p>
+        <Rodape />
       </footer>
     </>
   );
+}
+
+/** A segunda linha do título: de onde vêm os que pedem atenção. */
+function detalheDaAtencao(rever: number, graves: number): string {
+  const partes = [
+    rever > 0 ? `${rever} ${rever === 1 ? "tem mudança" : "têm mudança"} por conferir` : "",
+    graves > 0 ? `${graves} ${graves === 1 ? "tem" : "têm"} pendência grave` : "",
+  ].filter(Boolean);
+  return `${partes.join(" e ")}.`.replace(/^./, (c) => c.toUpperCase());
 }
 
 function Linha({ linha: l }: { linha: LinhaDaCarteira }) {
@@ -197,10 +192,10 @@ function Linha({ linha: l }: { linha: LinhaDaCarteira }) {
       <td className={l.ultimoEvento ? undefined : "carteira__sem-evento"}>
         {l.ultimoEvento ? (
           <>
-            em <time dateTime={l.ultimoEvento}>{dataPorExtenso(l.ultimoEvento)}</time>
+            <time dateTime={l.ultimoEvento}>{dataPorExtenso(l.ultimoEvento)}</time>
           </>
         ) : (
-          <span className="tabela__nota tabela__nota--linha">Nenhum desde o plano</span>
+          <span className="tabela__nota tabela__nota--linha">Nenhuma desde o plano</span>
         )}
       </td>
       <td>
