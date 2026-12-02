@@ -20,20 +20,23 @@ describe("a Lina explica a v1 × v2 da família Rivera", () => {
   const [e1, e2] = ensaiosV1V2(correcaoRivera)!;
   const lina = explicarDiferenca(e1, e2, correcaoRivera);
 
-  it("resume em uma frase: quantas pendências, o prazo final e o custo", () => {
+  it("resume em frases curtas: quantas pendências, o prazo final e o custo, nos números da tela", () => {
     expect(lina.resumo).toBe(
-      "Na versão 1, 3 pendências atrasavam ou punham em risco a herança. Na versão 2, nenhuma. " +
-        "O último herdeiro terminaria de receber em até 12 meses, e não mais em até 36. " +
-        "O custo estimado passa de R$ 166.950 a R$ 292.650 para R$ 136.500 a R$ 231.750.",
+      "A versão 1 tinha 3 pendências, e a versão 2 não tem nenhuma. " +
+        "O prazo para todos receberem cai de 3 anos para 1 ano. " +
+        "O custo cai de R$ 166 mil a R$ 293 mil para R$ 136 mil a R$ 232 mil.",
     );
+    // O mesmo formato da simulação e da comparação: nada de "R$ 166.950".
+    expect(lina.resumo).not.toMatch(/R\$ \d{1,3}\.\d{3}/);
   });
 
-  it("explica cada pendência resolvida citando a regra e o efeito no prazo", () => {
+  it("explica cada pendência resolvida pela pessoa e pelo efeito no prazo; a regra fica no ponto, fora da frase", () => {
     expect(lina.pontos).toEqual([
-      { herdeiroId: "helena", regra: "A-5", texto: "A união de Helena Duarte com o titular agora tem escritura. A regra A-5 deixa de atrasar esse recebimento: até 12 meses, e não mais até 36." },
-      { herdeiroId: "ana", regra: "B-3", texto: "Ana Rivera agora tem representante local. A regra B-3 deixa de atrasar esse recebimento: até 12 meses, e não mais até 18." },
-      { herdeiroId: "sofia", regra: "A-4", texto: "Sofia Rivera agora tem tutor reserva. A regra A-4 deixa de apontar risco." },
+      { herdeiroId: "helena", regra: "A-5", texto: "Com a escritura da união, Helena recebe em até 1 ano, e não mais em até 3 anos." },
+      { herdeiroId: "ana", regra: "B-3", texto: "Com representante local, Ana recebe em até 1 ano, e não mais em até 18 meses." },
+      { herdeiroId: "sofia", regra: "A-4", texto: "Sofia agora tem tutor reserva e não fica mais em risco." },
     ]);
+    for (const p of lina.pontos) expect(p.texto).not.toMatch(/\b[A-Z]-\d+\b/);
   });
 
   it("nenhum texto da Lina tem linguagem de recomendação (inv. 8)", () => {
@@ -43,14 +46,17 @@ describe("a Lina explica a v1 × v2 da família Rivera", () => {
   it("quando nada muda no resultado, diz isso e não inventa ponto", () => {
     const igual = explicarDiferenca(e1, e1);
     expect(igual.pontos).toEqual([]);
-    expect(igual.resumo).toBe("As duas versões dão o mesmo resultado no ensaio.");
+    expect(igual.resumo).toBe("As duas versões dão o mesmo resultado.");
   });
 
   it("quem sai do plano não ganha causa inventada: a Lina diz que a pessoa deixa de receber", () => {
     const sem = [{ tipo: "percentuais" as const, beneficiarios: [{ pessoaId: "helena", percentual: 50 }, { pessoaId: "bruno", percentual: 40 }, { pessoaId: "sofia", percentual: 10 }] }];
     const [a, b] = ensaiosV1V2(sem)!;
-    const textos = explicarDiferenca(a, b, sem).pontos.map((p) => p.texto);
-    expect(textos).toContain("Ana Rivera deixa de receber, e a regra B-3 deixa de se aplicar.");
+    const pontos = explicarDiferenca(a, b, sem).pontos;
+    const textos = pontos.map((p) => p.texto);
+    expect(pontos).toContainEqual({ herdeiroId: "ana", regra: "B-3", texto: "Ana deixa de receber." });
+    // Dito uma vez só: a saída pela regra e a saída pelo valor não se repetem.
+    expect(textos.filter((t) => t === "Ana deixa de receber.")).toHaveLength(1);
     expect(textos.join(" ")).not.toMatch(/representante/);
   });
 
@@ -58,9 +64,9 @@ describe("a Lina explica a v1 × v2 da família Rivera", () => {
     // A Helena sai do inventário mas continua recebendo a previdência designada: o A-5 some sem escritura.
     const sem = [{ tipo: "percentuais" as const, beneficiarios: [{ pessoaId: "ana", percentual: 50 }, { pessoaId: "bruno", percentual: 40 }, { pessoaId: "sofia", percentual: 10 }] }];
     const [a, b] = ensaiosV1V2(sem)!;
-    const textos = explicarDiferenca(a, b, sem).pontos.map((p) => p.texto);
-    expect(textos.some((t) => t.startsWith("A regra A-5 não se aplica mais a Helena Duarte"))).toBe(true);
-    expect(textos.join(" ")).not.toMatch(/escritura/);
+    const pontos = explicarDiferenca(a, b, sem).pontos;
+    expect(pontos).toContainEqual({ herdeiroId: "helena", regra: "A-5", texto: "Helena recebe em até 2 meses, e não mais em até 3 anos." });
+    expect(pontos.map((p) => p.texto).join(" ")).not.toMatch(/escritura/);
   });
 
   it("uma pendência nova aparece com a explicação do motor", () => {
@@ -69,7 +75,7 @@ describe("a Lina explica a v1 × v2 da família Rivera", () => {
     expect(texto.pontos).toContainEqual({
       herdeiroId: "sofia",
       regra: "A-4",
-      texto: "Pendência nova: Sofia é menor de idade e não tem tutor indicado. O juiz nomeia um, e a parte de Sofia demora mais a sair.",
+      texto: "Nova pendência. Sofia é menor de idade e não tem tutor indicado. O juiz nomeia um, e a parte de Sofia demora mais a sair.",
     });
   });
 });
@@ -116,7 +122,7 @@ describe("propriedade: qualquer correção da Rivera gera texto sem recomendaç�
         const textos = [lina.resumo, ...lina.pontos.map((p) => p.texto)];
         for (const t of textos) expect(linguagemDeRecomendacao(t)).toEqual([]);
         const existentes = new Set([...a.regrasVigentes, ...b.regrasVigentes].map((r) => r.id));
-        const citadas = textos.join(" ").match(/\b[A-Z]-\d+\b/g) ?? [];
+        const citadas = [...lina.pontos.flatMap((p) => (p.regra ? [p.regra] : [])), ...(textos.join(" ").match(/\b[A-Z]-\d+\b/g) ?? [])];
         expect(citadas.filter((r) => !existentes.has(r))).toEqual([]);
       }),
       { numRuns: 200 },
