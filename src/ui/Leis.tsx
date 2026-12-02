@@ -5,14 +5,16 @@ import { criarLeitorDeLeis } from "../adaptadores/leitorDeLeis";
 import { textoLeiC } from "../dados";
 import {
   type FamiliaNaCarteira,
+  type FamiliaQueMudou,
   type PropostaDeRegra,
+  type Recebimento,
   type Regra,
   aprovarProposta,
   proporRegras,
   recusarProposta,
   reensaiarCarteira,
 } from "../dominio";
-import { dataPorExtenso } from "./formato";
+import { dataPorExtenso, faixaDeMeses, faixaDeReais, prazoDaUltimaParte } from "./formato";
 import { fatosDaRegra, previaDaLei } from "./formatoLeis";
 import { IconeAtencao, IconeOk } from "./Icones";
 import "./leis.css";
@@ -220,7 +222,7 @@ function Proposta({
 }) {
   // A prévia é a mesma conta da aprovação, feita antes: quem mudaria se a lei valesse hoje.
   const mudariam = useMemo(
-    () => reensaiarCarteira(entradas, regras, [...regras, ...proposta.regras], data).mudaram.map((m) => m.nome),
+    () => reensaiarCarteira(entradas, regras, [...regras, ...proposta.regras], data).mudaram,
     [entradas, regras, proposta, data],
   );
 
@@ -261,7 +263,8 @@ function Proposta({
       </div>
 
       <div className="leis__decisao">
-        <p className="leis__previa">{previaDaLei(mudariam)}</p>
+        <p className="leis__previa">{previaDaLei(mudariam.map((m) => m.nome))}</p>
+        {mudariam.length > 0 && <QuemMuda mudariam={mudariam} />}
         <p className="secao__nota">Nada muda antes da aprovação.</p>
         {erros && <Erros erros={erros} />}
         <div className="versoes__acoes">
@@ -274,6 +277,64 @@ function Proposta({
         </div>
       </div>
     </section>
+  );
+}
+
+const prazo = (r: Recebimento | null) => (r ? faixaDeMeses(prazoDaUltimaParte(r)) : "Não recebe");
+const custo = (r: Recebimento | null) => (r ? faixaDeReais(r.custo) : "Não recebe");
+
+/** Uma linha por pessoa que passa a receber diferente; a família em que só muda a pendência mostra o motivo de hoje e o da lei. */
+function QuemMuda({ mudariam }: { mudariam: readonly FamiliaQueMudou[] }) {
+  return (
+    <div className="rolavel" role="region" aria-label="O que muda para cada herdeiro, com rolagem lateral" tabIndex={0}>
+      <table className="tabela leis__muda">
+        <caption className="so-leitor">O que muda para cada herdeiro se a lei for aprovada</caption>
+        <thead>
+          <tr>
+            <th scope="col">Herdeiro</th>
+            <th scope="col" className="num">
+              Prazo hoje
+            </th>
+            <th scope="col" className="num">
+              Prazo com a lei
+            </th>
+            <th scope="col" className="num">
+              Custo hoje
+            </th>
+            <th scope="col" className="num">
+              Custo com a lei
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {mudariam.flatMap((m) =>
+            m.pessoas.length === 0
+              ? [
+                  <tr key={m.familiaId}>
+                    <th scope="row">Família {m.nome}</th>
+                    <td colSpan={4}>
+                      Hoje: {m.antes.motivo}
+                      <br />
+                      Com a lei: {m.depois.motivo}
+                    </td>
+                  </tr>,
+                ]
+              : m.pessoas.map((p) => (
+                  <tr key={`${m.familiaId}-${p.herdeiroId}`}>
+                    <th scope="row">
+                      {p.nome}
+                      <span className="tabela__nota">Família {m.nome}</span>
+                    </th>
+                    <td className="num">{prazo(p.antes)}</td>
+                    <td className={`num${prazo(p.antes) === prazo(p.depois) ? "" : " mudou"}`}>{prazo(p.depois)}</td>
+                    <td className="num">{custo(p.antes)}</td>
+                    <td className={`num${custo(p.antes) === custo(p.depois) ? "" : " mudou"}`}>{custo(p.depois)}</td>
+                  </tr>
+                )),
+          )}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

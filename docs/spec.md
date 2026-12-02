@@ -66,7 +66,7 @@
    - a união do titular não tem escritura (regra A-5);
    - a neta não tem tutor reserva.
 4. Assessor e titular corrigem. Nasce a versão 2 do plano, e o ensaio fica verde. A Lina explica.
-5. Lei nova no país C: na aba Leis da carteira, o assessor cola o texto, vê ao lado o que entra nas regras e "se aprovar, muda a situação de 3 famílias", aprova, e a carteira avisa "3 famílias mudaram" (Holanda, Toledo e Novaes), com link para cada uma.
+5. Lei nova no país C: na aba Leis da carteira, o assessor cola o texto, vê ao lado o que entra nas regras e "se aprovar, muda a situação de 3 famílias", com o prazo e o custo de cada herdeiro hoje e com a lei, aprova, e a carteira avisa "3 famílias mudaram" (Holanda, Toledo e Novaes), com link para cada uma.
 6. O titular morre (simulado). O caso é aberto, a Ana recebe o aviso, chegam 2 de 3 confirmações, o prazo de contestação passa, sai o parecer e a execução acontece.
 7. **O resultado executado é idêntico ao ensaio da v2**, e a auditoria mostra a cadeia.
 

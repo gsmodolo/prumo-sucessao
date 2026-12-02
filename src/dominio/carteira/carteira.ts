@@ -5,7 +5,7 @@
 // Os textos (motivo e resumo) seguem a "Voz" de docs/design.md: sinal vira "mudança", alerta vira "pendência".
 // Função pura: as regras e a data-base entram por parâmetro.
 import type { Familia, Plano } from "../cadastro";
-import { type Alerta, EnsaioImpossivel, ensaiar } from "../ensaio";
+import { type Alerta, type Recebimento, EnsaioImpossivel, ensaiar } from "../ensaio";
 import type { Regra } from "../regras";
 
 /** `sem-plano`: a família foi cadastrada e ainda não tem plano; o ensaio usa a regra do país do titular. */
@@ -136,11 +136,21 @@ export function avaliarCarteira(entradas: readonly FamiliaNaCarteira[], regras: 
   return { linhas, total: linhas.length, contagem, resumo };
 }
 
+/** O que alguém recebe antes e depois da mudança de regras; `null` = não recebe. */
+export interface PessoaQueMudou {
+  herdeiroId: string;
+  nome: string;
+  antes: Recebimento | null;
+  depois: Recebimento | null;
+}
+
 export interface FamiliaQueMudou {
   familiaId: string;
   nome: string;
   antes: LinhaDaCarteira;
   depois: LinhaDaCarteira;
+  /** Só quem passa a receber diferente; vazio se a mudança é só de pendência ou se um dos ensaios não fecha. */
+  pessoas: PessoaQueMudou[];
 }
 
 export interface CarteiraReensaiada {
@@ -151,7 +161,11 @@ export interface CarteiraReensaiada {
 }
 
 /** O que a família recebe e o que falta, sem a lista de regras vigentes (que muda para todos quando entra uma lei). */
-function resultado({ familia, plano }: FamiliaNaCarteira, regras: readonly Regra[], data: string): unknown {
+function resultado(
+  { familia, plano }: FamiliaNaCarteira,
+  regras: readonly Regra[],
+  data: string,
+): { recebimentos: Recebimento[]; alertas: Alerta[] } | { impossivel: string } {
   try {
     const { recebimentos, alertas } = ensaiar(familia, plano, regras, data);
     return { recebimentos, alertas };
@@ -171,6 +185,15 @@ function iguais(a: unknown, b: unknown): boolean {
   return ka.every((k) => Object.hasOwn(b, k) && iguais((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
 }
 
+function quemMudou(antes: readonly Recebimento[], depois: readonly Recebimento[]): PessoaQueMudou[] {
+  const pessoas = new Map([...antes, ...depois].map((r) => [r.herdeiroId, r.nome]));
+  return [...pessoas].flatMap(([herdeiroId, nome]) => {
+    const de = antes.find((r) => r.herdeiroId === herdeiroId) ?? null;
+    const para = depois.find((r) => r.herdeiroId === herdeiroId) ?? null;
+    return iguais(de, para) ? [] : [{ herdeiroId, nome, antes: de, depois: para }];
+  });
+}
+
 /** Refaz o ensaio de toda a carteira com as regras novas e diz quem mudou (evento `CarteiraReensaiada`). */
 export function reensaiarCarteira(
   entradas: readonly FamiliaNaCarteira[],
@@ -181,9 +204,11 @@ export function reensaiarCarteira(
   const carteira = avaliarCarteira(entradas, depois, data);
   const mudaram: FamiliaQueMudou[] = [];
   entradas.forEach((e, i) => {
-    if (iguais(resultado(e, antes, data), resultado(e, depois, data))) return;
+    const [de, para] = [resultado(e, antes, data), resultado(e, depois, data)];
+    if (iguais(de, para)) return;
     const linha = carteira.linhas[i]!;
-    mudaram.push({ familiaId: linha.familiaId, nome: linha.nome, antes: avaliarFamilia(e, antes, data), depois: linha });
+    const pessoas = "impossivel" in de || "impossivel" in para ? [] : quemMudou(de.recebimentos, para.recebimentos);
+    mudaram.push({ familiaId: linha.familiaId, nome: linha.nome, antes: avaliarFamilia(e, antes, data), depois: linha, pessoas });
   });
   return { carteira, mudaram };
 }

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { regrasDemo, sugestaoLeiC, textoLeiC } from "../../dados";
 import { outrasFamiliasDaCarteira } from "../../dados/carteira";
 import { familiaArb, planoArb } from "../../provas/geradores";
-import { type Familia, type FamiliaNaCarteira, type Regra, aplicarPropostas, aprovarProposta, proporRegras } from "../index";
+import { type Familia, type FamiliaNaCarteira, type Regra, EnsaioImpossivel, ensaiar, aplicarPropostas, aprovarProposta, proporRegras } from "../index";
 import { avaliarCarteira, reensaiarCarteira } from "./index";
 
 const DATA = "2026-12-02";
@@ -27,6 +27,17 @@ describe("reensaiar a carteira", () => {
       expect(m.depois.estado).toBe("quebrado");
       expect(m.depois.motivo).toMatch(/mora no país C sem representante local/);
     }
+  });
+
+  it("diz quem muda em cada família, com o prazo e o custo de antes e de depois", () => {
+    const r = reensaiarCarteira(outrasFamiliasDaCarteira, regrasDemo, regrasComLeiC(), DATA);
+    const faixas = r.mudaram.map((m) => m.pessoas.map((p) => [p.nome, p.antes?.prazoMeses, p.depois?.prazoMeses, p.antes?.custo, p.depois?.custo]));
+    const [de, para] = [{ min: 6, max: 12 }, { min: 10, max: 20 }];
+    expect(faixas).toEqual([
+      [["Mateus Holanda", de, para, { min: 35_190, max: 58_650 }, { min: 64_515, max: 111_435 }]],
+      [["Ciro Toledo", de, para, { min: 16_230, max: 27_050 }, { min: 29_755, max: 51_395 }]],
+      [["Ivo Novaes", de, para, { min: 53_370, max: 88_950 }, { min: 97_845, max: 169_005 }]],
+    ]);
   });
 
   it("a carteira devolvida é a das regras de depois", () => {
@@ -84,5 +95,34 @@ describe("reensaiar a carteira (propriedades)", () => {
       }),
       { numRuns: 300 },
     );
+  });
+
+  it("quem está entre as pessoas que mudaram recebe diferente, e quem não está recebe igual", () => {
+    const de = (e: FamiliaNaCarteira, regras: readonly Regra[]) => {
+      try {
+        return ensaiar(e.familia, e.plano, regras, DATA).recebimentos;
+      } catch (erro) {
+        if (erro instanceof EnsaioImpossivel) return null;
+        throw erro;
+      }
+    };
+    let comMudanca = 0;
+    fc.assert(
+      fc.property(entradaArb, regrasCArb, (entrada, regrasC) => {
+        const depois = [...regrasDemo, ...regrasC];
+        const [a, d] = [de(entrada, regrasDemo), de(entrada, depois)];
+        const pessoas = reensaiarCarteira([entrada], regrasDemo, depois, DATA).mudaram[0]?.pessoas ?? [];
+        if (!a || !d) {
+          expect(pessoas).toEqual([]);
+          return;
+        }
+        const texto = (rs: typeof a, id: string) => JSON.stringify(rs.find((r) => r.herdeiroId === id));
+        const diferentes = [...new Set([...a, ...d].map((r) => r.herdeiroId))].filter((id) => texto(a, id) !== texto(d, id));
+        expect(pessoas.map((p) => p.herdeiroId).sort()).toEqual(diferentes.sort());
+        if (diferentes.length > 0) comMudanca++;
+      }),
+      { numRuns: 300 },
+    );
+    expect(comMudanca).toBeGreaterThan(0);
   });
 });
