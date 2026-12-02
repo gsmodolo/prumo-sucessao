@@ -5,3 +5,5 @@ export { TIPOS_DE_BEM } from "./tipos";
 export type { ResultadoJurisdicao, ResultadoRegra } from "./validador";
 export { ehDataIso, validarJurisdicao, validarRegra } from "./validador";
 export { regrasVigentes } from "./vigencia";
+export type { EstadoDaProposta, OrigemDaProposta, PropostaDeRegra, ResultadoProposta } from "./proposta";
+export { aplicarPropostas, aprovarProposta, proporRegras, recusarProposta } from "./proposta";
