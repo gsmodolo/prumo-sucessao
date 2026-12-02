@@ -1,7 +1,7 @@
 // Leis dos países, na carteira do assessor: colar o texto de uma lei nova, ver ao lado o que ela põe nas
 // regras e quem ela muda, e aprovar ou recusar. Nada vale antes da aprovação (o motor garante). Tudo FICTÍCIO.
 import { useMemo, useState } from "react";
-import { type Leitura, lerLeiDeExemplo } from "../adaptadores/leitorDeLeis";
+import { criarLeitorDeLeis } from "../adaptadores/leitorDeLeis";
 import { textoLeiC } from "../dados";
 import {
   type FamiliaNaCarteira,
@@ -27,16 +27,25 @@ interface Props {
 
 const POR = "assessor";
 
+// A LLM só é chamada com o flag no build (como na leitura de anotações); sem ele, a proposta de exemplo.
+const lerLei = criarLeitorDeLeis({ buscar: import.meta.env.VITE_PROPOSTA_LLM === "1" ? globalThis.fetch.bind(globalThis) : null });
+
 export function Leis({ regras, propostas, aoMudarPropostas, entradas, data }: Props) {
   const [texto, setTexto] = useState("");
   const [erros, setErros] = useState<string[] | null>(null);
+  const [lendo, setLendo] = useState(false);
   const pendente = propostas.find((p) => p.estado === "pendente");
   const decididas = propostas.filter((p) => p.estado !== "pendente").reverse();
 
   const trocar = (nova: PropostaDeRegra) => aoMudarPropostas(propostas.map((p) => (p.id === nova.id ? nova : p)));
 
-  const ler = () => {
-    const leitura: Leitura = lerLeiDeExemplo(texto);
+  const ler = async () => {
+    setLendo(true);
+    const leitura = await lerLei(
+      texto,
+      regras.map((r) => `${r.id}@${r.versao}`),
+    );
+    setLendo(false);
     if (leitura.origem === null) {
       setErros(["Não há leitura automática para este texto agora. Use a lei de exemplo do país C."]);
       return;
@@ -87,7 +96,7 @@ export function Leis({ regras, propostas, aoMudarPropostas, entradas, data }: Pr
             className="entrada__form"
             onSubmit={(e) => {
               e.preventDefault();
-              ler();
+              void ler();
             }}
           >
             <label className="campo campo--largo">
@@ -103,8 +112,8 @@ export function Leis({ regras, propostas, aoMudarPropostas, entradas, data }: Pr
             </label>
             {erros && <Erros erros={erros} />}
             <div className="versoes__acoes">
-              <button type="submit" className="botao botao--principal" disabled={texto.trim() === ""}>
-                Ler a lei
+              <button type="submit" className="botao botao--principal" disabled={texto.trim() === "" || lendo}>
+                {lendo ? "Lendo…" : "Ler a lei"}
               </button>
               <button
                 type="button"
