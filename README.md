@@ -26,7 +26,7 @@ Regra da IA: a IA suspeita e explica; o motor calcula; o humano confirma e decid
 2. Em **Cenário**, escolha **Sem plano**: vale a partilha padrão do país A, a neta deixa de receber e as barras de prazo se movem.
 3. Em **Pendências**, toque em **Ver regra B-3** para ler a explicação e a regra citada. Na tabela, toque no nome de um herdeiro para ver a conta bem a bem. A aba **Família** mostra a árvore, os bens e o plano.
 4. Na aba **Mudanças**, toque em **Usar exemplo** e em **Ler a anotação**: aparece, para conferir, "Ana muda para o país B", com o trecho marcado na anotação. **Confirmar** refaz a simulação e acende a pendência B-3. Na aba **Plano**, **Salvar como versão 2** mostra as duas versões lado a lado e o que muda para cada herdeiro.
-5. Na aba **Provas**, o navegador gera 1.000 famílias inventadas e confere em cada uma que o cartório executa o que o ensaio mostrou, uma vez só, sem nenhuma transferência fora das regras. **Rodar outros 1.000 casos** repete com outra semente.
+5. Na aba **Provas**, o navegador gera 1.000 famílias inventadas e confere em cada uma que o cartório executa o que o ensaio mostrou, uma vez só, sem nenhuma transferência fora das regras. **Rodar outras 1.000 famílias** repete com outra semente.
 
 ## Atendimento ao desafio (rastreabilidade)
 Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda não.

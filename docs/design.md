@@ -90,6 +90,19 @@ Vale para **todo texto de tela**. O código e o `dominio.md` mantêm os nomes do
 | Saída executada | **pago** ("Pago em 02/01/2027"; "por portabilidade" só na tabela de saída) | executado |
 | Data-base | não aparece; a data fica no laudo ("Simulação de 02/12/2026") | data-base |
 | Partilha padrão | **regra do país A** ("Sem plano, vale a regra do país A") | partilha padrão |
+| Parecer por país | **Pareceres**; cada país à espera fica **Aguardando**; a assinatura é "Analista, 02/01/2027" | parecer por país, falta parecer |
+| Saída (portabilidade ou resgate) | **Como cada um recebe** (coluna "Como recebe") | saída, saída executada |
+| Id de regra fora da frase | **§ A-5** ao lado do nome ou na lista de regras citadas; o botão é "Ver regra A-5" | "regra A-5" no meio da frase, "pela regra A-5" |
+| Estados do caso (trilho) | **Aberto · Verificação · Prazo para contestar · Pareceres · Pago**; fora do trilho, **Documento pedido**, **Negado**, **Revogado** | em verificação, em contestação, em decisão, executado, pendente |
+| Eventos do caso | **Histórico do inventário**, uma linha por fato ("Bruno abriu o inventário", "Helena confirmou o óbito", "Operações pagou os herdeiros") | registro do caso, eventos |
+| Execução | **pagamento**, **pagar** ("Falta Operações pagar", "Pago em 02/01/2027") | executar, execução |
+| Recusa do motor | **Recusado.** e o motivo, na voz da tela | "Recusado pelo motor" |
+| Alavanca da demonstração | rótulo cinza **Simular** antes do grupo; o botão diz quem faz o quê ("Bruno envia a certidão de óbito", "Analista aprova", "Operações paga"); a ação seguinte da história em destaque; o que só prova uma recusa fica em **Ver casos-limite** | "Simular:" em cada botão |
+| O que já passou no inventário | recolhido em **Ver documentos e confirmações**, **Ver o histórico** | blocos concluídos abertos |
+| Trilha de auditoria | **Auditoria do inventário**; **Registros**; botões em **Testar adulteração**; hashes em **Mostrar os hashes** | cadeia, trilha (como título), "cadeia íntegra" |
+| Âncora da auditoria | **ponto de controle** (guardado fora do sistema) | âncora |
+| Invariante (aba Provas) | **garantia**, pelo nome ("Paga o que foi simulado", "Um pagamento por inventário", "Nada é pago fora das regras"); o número da invariante só no "Detalhe técnico" | Invariante 6, quebrou |
+| Página do herdeiro | fala com "você": **O que você recebe**, **Andamento**, **Se você discordar**; o valor é o daquele herdeiro, nunca o total da família | o seu nome está entre, Em que pé está o caso |
 
 ## Como verificar
 Para cada tela nova, use o Chrome DevTools MCP:
