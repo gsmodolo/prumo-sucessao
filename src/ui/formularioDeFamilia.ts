@@ -64,14 +64,31 @@ export function lerValor(texto: string): number {
   return Number(limpo.replace(/\./g, "").replace(",", "."));
 }
 
+/**
+ * A data como o assessor digita ("02/12/1990", "2/3/1990") vira a data ISO do motor. O campo é texto, e não
+ * `type="date"`, porque este mostra mm/dd/aaaa num navegador em inglês. Incompleta ou estranha, vai como está, e
+ * o motor diz que a data não existe.
+ */
+export function dataDigitada(texto: string): string {
+  const t = texto.trim();
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
+  return m ? `${m[3]}-${m[2]!.padStart(2, "0")}-${m[1]!.padStart(2, "0")}` : t;
+}
+
+/** O contrário: a data ISO para o campo ("1990-12-02" → "02/12/1990"). */
+export function dataParaDigitar(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+}
+
 export function paraRascunho(f: FormularioDeFamilia, id: string): RascunhoDeFamilia {
   return {
     id,
     nome: f.nome,
-    titular: { id: "titular", ...f.titular },
+    titular: { id: "titular", ...f.titular, nascimento: dataDigitada(f.titular.nascimento) },
     pessoas: f.pessoas.map((p) => {
       const { tipo, genero } = separar(p.vinculo);
-      const pessoa: Pessoa = { id: p.id, nome: p.nome, nascimento: p.nascimento, residencia: p.residencia, ...(genero ? { genero } : {}) };
+      const pessoa: Pessoa = { id: p.id, nome: p.nome, nascimento: dataDigitada(p.nascimento), residencia: p.residencia, ...(genero ? { genero } : {}) };
       return {
         ...pessoa,
         vinculo: tipo,
@@ -96,11 +113,11 @@ export function paraRascunho(f: FormularioDeFamilia, id: string): RascunhoDeFami
 export function doRascunho(r: Omit<RascunhoDeFamilia, "id">): FormularioDeFamilia {
   return {
     nome: r.nome,
-    titular: { nome: r.titular.nome, nascimento: r.titular.nascimento, residencia: r.titular.residencia },
+    titular: { nome: r.titular.nome, nascimento: dataParaDigitar(r.titular.nascimento), residencia: r.titular.residencia },
     pessoas: r.pessoas.map((p) => ({
       id: p.id,
       nome: p.nome,
-      nascimento: p.nascimento,
+      nascimento: dataParaDigitar(p.nascimento),
       residencia: p.residencia,
       vinculo: `${p.vinculo}:${p.vinculo === "outro" ? "" : (p.genero ?? "masculino")}`,
       comEscritura: Boolean(p.comEscritura),

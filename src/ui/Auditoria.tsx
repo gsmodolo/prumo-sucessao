@@ -72,7 +72,8 @@ export function Auditoria() {
         <div className="secao__topo">
           <h2 id="auditoria-cadeia">Registros</h2>
           <p className="secao__nota">
-            Do 0 ao {cadeia.length - 1}, encadeados por SHA-256.{" "}
+            {cadeia.length === 1 ? "1 registro." : `${cadeia.length} registros. Mudar um quebra os seguintes.`}{" "}
+            {hashes && "Cada um leva o hash SHA-256 do anterior. "}
             <button type="button" className="auditoria__hashes" aria-pressed={hashes} onClick={() => setHashes(!hashes)}>
               {hashes ? "Esconder os hashes" : "Mostrar os hashes"}
             </button>
