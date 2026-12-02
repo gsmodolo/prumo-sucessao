@@ -4,14 +4,6 @@ import { dataPorExtenso, juntar, reais } from "./formato";
 
 type NomeDe = (id: string) => string;
 
-const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-
-/** "2 de janeiro de 2027". */
-export function dataLonga(iso: string): string {
-  const [a, m, d] = iso.split("-").map(Number) as [number, number, number];
-  return `${d} de ${MESES[m - 1]} de ${a}`;
-}
-
 /** Dias corridos de `de` até `ate` (datas ISO). */
 export function diasEntre(de: string, ate: string): number {
   const dia = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
@@ -123,7 +115,11 @@ export function resumoDoCaso(caso: Caso, nomeDe: NomeDe, dia?: string): string {
   switch (caso.estado) {
     case "aberto":
     case "em-verificacao":
-      return `Faltam ${juntar(faltasDoCaso(caso, nomeDe))}.`;
+    {
+      const faltas = faltasDoCaso(caso, nomeDe);
+      const plural = faltas.length > 1 || /^[2-9]|^\d{2}/.test(faltas[0] ?? "");
+      return `${plural ? "Faltam" : "Falta"} ${juntar(faltas)}.`;
+    }
     case "pendente":
       return `O analista pediu ${juntar(caso.documentosPedidos.map((d) => `a ${minuscula(d)}`))}.`;
     case "em-contestacao": {

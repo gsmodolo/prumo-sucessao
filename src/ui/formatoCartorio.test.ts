@@ -29,6 +29,8 @@ describe("textos do cartório", () => {
   it("resume o caso em uma frase por estado", () => {
     expect(resumoDoCaso(caso(), nomeDe)).toBe("Faltam a certidão de óbito, a biometria de Bruno e 2 confirmações.");
     expect(resumoDoCaso(caso(certidao), nomeDe)).toBe("Faltam a biometria de Bruno e 2 confirmações.");
+    expect(resumoDoCaso(caso(certidao, bio, conf("helena")), nomeDe)).toBe("Falta 1 confirmação.");
+    expect(resumoDoCaso(caso(certidao, bio), nomeDe)).toBe("Faltam 2 confirmações.");
     expect(resumoDoCaso(caso(certidao, bio, conf("helena"), conf("marta")), nomeDe)).toBe("Qualquer interessado pode contestar até 02/01/2027.");
     expect(resumoDoCaso(caso(certidao, bio, conf("helena"), conf("marta")), nomeDe, "2027-01-03")).toBe(
       "O prazo para contestar acabou em 02/01/2027. Já pode ir para os pareceres.",
