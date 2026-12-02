@@ -49,6 +49,9 @@ function ParaPessoaDeConfianca({ familia }: { familia: Familia }) {
           Nenhum pedido de inventário para {titular}.
         </h2>
         <p className="caso__apoio">Se alguém pedir, você confirma aqui se {titular} faleceu.</p>
+        <a className="link-texto" href="#cartorio">
+          Entrar como Renata, a assessora
+        </a>
       </section>
     );
   }

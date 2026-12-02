@@ -1,11 +1,11 @@
-// Escolhe a tela pelo endereço (ver `rota.ts`): a carteira do assessor é a porta de entrada; a ficha da
-// família, cada papel com as suas abas; "#/indicado/<id>" é a página do herdeiro (sem conta).
+// Escolhe a tela pelo endereço (ver `rota.ts`): a entrada, onde se escolhe a conta; a carteira do assessor; a
+// ficha da família, cada papel com as suas abas; "#/indicado/<id>" é a página do herdeiro (sem conta).
 // O estado comum (regras em vigor, leis propostas, famílias da carteira) mora aqui e desce por parâmetro.
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { App } from "./App";
-import { BarraDaDemo } from "./BarraDaDemo";
 import { Carteira } from "./Carteira";
 import { lerEntradasDaCarteira } from "./carteiraDemo";
+import { Entrada } from "./Entrada";
 import { useEstadoDaDemo } from "./estadoDaDemo";
 import { PaginaDoIndicado } from "./PaginaDoIndicado";
 import { NovaFamilia } from "./NovaFamilia";
@@ -39,7 +39,7 @@ export function Raiz() {
 
   return (
     <>
-      <BarraDaDemo papel={rota.papel} />
+      {rota.tela === "entrada" && <Entrada />}
       {(rota.tela === "carteira" || rota.tela === "leis") && (
         <Carteira
           aba={rota.tela === "leis" ? "leis" : "familias"}

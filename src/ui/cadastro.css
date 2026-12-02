@@ -111,9 +111,6 @@
 .cadastro__linha .campo--nome {
   flex: 2 1 240px;
 }
-.cadastro .campo select {
-  appearance: auto;
-}
 .campo--erro input,
 .campo--erro select {
   border-color: var(--atrasa);

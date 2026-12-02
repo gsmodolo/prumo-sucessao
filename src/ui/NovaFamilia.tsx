@@ -20,6 +20,7 @@ import {
   proximoId,
 } from "./formularioDeFamilia";
 import { Marca } from "./Marca";
+import { MenuDaConta } from "./MenuDaConta";
 import { PrimeiroPlano } from "./PrimeiroPlano";
 import { Rodape } from "./Rodape";
 import "./cadastro.css";
@@ -145,6 +146,7 @@ export function NovaFamilia({ regras, entradas }: Props) {
               <span aria-current="page">Nova família</span>
             </nav>
             <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
+            <MenuDaConta papel="assessor" />
           </div>
           <h1 className="mastro__titulo">Nova família</h1>
           <ol className="passos" aria-label="Passos do cadastro">

@@ -10,6 +10,7 @@ import { andamentoParaOHerdeiro, faltaParaOHerdeiro, NOME_DO_CANAL, quandoParaOH
 import { dataPorExtenso, faixaDeReais, reais } from "./formato";
 import lina from "./imagens/lina-ola.png";
 import { Marca } from "./Marca";
+import { MenuDaConta } from "./MenuDaConta";
 
 /** O que o herdeiro recebe pela versão do plano travada no caso (a mesma conta do ensaio do assessor). */
 function recebimentoDe(herdeiroId: string, planoVersao: number | null, regras: readonly Regra[], data: string): Recebimento | undefined {
@@ -38,6 +39,7 @@ export function PaginaDoIndicado({ herdeiroId, regras }: { herdeiroId: string; r
           <div className="mastro__barra">
             <Marca />
             <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
+            <MenuDaConta papel="herdeiro" herdeiroId={herdeiroId} />
           </div>
         </div>
       </header>
@@ -50,7 +52,7 @@ export function PaginaDoIndicado({ herdeiroId, regras }: { herdeiroId: string; r
               {demo ? "Esta pessoa não recebeu aviso deste inventário." : `O inventário de ${titular} ainda não foi aberto.`}
             </p>
             <a className="link-texto" href="#cartorio">
-              Ir para o Cartório
+              Entrar como Renata, a assessora
             </a>
           </section>
         ) : (

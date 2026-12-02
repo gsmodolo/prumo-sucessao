@@ -10,6 +10,8 @@ O time e o projeto se chamam **Prumo**. O prumo não opina: a gravidade mostra a
 | `../../public/favicon.svg`, `apple-touch-icon.png`, `og.png` | Aba do navegador, ícone no celular e prévia do link |
 | `../../src/ui/Marca.tsx` | A marca no cabeçalho do app |
 
+**Nome:** contorno da Droid Serif Regular (Google, Apache-2.0), gravado no script. O símbolo é desenho próprio.
+
 **Regras:** só o peso é laranja (`#e08a4c`); o resto é petróleo `#0d2e37`, tinta `#15232a` e papel. O fundo escuro vem primeiro. Use o símbolo com pelo menos 24 px de altura. Nunca use gradiente, sombra, 3D, cruz ou T, nem a mascote na logo.
 
 **Gerar de novo:** `python3 -I gera_marca.py <pasta>`. Os SVGs saem do script; não os edite à mão.

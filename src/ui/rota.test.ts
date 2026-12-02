@@ -1,12 +1,17 @@
-// O endereço decide o papel e a tela: trocar de papel é seguir um link, sem login nem cadastro.
+// O endereço decide a conta e a tela: entrar ou trocar de conta é seguir um link, sem senha nem cadastro.
 import { describe, expect, it } from "vitest";
-import { PAPEIS, lerRota, rotaDaAncora } from "./rota";
+import { cartorioRivera, familiaRivera } from "../dados";
+import { CONTAS, MOMENTOS, lerRota, rotaDaAncora } from "./rota";
 
 describe("rota da demo", () => {
-  it("sem endereço, a demo abre na carteira do assessor", () => {
-    expect(lerRota("")).toEqual({ papel: "assessor", tela: "carteira" });
+  it("sem endereço, ou com um endereço que não existe, a demo abre na entrada", () => {
+    expect(lerRota("")).toEqual({ tela: "entrada" });
+    expect(lerRota("#/")).toEqual({ tela: "entrada" });
+    expect(lerRota("#/qualquer-coisa")).toEqual({ tela: "entrada" });
+  });
+
+  it("o link direto da carteira pula a entrada", () => {
     expect(lerRota("#/carteira")).toEqual({ papel: "assessor", tela: "carteira" });
-    expect(lerRota("#/qualquer-coisa")).toEqual({ papel: "assessor", tela: "carteira" });
   });
 
   it("as leis dos países ficam na carteira do assessor", () => {
@@ -23,9 +28,22 @@ describe("rota da demo", () => {
     expect(lerRota("#/familia")).toMatchObject({ papel: "assessor", tela: "familia", aba: "ensaio" });
   });
 
-  it("cada papel tem um link de 1 clique que leva de volta a ele", () => {
-    for (const p of PAPEIS) expect(lerRota(p.href)?.papel).toBe(p.id);
-    expect(PAPEIS.map((p) => p.id)).toEqual(["assessor", "titular", "herdeiro", "confirmador", "analista"]);
+  it("cada conta entra com 1 clique no papel dela", () => {
+    for (const c of CONTAS) expect(lerRota(c.href)).toMatchObject({ papel: c.id });
+    expect(CONTAS.map((c) => c.id)).toEqual(["assessor", "titular", "confirmador", "analista", "herdeiro"]);
+  });
+
+  it("as contas seguem a ordem da herança: planejar, confirmar e decidir, receber", () => {
+    expect(MOMENTOS.map((m) => m.id)).toEqual(["plano", "inventario", "recebimento"]);
+  });
+
+  it("os nomes das contas são os da família e do cartório da demonstração", () => {
+    const nomes = new Map(CONTAS.map((c) => [c.id, c.nome]));
+    expect(nomes.get("titular")).toBe(familiaRivera.titular.nome);
+    expect(familiaRivera.pessoas.find((p) => p.id === "ana")?.nome).toBe(nomes.get("herdeiro"));
+    expect(cartorioRivera.deFora.find((p) => p.id === "marta")?.nome).toBe(nomes.get("confirmador"));
+    expect(cartorioRivera.confirmadores).toContain("marta");
+    expect(cartorioRivera.deFora.find((p) => p.id === "analista")?.nome).toBe(nomes.get("analista"));
   });
 
   it("o herdeiro vê só a página dele; os outros papéis veem só as abas que lhes cabem", () => {

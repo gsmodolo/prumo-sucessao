@@ -1,0 +1,238 @@
+/* A entrada: petróleo da marca, o fio de prumo desce do topo da página, passa pelas contas e o peso para em quem
+   recebe. O único movimento é o do fio ao chegar: oscila e para na vertical. */
+.portal {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--petroleo-900);
+  color: var(--sobre-escuro);
+}
+.portal :focus-visible {
+  outline-color: var(--sobre-escuro);
+}
+.portal__dentro {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 0 72px;
+  flex: 1;
+  width: 100%;
+  max-width: var(--largura);
+  margin: 0 auto;
+  padding-inline: var(--margem);
+}
+.portal__abertura {
+  display: flex;
+  flex-direction: column;
+  padding-block: 56px;
+}
+.portal .marca__desenho {
+  width: 190px;
+  height: auto;
+}
+.portal__frase {
+  max-width: 12ch;
+  margin-top: 88px;
+  font-size: 46px;
+  text-wrap: balance;
+  line-height: 1.1;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+.portal__apoio {
+  max-width: 40ch;
+  margin-top: 8px;
+  text-wrap: balance;
+  color: var(--sobre-escuro-2);
+}
+.portal__frase + .portal__apoio {
+  margin-top: 20px;
+}
+.portal__lina {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 48px;
+}
+.portal__lina img {
+  flex: none;
+}
+.portal__lina p {
+  max-width: 30ch;
+  padding-bottom: 12px;
+  font-size: 13.5px;
+  color: var(--sobre-escuro-2);
+}
+.portal__lina b {
+  font-weight: 650;
+  color: var(--sobre-escuro);
+}
+
+.portal__contas {
+  position: relative;
+  align-self: start;
+  padding: 60px 0 0 56px;
+}
+.portal__contas .ficticio {
+  display: inline-block;
+  margin: 0;
+}
+.portal__titulo {
+  margin-top: 20px;
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+.portal__aviso {
+  margin-top: 8px;
+  font-weight: 650;
+}
+
+/* O fio: uma linha só, do topo da página até o peso, ao lado de quem recebe. */
+.portal__fio {
+  position: absolute;
+  top: 0;
+  bottom: 13px;
+  left: 14px;
+  width: 1.5px;
+  transform-origin: 50% 0;
+  animation: assentar 2.2s cubic-bezier(0.37, 0, 0.63, 1) both;
+}
+.portal__fio::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 44px;
+  background: var(--sobre-escuro);
+}
+.portal__peso {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  margin-left: -14px;
+}
+@keyframes assentar {
+  0% {
+    transform: rotate(1.6deg);
+  }
+  25% {
+    transform: rotate(-1deg);
+  }
+  50% {
+    transform: rotate(0.6deg);
+  }
+  75% {
+    transform: rotate(-0.25deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.momento {
+  margin-top: 32px;
+}
+.momento__titulo {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--sobre-escuro-2);
+}
+.momento ul {
+  margin-top: 8px;
+  border-bottom: 1px solid var(--sobre-escuro-linha);
+}
+.acesso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "nome entrar" "faz entrar";
+  gap: 0 16px;
+  align-items: center;
+  padding: 13px 0;
+  border-top: 1px solid var(--sobre-escuro-linha);
+  color: inherit;
+  text-decoration: none;
+}
+.acesso:focus-visible {
+  outline-offset: -2px;
+}
+.acesso__quem {
+  grid-area: nome;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+}
+.acesso__nome {
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 650;
+}
+.acesso__papel {
+  font-size: 13.5px;
+  color: var(--sobre-escuro-2);
+}
+.acesso__faz {
+  grid-area: faz;
+  font-size: 13.5px;
+  color: var(--sobre-escuro-2);
+}
+.acesso__entrar {
+  grid-area: entrar;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--sobre-escuro-3);
+  border-radius: var(--r-controle);
+  font-weight: 500;
+}
+.acesso:hover .acesso__entrar,
+.acesso__entrar--forte {
+  border-color: var(--papel);
+  background: var(--papel);
+  color: var(--tinta);
+}
+.momento__nota {
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--sobre-escuro-2);
+}
+.portal__rodape {
+  width: 100%;
+  max-width: var(--largura);
+  margin: 0 auto;
+  padding: 32px var(--margem) 28px;
+  font-size: 12.5px;
+  color: var(--sobre-escuro-3);
+}
+
+@media (max-width: 860px) {
+  .portal__dentro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portal__abertura {
+    padding-block: 28px 0;
+  }
+  .portal__frase {
+    max-width: none;
+    margin-top: 32px;
+    font-size: 34px;
+  }
+  .portal .marca__desenho {
+    width: 130px;
+  }
+  .portal__lina {
+    padding-top: 20px;
+  }
+  .portal__contas {
+    margin-top: 24px;
+    padding: 4px 0 0 40px;
+  }
+  .portal__fio {
+    left: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal__fio {
+    animation: none;
+  }
+}

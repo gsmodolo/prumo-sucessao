@@ -19,7 +19,7 @@ flowchart LR
 | `src/dominio/<contexto>/` | Um contexto do domínio; a interface é o `index.ts` | Só o próprio motor, e outros contextos pelo `index.ts` |
 | `src/dados/` | Seed FICTÍCIO e regras como dado (JSON) | `dominio/index.ts` |
 | `src/adaptadores/` | Fronteira com o mundo: LLM (rede ou resposta gravada), `localStorage`, relógio | `dominio/index.ts` |
-| `src/ui/` | React: carteira, ficha, ensaio, cartório, seletor de papel | `dominio/index.ts`, `adaptadores/`, `dados/` |
+| `src/ui/` | React: carteira, ficha, ensaio, cartório, entrada e menu da conta | `dominio/index.ts`, `adaptadores/`, `dados/` |
 | `api/` | Vercel Function `POST /api/suspeitas` (`suspeitas.ts` só liga as peças de `_suspeitas/`: rota, limite e DeepSeek). A chave fica em `DEEPSEEK_API_KEY`, variável de ambiente da Vercel | Nada do `src/` (guardado em `src/arquitetura.test.ts`) |
 
 ## Contextos e interfaces (o desenho exato sai do TDD de cada fatia)
@@ -57,11 +57,11 @@ Também roda no CI: `npm run licencas`, que falha com qualquer dependência fora
 ## Estado comum da demo (fatia 9; base da fatia 12)
 - **Uma fonte só:** `src/ui/estadoDaDemo.ts` (`useEstadoDaDemo`, chamado no `Raiz`) guarda as leis propostas e devolve as **regras em vigor** (`aplicarPropostas(regrasDemo, propostas)`); o `Raiz` as passa por parâmetro à carteira, à ficha (`App`) e à página do herdeiro. Nenhuma tela importa `regrasDemo`. As famílias da carteira vêm de `lerEntradasDaCarteira()` (`src/ui/carteiraDemo.ts`), relidas a cada troca de tela: é ali que entram as famílias cadastradas.
 - **Armazenamento:** `src/adaptadores/armazenamento.ts` (`ler`, `lerConferido`, `gravar`, todos com um `Guarda` injetável para teste e try/catch). Chaves `prumo:<nome>:v<n>`; dado que não passa na conferência volta ao seed. As leis ficam em `prumo:leis:v1` (`src/adaptadores/leis.ts`), refeitas pelo motor ao carregar.
-- **"Reiniciar demo"** apaga toda chave `prumo:` (menos o segredo do cartório): leis, famílias cadastradas e o que vier depois com o mesmo prefixo.
+- **"Reiniciar demonstração"** apaga toda chave `prumo:` (menos o segredo do cartório): leis, famílias cadastradas e o que vier depois com o mesmo prefixo.
 - **Famílias cadastradas (fatia 12):** `src/adaptadores/familias.ts`, chave `prumo:familias:v1`. Guarda só o rascunho, a data do cadastro, o plano da versão 1 e as correções; ao carregar, cada família passa de novo por `cadastrarFamilia`, `iniciarHistorico` e `versionar` (a adulterada fica de fora, as outras ficam). `lerEntradasDaCarteira(regras)` as acrescenta à carteira. Rotas: `#/nova-familia` (cadastro em 3 passos, `NovaFamilia.tsx`) e `#/familia/<código>` (`FichaCadastrada.tsx`: "E se fosse hoje?", Família e Plano; mudanças, cartório e auditoria seguem só na Rivera). O cabeçalho da ficha é o mesmo componente nas duas (`CabecalhoDaFamilia.tsx`). Recarregar numa âncora da carteira (`#familia-holanda`) abre a carteira (`rotaDaAncora`).
 
 ## Execução e deploy
-- **Navegador:** o estado fica em memória, salvo em `localStorage` por um adaptador. "Reiniciar demo" recarrega o seed.
+- **Navegador:** o estado fica em memória, salvo em `localStorage` por um adaptador. "Reiniciar demonstração" recarrega o seed.
 - **Vercel:** detecta o Vite sozinha (build `npm run build`, saída `dist`), com Node 24 pelo `engines` do `package.json`. Cada PR ganha uma URL de preview, mas **o preview pede login da Vercel** (Standard Protection). Por isso, a demo entregue é sempre o domínio de produção (`<projeto>.vercel.app`), que é público.
 - **Cache depois de um deploy:** `vercel.json` manda o HTML (`/`, `/index.html`) com `Cache-Control: no-cache` e os `assets/*` com hash com `public, max-age=31536000, immutable`; `/api/*` fica de fora. Uma aba aberta antes do deploy ainda pede o bundle antigo (404): o script `recarga` do `index.html` recarrega a página **uma vez** quando um script ou CSS de `/assets/` falha ou quando a parte preguiçosa (Provas) dá `vite:preloadError`; a trava fica no `sessionStorage` e o `src/main.tsx` a apaga quando o bundle executa, então nunca entra em laço. Prova: `src/recarga.test.ts`.
 - **LLM:** é opcional. O adaptador (`src/adaptadores/extrator.ts`) tenta a Vercel Function `POST /api/suspeitas` (`{ texto, pessoas }` → `{ suspeitas: [{ tipo, pessoaId, pais?, trecho }] }`) só quando o build tem `VITE_EXTRATOR_LLM=1`; sem isso, ou com falha, demora (8 s), limite estourado ou resposta fora do contrato, usa a leitura de reserva, sem rede, e a tela mostra "modo demonstração". O flag existe para não haver erro no console quando a rota não tem chave.

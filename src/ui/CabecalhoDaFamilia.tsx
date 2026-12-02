@@ -4,6 +4,7 @@ import { type KeyboardEvent, type ReactNode, useEffect } from "react";
 import type { Familia } from "../dominio";
 import { idadeEm, reais } from "./formato";
 import { Marca } from "./Marca";
+import { MenuDaConta } from "./MenuDaConta";
 import type { Aba, Papel } from "./rota";
 
 export interface AbaVisivel {
@@ -54,16 +55,15 @@ export function CabecalhoDaFamilia({ familia, planoVersao, herdeiros, ultimaMuda
       <div className="mastro__dentro">
         <div className="mastro__barra">
           <Marca />
-          <nav className="trilha" aria-label="Você está em">
-            {papel === "assessor" && (
-              <>
-                <a href="#/carteira">Carteira</a>
-                <span aria-hidden="true">/</span>
-              </>
-            )}
-            <span aria-current="page">Família {familia.nome}</span>
-          </nav>
+          {papel === "assessor" && (
+            <nav className="trilha" aria-label="Você está em">
+              <a href="#/carteira">Carteira</a>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">Família {familia.nome}</span>
+            </nav>
+          )}
           <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
+          <MenuDaConta papel={papel} />
         </div>
 
         <h1 className="mastro__titulo">Família {familia.nome}</h1>
@@ -78,24 +78,29 @@ export function CabecalhoDaFamilia({ familia, planoVersao, herdeiros, ultimaMuda
             <dt>Residência</dt>
             <dd>País {titular.residencia}</dd>
           </div>
-          <div>
-            <dt>Patrimônio</dt>
-            <dd>{reais(patrimonio)}</dd>
-          </div>
-          {herdeiros !== null && (
-            <div className="mastro__dado--extra">
-              <dt>Herdeiros</dt>
-              <dd>{herdeiros}</dd>
-            </div>
+          {/* A pessoa de confiança só confirma o falecimento: não vê patrimônio, herdeiros nem plano. */}
+          {papel !== "confirmador" && (
+            <>
+              <div>
+                <dt>Patrimônio</dt>
+                <dd>{reais(patrimonio)}</dd>
+              </div>
+              {herdeiros !== null && (
+                <div className="mastro__dado--extra">
+                  <dt>Herdeiros</dt>
+                  <dd>{herdeiros}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Plano</dt>
+                <dd>{planoVersao === null ? "Sem plano" : `Versão ${planoVersao}`}</dd>
+              </div>
+              <div className="mastro__dado--extra">
+                <dt>Última mudança</dt>
+                <dd>{ultimaMudanca}</dd>
+              </div>
+            </>
           )}
-          <div>
-            <dt>Plano</dt>
-            <dd>{planoVersao === null ? "Sem plano" : `Versão ${planoVersao}`}</dd>
-          </div>
-          <div className="mastro__dado--extra">
-            <dt>Última mudança</dt>
-            <dd>{ultimaMudanca}</dd>
-          </div>
         </dl>
 
         <div className="abas" role="tablist" aria-label="Visões da família">
