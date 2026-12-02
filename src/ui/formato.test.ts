@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ensaiar } from "../dominio";
 import { familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { agruparPorPrazo, comparar, faixaDeMeses, faixaDeReais, juntar, prazoPorExtenso, reais, veredito, vinculoPorExtenso } from "./formato";
+import { agruparPorPrazo, comparar, prazoDaUltimaParte, faixaDeMeses, faixaDeReais, juntar, prazoPorExtenso, reais, veredito, vinculoPorExtenso } from "./formato";
 
 describe("faixas, nunca número exato", () => {
   it("o prazo sai como intervalo de meses", () => {
@@ -87,6 +87,19 @@ describe("linha do tempo de um herdeiro", () => {
 
   it("o Bruno recebe tudo num só momento", () => {
     expect(agruparPorPrazo(de("bruno").parcelas)).toHaveLength(1);
+  });
+
+  it("o prazo da última parte é o da faixa que a régua mostra por último: Helena 18 a 36, e não 1 a 36", () => {
+    // O motor dá o recebimento da Helena de 1 (previdência) a 36 meses (inventário). A comparação de versões
+    // diz quando chega a última parte, a mesma faixa da régua do ensaio.
+    expect(de("helena").prazoMeses).toEqual({ min: 1, max: 36 });
+    expect(prazoDaUltimaParte(de("helena"))).toEqual({ min: 18, max: 36 });
+    expect(prazoDaUltimaParte(de("bruno"))).toEqual(de("bruno").prazoMeses);
+    for (const r of e.recebimentos) {
+      const f = prazoDaUltimaParte(r);
+      expect(f.max).toBe(r.prazoMeses.max);
+      expect(agruparPorPrazo(r.parcelas).some((m) => m.prazoMeses.min === f.min && m.prazoMeses.max === f.max)).toBe(true);
+    }
   });
 });
 

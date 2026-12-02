@@ -1,6 +1,6 @@
 // Como a tela escreve o que o motor calculou. Nenhuma regra aqui: só texto a partir do ensaio.
 // O ensaio nunca promete número exato; a formatação também não.
-import { type Alerta, type Citacao, type Ensaio, type Faixa, type Familia, type Parcela, type Pessoa, type Vinculo, faixaDeReais, prazoPorExtenso, primeiroNome, reais } from "../dominio";
+import { type Alerta, type Citacao, type Ensaio, type Faixa, type Familia, type Parcela, type Pessoa, type Recebimento, type Vinculo, faixaDeReais, prazoPorExtenso, primeiroNome, reais } from "../dominio";
 
 // Valores, prazos e nomes por extenso vêm do motor, para a Lina escrever igual à tela.
 export { faixaDeReais, prazoPorExtenso, primeiroNome, reais };
@@ -77,6 +77,16 @@ export function nomeNaFamilia(familia: Familia, id: string): string {
 export function juntar(nomes: readonly string[]): string {
   if (nomes.length <= 1) return nomes[0] ?? "";
   return `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}`;
+}
+
+/**
+ * Quando chega a última parte de um herdeiro: a faixa das parcelas que terminam por último. É a última faixa da
+ * régua do ensaio ("18 a 36 meses"), e não o intervalo do primeiro ao último bem ("1 a 36 meses").
+ */
+export function prazoDaUltimaParte(r: Recebimento): Faixa {
+  const ultimas = r.parcelas.filter((p) => p.prazoMeses.max === r.prazoMeses.max);
+  if (ultimas.length === 0) return r.prazoMeses;
+  return { min: Math.min(...ultimas.map((p) => p.prazoMeses.min)), max: r.prazoMeses.max };
 }
 
 /** O prazo em que o último herdeiro termina de receber: onde cai o fio de prumo. */

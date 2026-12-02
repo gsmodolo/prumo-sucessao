@@ -4,7 +4,7 @@
 .versoes {
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* sem isso a tabela larga estica a coluna no celular */
-  gap: 56px;
+  gap: var(--espaco-secao);
 }
 
 /* A resposta em uma frase, como no ensaio, só que sobre a diferença entre as versões */
@@ -121,11 +121,16 @@
   border-left: 3px solid var(--petroleo-700);
   margin-top: -1px;
 }
+.lina__regra {
+  margin-left: 8px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
 
 /* A correção: cada pendência com o campo que a resolve ao lado */
 .correcao form {
   display: grid;
-  gap: 28px;
+  gap: 40px;
 }
 .correcao__grupo {
   margin: 0;
@@ -138,6 +143,11 @@
   margin-bottom: 8px;
   font-size: 15px;
   font-weight: 650;
+}
+.correcao__ajuda {
+  margin: -4px 0 10px;
+  font-size: 13.5px;
+  color: var(--tinta-2);
 }
 .correcao__lista {
   margin: 0;
