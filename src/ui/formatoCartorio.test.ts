@@ -62,11 +62,13 @@ describe("textos da decisão, da saída e da auditoria", () => {
   const emDecisao = () => caso(certidao, bio, conf("helena"), conf("marta"), { tipo: "encerrar-prazo", data: "2027-01-03" });
   const regra = (id: string) => regrasDemo.find((r) => r.id === id)!;
 
-  it("a justificativa do parecer cita as regras pelo id e pelo título, sem recomendar nada", () => {
+  it("a justificativa do parecer cita as regras pelo id, em uma frase curta, sem recomendar nada", () => {
+    // Título e versão de cada regra ficam na lista de regras citadas, logo abaixo do parecer.
     const aprova = justificativaDoParecer("A", "aprova", [regra("A-6"), regra("A-2")]);
-    expect(aprova).toBe("No país A, o caso atende às regras A-6 v1 (verificação do óbito) e A-2 v1 (inventário), nas versões vigentes na abertura do caso.");
+    expect(aprova).toBe("No país A, o inventário atende às regras A-6 e A-2.");
     const pede = justificativaDoParecer("B", "pede-documentos", [regra("B-3")], ["Procuração para representante local no país B"]);
-    expect(pede).toBe("No país B, falta procuração para representante local no país B para atender às regras B-3 v1 (representante local).");
+    expect(pede).toBe("No país B, falta a procuração para representante local no país B, pedida pela regra B-3.");
+    expect(justificativaDoParecer("B", "nega", [regra("B-2")])).toBe("No país B, o inventário não atende à regra B-2.");
     for (const t of [aprova, pede, justificativaDoParecer("B", "nega", [regra("B-2")])]) expect(linguagemDeRecomendacao(t)).toEqual([]);
   });
 

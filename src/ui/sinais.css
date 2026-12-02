@@ -1,10 +1,21 @@
-/* Sinais: suspeitas para confirmar no topo; embaixo, as duas entradas (reunião e suitability) lado a lado.
+/* Mudanças: as que estão por conferir no topo; embaixo, as duas entradas (reunião e suitability) lado a lado.
    A única ousadia da aba: o trecho de origem marcado dentro da própria anotação. Tokens de estilo.css. */
 
 .sinais {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 56px;
+  gap: var(--espaco-secao);
+}
+
+/* O suitability fica recolhido: a anotação da reunião é a entrada principal da aba. */
+.suitability__abrir > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.suitability__abrir[open] > summary {
+  margin-bottom: 8px;
 }
 
 .suspeitas {

@@ -1,4 +1,4 @@
-// Sensores "a vida mudou": a anotação da reunião e o bloco "família e vida" do suitability viram
+// Mudanças na família ("a vida mudou"): a anotação da reunião e o bloco "família e vida" do suitability viram
 // suspeitas. Nada muda até o assessor confirmar; confirmado, o evento refaz o ensaio (invariante 2).
 // A tela não decide nada: chama o motor (receberSinal, confirmarSuspeita) e mostra o que mudou.
 import { Fragment, useMemo, useState } from "react";
@@ -50,19 +50,20 @@ type Retorno = { evento: EventoDeVida; novos: Alerta[]; resolvidos: Alerta[] } |
 
 const FONTE = { reuniao: "Anotação da reunião", suitability: "Revisão do suitability", cliente: "Mensagem do cliente", lei: "Lei nova" } as const;
 
+/** A mudança dita pela pessoa, pelo primeiro nome: "Ana muda para o país B". */
 export function tituloDaSuspeita(s: SuspeitaExtraida, familia: Familia): string {
-  const nome = nomeNaFamilia(familia, s.pessoaId);
+  const nome = primeiroNome(nomeNaFamilia(familia, s.pessoaId));
   switch (s.tipo) {
     case "mudanca-de-pais":
-      return `${nome}: mudança para o país ${s.pais}`;
+      return `${nome} muda para o país ${s.pais}`;
     case "uniao":
-      return `${nome}: casamento ou união`;
+      return `Casamento ou união de ${nome}`;
     case "separacao":
-      return `${nome}: separação ou divórcio`;
+      return `Separação ou divórcio de ${nome}`;
     case "nascimento":
-      return `${nome}: nascimento de filho ou neto`;
+      return `Nasce um filho ou neto de ${nome}`;
     case "obito":
-      return `${nome}: falecimento`;
+      return `Falecimento de ${nome}`;
   }
 }
 
@@ -135,9 +136,9 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
       <section aria-labelledby="titulo-suspeitas">
         <div className="secao__topo">
           <h2 id="titulo-suspeitas" tabIndex={-1}>
-            Suspeitas para confirmar
+            Para conferir
           </h2>
-          <p className="secao__nota">Nada muda no plano nem no ensaio até você confirmar</p>
+          <p className="secao__nota">Nada muda até você confirmar.</p>
         </div>
 
         {/* Região viva sempre montada: o leitor de tela anuncia o que a decisão fez. */}
@@ -148,14 +149,14 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
 
         {abertas.length === 0 ? (
           <p className="vazio">
-            <IconeOk /> Nenhuma suspeita aberta. Cole a anotação da reunião ou registre a revisão do suitability.
+            <IconeOk /> Nenhuma mudança por conferir.
           </p>
         ) : (
           <ul className="suspeitas">
             {abertas.map((s) => (
               <li key={s.id} className="pendencia suspeita">
                 <span className="estado estado--media">
-                  <IconeRisco /> Suspeita
+                  <IconeRisco /> Mudança
                 </span>
                 <div className="pendencia__corpo">
                   <h3>{tituloDaSuspeita(s, familia)}</h3>
@@ -171,12 +172,12 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
                     type="button"
                     className="botao botao--principal"
                     disabled={travado !== null || lendo}
-                    aria-label={`Confirmar: ${tituloDaSuspeita(s, familia)}`}
+                    aria-label={`Confirmar, ${tituloDaSuspeita(s, familia)}`}
                     onClick={() => confirmar(s)}
                   >
                     Confirmar
                   </button>
-                  <button type="button" className="botao" disabled={lendo} aria-label={`Descartar: ${tituloDaSuspeita(s, familia)}`} onClick={() => descartar(s)}>
+                  <button type="button" className="botao" disabled={lendo} aria-label={`Descartar, ${tituloDaSuspeita(s, familia)}`} onClick={() => descartar(s)}>
                     Descartar
                   </button>
                 </div>
@@ -197,13 +198,11 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
                 <TextoMarcado texto={leitura.texto} trechos={sinais.suspeitas.filter((s) => s.fonte === "reuniao").map((s) => s.trecho)} />
               </p>
               <p className="leitura__origem">
-                <span className="carimbo-modo">{leitura.origem === "llm" ? "Lida pela IA" : "Modo demonstração: leitura por palavras, sem IA"}</span>
+                <span className="carimbo-modo">{leitura.origem === "llm" ? "Lida pela IA" : "Modo demonstração, leitura por palavras-chave"}</span>
               </p>
               {leitura.recusadas.length > 0 && (
                 <div className="leitura__recusas">
-                  <p>
-                    O Prumo conferiu e recusou {leitura.recusadas.length === 1 ? "1 sugestão" : `${leitura.recusadas.length} sugestões`} da leitura:
-                  </p>
+                  <p>{leitura.recusadas.length === 1 ? "1 sugestão da leitura ficou de fora." : `${leitura.recusadas.length} sugestões da leitura ficaram de fora.`}</p>
                   <ul>
                     {leitura.recusadas.map((x, i) => (
                       <li key={i}>{x.motivo}</li>
@@ -233,15 +232,15 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
               }}
             >
               <label className="campo campo--largo">
-                Cole o que foi dito na reunião
+                Cole a anotação da reunião
                 <textarea rows={6} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ex.: a filha vai morar fora no ano que vem…" />
               </label>
               <div className="versoes__acoes">
                 <button type="submit" className="botao botao--principal" disabled={nota.trim() === "" || lendo}>
-                  {lendo ? "Lendo…" : "Procurar eventos de vida"}
+                  {lendo ? "Lendo…" : "Ler a anotação"}
                 </button>
                 <button type="button" className="botao-texto" onClick={() => setNota(anotacaoExemplo)}>
-                  Usar a anotação de exemplo
+                  Usar exemplo
                 </button>
               </div>
             </form>
@@ -254,8 +253,7 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
       {(decididas.length > 0 || sinais.eventos.length > 0) && (
         <section aria-labelledby="titulo-decididas">
           <div className="secao__topo">
-            <h2 id="titulo-decididas">Já decididas</h2>
-            <p className="secao__nota">O histórico só cresce: descartar não apaga</p>
+            <h2 id="titulo-decididas">Decididas</h2>
           </div>
           <ul className="registro decididas">
             {decididas.map((s) => {
@@ -285,7 +283,7 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
                 aoRecomecar();
               }}
             >
-              Reiniciar os sinais da demonstração
+              Desfazer todas as mudanças
             </button>
           </p>
         </section>
@@ -322,22 +320,25 @@ function RetornoDaDecisao({ retorno, familia, aoVerEnsaio }: { retorno: Retorno;
   if ("descartada" in retorno) {
     return (
       <p className="sinais__retorno">
-        Suspeita descartada: {tituloDaSuspeita(retorno.descartada, familia)}. O plano e o ensaio continuam como estavam.
+        <strong>Descartado.</strong> Fica no histórico.
       </p>
     );
   }
   const { evento, novos, resolvidos } = retorno;
   const nome = primeiroNome(nomeNaFamilia(familia, evento.pessoaId));
   const muda = evento.tipo === "mudanca-de-pais";
+  const onde = `Com ${nome} no país ${evento.pais}`;
   const resumo = !muda
-    ? "O evento ficou registrado. A ficha muda pela mão do assessor, porque o evento pede dados que a anotação não traz."
+    ? "Atualize a família quando tiver os dados."
     : novos.length === 0 && resolvidos.length === 0
-      ? `O ensaio foi refeito com ${nome} no país ${evento.pais}, e os alertas não mudaram.`
-      : `O ensaio foi refeito com ${nome} no país ${evento.pais}: ${contar(novos.length, "alerta novo", "alertas novos")}${resolvidos.length ? ` e ${contar(resolvidos.length, "alerta resolvido", "alertas resolvidos")}` : ""}.`;
+      ? `${onde}, as pendências continuam as mesmas.`
+      : novos.length === 0
+        ? `${onde}, ${contar(resolvidos.length, "pendência se resolve", "pendências se resolvem")}.`
+        : `${onde}, ${novos.length === 1 ? "surge 1 pendência nova" : `surgem ${novos.length} pendências novas`}${resolvidos.length ? `, e ${contar(resolvidos.length, "se resolve", "se resolvem")}` : ""}.`;
   return (
     <div className={`sinais__retorno${novos.length ? " sinais__retorno--alerta" : ""}`}>
       <p>
-        <strong>Evento confirmado.</strong> {resumo}
+        <strong>{muda ? "Confirmado." : "Anotado."}</strong> {resumo}
       </p>
       {novos.length > 0 && (
         <ul className="retorno__alertas">
@@ -345,7 +346,7 @@ function RetornoDaDecisao({ retorno, familia, aoVerEnsaio }: { retorno: Retorno;
             <li key={chaveDoAlerta(a)}>
               <span className={`estado estado--${a.gravidade}`}>
                 {a.gravidade === "alta" ? <IconeAtencao /> : <IconeRisco />}
-                <span className="estado__regra">{a.regra.id}</span>
+                {a.gravidade === "alta" ? "Atrasa" : "Em risco"}
               </span>
               <span>{a.explicacao}</span>
             </li>
@@ -354,7 +355,7 @@ function RetornoDaDecisao({ retorno, familia, aoVerEnsaio }: { retorno: Retorno;
       )}
       {muda && (
         <button type="button" className="botao-texto" onClick={aoVerEnsaio}>
-          Ver o ensaio refeito
+          Ver a simulação
         </button>
       )}
     </div>
@@ -395,75 +396,78 @@ function BlocoSuitability({ familia, paises, aoRegistrar }: { familia: Familia; 
     });
     const recusas = aoRegistrar(respostas);
     setRascunho({});
-    setAviso(respostas.length === 0 ? ["Revisão registrada: nenhuma mudança de vida informada."] : recusas);
+    setAviso(respostas.length === 0 ? ["Revisão registrada, sem mudança na família."] : recusas);
   };
 
   return (
     <section className="entrada" aria-labelledby="titulo-suitability">
       <div className="secao__topo">
         <h2 id="titulo-suitability">Revisão do suitability</h2>
-        <p className="secao__nota">Bloco família e vida, Res. CVM 30</p>
+        <p className="secao__nota">Família e vida, Resolução CVM 30</p>
       </div>
-      <ol className="suitability">
-        {PERGUNTAS_FAMILIA_E_VIDA.map((p) => {
-          const r = rascunho[p.id];
-          return (
-            <li key={p.id} className="suitability__pergunta">
-              <fieldset>
-                <legend>{p.texto}</legend>
-                <div className="escolha">
-                  {(["Não", "Sim"] as const).map((rotulo) => (
-                    <label key={rotulo} className={`escolha__opcao${rotulo === "Sim" ? " escolha__opcao--sim" : ""}`}>
-                      <input type="radio" name={`suit-${p.id}`} checked={rotulo === "Sim" ? !!r : !r} onChange={() => marcar(p.id, rotulo === "Sim")} />
-                      {rotulo}
-                    </label>
-                  ))}
-                </div>
-                {r && (
-                  <div className="suitability__detalhe">
-                    <label className="campo">
-                      Quem
-                      <select value={r.pessoaId} onChange={(e) => ajustar(p.id, "pessoaId", e.target.value)}>
-                        {pessoas.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.nome}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {p.id === "mudanca-de-pais" && (
+      <details className="suitability__abrir">
+        <summary className="botao-texto">Responder as 4 perguntas</summary>
+        <ol className="suitability">
+          {PERGUNTAS_FAMILIA_E_VIDA.map((p) => {
+            const r = rascunho[p.id];
+            return (
+              <li key={p.id} className="suitability__pergunta">
+                <fieldset>
+                  <legend>{p.texto}</legend>
+                  <div className="escolha">
+                    {(["Não", "Sim"] as const).map((rotulo) => (
+                      <label key={rotulo} className={`escolha__opcao${rotulo === "Sim" ? " escolha__opcao--sim" : ""}`}>
+                        <input type="radio" name={`suit-${p.id}`} checked={rotulo === "Sim" ? !!r : !r} onChange={() => marcar(p.id, rotulo === "Sim")} />
+                        {rotulo}
+                      </label>
+                    ))}
+                  </div>
+                  {r && (
+                    <div className="suitability__detalhe">
                       <label className="campo">
-                        Para qual país
-                        <select value={r.pais} onChange={(e) => ajustar(p.id, "pais", e.target.value)}>
-                          {paises.map((x) => (
-                            <option key={x} value={x}>
-                              País {x}
+                        Quem
+                        <select value={r.pessoaId} onChange={(e) => ajustar(p.id, "pessoaId", e.target.value)}>
+                          {pessoas.map((x) => (
+                            <option key={x.id} value={x.id}>
+                              {x.nome}
                             </option>
                           ))}
                         </select>
                       </label>
-                    )}
-                    {p.id === "uniao-ou-separacao" && (
-                      <label className="campo">
-                        O quê
-                        <select value={r.tipo} onChange={(e) => ajustar(p.id, "tipo", e.target.value)}>
-                          <option value="uniao">Casamento ou união</option>
-                          <option value="separacao">Separação ou divórcio</option>
-                        </select>
-                      </label>
-                    )}
-                  </div>
-                )}
-              </fieldset>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="versoes__acoes">
-        <button type="button" className="botao botao--principal" onClick={registrar}>
-          Registrar a revisão
-        </button>
-      </div>
+                      {p.id === "mudanca-de-pais" && (
+                        <label className="campo">
+                          Para qual país
+                          <select value={r.pais} onChange={(e) => ajustar(p.id, "pais", e.target.value)}>
+                            {paises.map((x) => (
+                              <option key={x} value={x}>
+                                País {x}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      {p.id === "uniao-ou-separacao" && (
+                        <label className="campo">
+                          O quê
+                          <select value={r.tipo} onChange={(e) => ajustar(p.id, "tipo", e.target.value)}>
+                            <option value="uniao">Casamento ou união</option>
+                            <option value="separacao">Separação ou divórcio</option>
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                  )}
+                </fieldset>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="versoes__acoes">
+          <button type="button" className="botao botao--principal" onClick={registrar}>
+            Registrar a revisão
+          </button>
+        </div>
+      </details>
       {aviso && aviso.length > 0 && (
         <ul className="leitura__recusas" role="status">
           {aviso.map((m, i) => (

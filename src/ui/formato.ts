@@ -1,34 +1,13 @@
 // Como a tela escreve o que o motor calculou. Nenhuma regra aqui: só texto a partir do ensaio.
 // O ensaio nunca promete número exato; a formatação também não.
-import type { Alerta, Citacao, Ensaio, Faixa, Familia, Parcela, Pessoa, Vinculo } from "../dominio";
+import { type Alerta, type Citacao, type Ensaio, type Faixa, type Familia, type Parcela, type Pessoa, type Recebimento, type Vinculo, faixaDeReais, prazoPorExtenso, primeiroNome, reais } from "../dominio";
 
-const decimal = (v: number, casas: number) =>
-  v.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: casas });
+// Valores, prazos e nomes por extenso vêm do motor, para a Lina escrever igual à tela.
+export { faixaDeReais, prazoPorExtenso, primeiroNome, reais };
 
 export function faixaDeMeses({ min, max }: Faixa): string {
   if (min === max) return `cerca de ${min} ${min === 1 ? "mês" : "meses"}`;
   return `${min} a ${max} meses`;
-}
-
-/** Valor por extenso curto: R$ 800, R$ 525 mil, R$ 1,44 milhão, R$ 126,8 milhões. */
-export function reais(v: number, arredondar: (x: number) => number = Math.round): string {
-  // A unidade é escolhida depois de arredondar, para 999.600 virar "1 milhão", e não "1.000 mil".
-  const mil = arredondar(v / 1_000);
-  if (mil >= 1_000) {
-    // Até 10 milhões, duas casas ("R$ 1,44 milhão"); depois, uma basta ("R$ 126,8 milhões").
-    const milhoes = v >= 10_000_000 ? arredondar(v / 100_000) / 10 : arredondar(v / 10_000) / 100;
-    return `R$ ${decimal(milhoes, 2)} ${milhoes < 2 ? "milhão" : "milhões"}`;
-  }
-  const unidades = arredondar(v);
-  if (unidades >= 1_000) return `R$ ${decimal(Math.max(1, mil), 0)} mil`;
-  return `R$ ${decimal(unidades, 0)}`;
-}
-
-/** Arredonda para fora: a faixa escrita contém a faixa calculada. */
-export function faixaDeReais({ min, max }: Faixa): string {
-  if (max === 0) return "sem custo";
-  if (min === 0) return `até ${reais(max, Math.ceil)}`;
-  return `${reais(min, Math.floor)} a ${reais(max, Math.ceil)}`;
 }
 
 export const citacao = (c: Citacao) => `${c.id}, versão ${c.versao}`;
@@ -57,12 +36,6 @@ export function agruparPorPrazo(parcelas: readonly Parcela[]): Momento[] {
     for (const r of p.regras) if (!g.regras.some((x) => x.id === r.id && x.versao === r.versao)) g.regras.push(r);
   }
   return [...grupos.values()].sort((a, b) => a.prazoMeses.min - b.prazoMeses.min || a.prazoMeses.max - b.prazoMeses.max);
-}
-
-/** Ano inteiro vira ano ("3 anos"); o resto fica em meses ("18 meses"). */
-export function prazoPorExtenso(meses: number): string {
-  if (meses >= 12 && meses % 12 === 0) return `${meses / 12} ${meses === 12 ? "ano" : "anos"}`;
-  return `${meses} ${meses === 1 ? "mês" : "meses"}`;
 }
 
 /** O vínculo dito como o assessor diria: "Filha", "Neta, filha de Bruno". Sem gênero no cadastro, a forma é neutra. */
@@ -106,7 +79,15 @@ export function juntar(nomes: readonly string[]): string {
   return `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}`;
 }
 
-export const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? nome;
+/**
+ * Quando chega a última parte de um herdeiro: a faixa das parcelas que terminam por último. É a última faixa da
+ * régua do ensaio ("18 a 36 meses"), e não o intervalo do primeiro ao último bem ("1 a 36 meses").
+ */
+export function prazoDaUltimaParte(r: Recebimento): Faixa {
+  const ultimas = r.parcelas.filter((p) => p.prazoMeses.max === r.prazoMeses.max);
+  if (ultimas.length === 0) return r.prazoMeses;
+  return { min: Math.min(...ultimas.map((p) => p.prazoMeses.min)), max: r.prazoMeses.max };
+}
 
 /** O prazo em que o último herdeiro termina de receber: onde cai o fio de prumo. */
 export const ultimoMes = (ensaio: Ensaio) => Math.max(0, ...ensaio.recebimentos.map((r) => r.prazoMeses.max));

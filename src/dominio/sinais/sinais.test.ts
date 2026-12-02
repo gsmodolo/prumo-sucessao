@@ -93,7 +93,7 @@ describe("receber um sinal", () => {
     expect(r1.criadas.map((s) => [s.id, s.tipo, s.pais])).toEqual([["s1", "mudanca-de-pais", "B"], ["s2", "uniao", undefined]]);
     const r2 = receberSinal(r1.sinais, { ...sinal, data: "2026-12-02" });
     expect(r2.criadas).toEqual([]);
-    expect(r2.recusadas.map((x) => x.motivo)).toEqual(["Já existe uma suspeita igual (aberta).", "Já existe uma suspeita igual (aberta)."]);
+    expect(r2.recusadas.map((x) => x.motivo)).toEqual(["Essa mudança já está na lista para conferir.", "Essa mudança já está na lista para conferir."]);
   });
 });
 

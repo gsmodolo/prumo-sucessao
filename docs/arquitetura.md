@@ -32,7 +32,7 @@ flowchart LR
 | carteira | reensaiar a carteira: (famílias, regras) → famílias que mudaram | 7 | ensaio |
 | cartorio | transição: (caso, comando) → (caso, eventos); executar → distribuição | 3, 4, 5, 6, 12, 13 | ensaio, cadastro, regras |
 | auditoria | anexar e verificar a cadeia | 9 | nada |
-| explicacao | a Lina: (ensaio ou parecer) → texto | 8 | ensaio, cartorio |
+| explicacao | a Lina: (ensaio ou parecer) → texto; e o jeito único de escrever valor, prazo e nome (`reais`, `faixaDeReais`, `prazoPorExtenso`, `primeiroNome`), que a tela reexporta em `formato.ts` | 8 | ensaio, cartorio |
 
 - **Ensaio = execução** (invariante 6) é arquitetura, não só teste: o cartório **chama a mesma função** do ensaio para distribuir. Não existe um segundo cálculo.
 - A transição do caso devolve **eventos de domínio** com os nomes do `dominio.md`. A auditoria anexa um registro por evento.

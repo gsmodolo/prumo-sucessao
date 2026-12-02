@@ -2,3 +2,4 @@
 // Interface pública do contexto: outros contextos importam só deste arquivo.
 export type { ExplicacaoDaLina, PontoDaLina } from "./lina";
 export { explicarDiferenca, linguagemDeRecomendacao } from "./lina";
+export { faixaDeReais, prazoPorExtenso, primeiroNome, reais } from "./texto";

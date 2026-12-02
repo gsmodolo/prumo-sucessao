@@ -1,4 +1,4 @@
-// Decisão e saída do caso sucessório (família Rivera, FICTÍCIA): o parecer por país e a saída de cada parte.
+// Decisão e saída do inventário (família Rivera, FICTÍCIA): o parecer por país e a saída de cada parte.
 // A tela não decide nem calcula: o parecer, a penalidade e a distribuição vêm do motor, pela mesma conta
 // que a execução usa. As alavancas tracejadas simulam o analista e Operações.
 import { type ReactNode, useId } from "react";
@@ -37,7 +37,7 @@ function distribuicaoDoCaso(familia: Familia, plano: Plano, regras: Regra[], cas
 }
 
 const ESTADO_DO_PARECER: Record<TipoDecisao | "falta", { classe: string; icone: ReactNode; rotulo: string }> = {
-  falta: { classe: "estado--media", icone: <IconeRisco />, rotulo: "Falta parecer" },
+  falta: { classe: "estado--media", icone: <IconeRisco />, rotulo: "Aguardando" },
   aprova: { classe: "estado--ok", icone: <IconeOk />, rotulo: NOME_DA_DECISAO.aprova },
   "pede-documentos": { classe: "estado--media", icone: <IconeRisco />, rotulo: NOME_DA_DECISAO["pede-documentos"] },
   nega: { classe: "estado--alta", icone: <IconeAtencao />, rotulo: NOME_DA_DECISAO.nega },
@@ -59,10 +59,10 @@ export function DecisaoDoCaso({
   const ensaio = distribuicaoDoCaso(familia, plano, regras, caso);
   return (
     <>
-      <section className="caso__secao" aria-labelledby="caso-parecer">
+      <section className="caso__secao decisao__secao" aria-labelledby="caso-parecer">
         <div className="secao__topo">
-          <h2 id="caso-parecer">Parecer por país</h2>
-          <p className="secao__nota">Pelas regras vigentes em {dataPorExtenso(caso.abertoEm)}, data do óbito</p>
+          <h2 id="caso-parecer">Pareceres</h2>
+          <p className="secao__nota">Pelas regras de {dataPorExtenso(caso.abertoEm)}, data do óbito</p>
         </div>
         <div className="pareceres">
           {caso.jurisdicoes.map((pais) => (
@@ -116,27 +116,30 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
       ) : (
         <p className="parecer__texto parecer__texto--vazio">
           {caso.estado === "em-decisao"
-            ? `O analista decide pelas regras que o caso aplica no país ${pais}: ${ids}.`
-            : "Sem parecer."}
+            ? `O analista decide pelas regras ${ids}.`
+            : "Ainda sem parecer."}
         </p>
       )}
       {aberto && (
-        <div className="alavancas">
-          {pedido ? (
-            <button type="button" className="alavanca" onClick={() => executar({ tipo: "enviar-documento", documento: documento!, por: quemEnvia, data: "" })}>
-              Simular: {nomeDe(quemEnvia)} envia o documento pedido
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="alavanca alavanca--forte"
-              onClick={() =>
-                emitirParecerDemo({ pais, decisao: "aprova", regras: citaveis.map(citacaoDe), justificativa: justificativaDoParecer(pais, "aprova", citaveis) }, regras)
-              }
-            >
-              Simular: o analista aprova ({ids})
-            </button>
-          )}
+        <Alavancas
+          principal={
+            pedido ? (
+              <button type="button" className="alavanca alavanca--forte" onClick={() => executar({ tipo: "enviar-documento", documento: documento!, por: quemEnvia, data: "" })}>
+                {nomeDe(quemEnvia)} envia a {documento!.split(" ")[0]!.toLowerCase()}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="alavanca alavanca--forte"
+                onClick={() =>
+                  emitirParecerDemo({ pais, decisao: "aprova", regras: citaveis.map(citacaoDe), justificativa: justificativaDoParecer(pais, "aprova", citaveis) }, regras)
+                }
+              >
+                Analista aprova
+              </button>
+            )
+          }
+        >
           {documento && !pedido && !recebido && comDocumento && (
             <button
               type="button"
@@ -151,7 +154,7 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
                 }, regras)
               }
             >
-              Simular: o analista pede a {documento.split(" ")[0]!.toLowerCase()} ({comDocumento.id})
+              Analista pede a {documento.split(" ")[0]!.toLowerCase()}
             </button>
           )}
           <button
@@ -159,22 +162,41 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
             className="alavanca"
             onClick={() => emitirParecerDemo({ pais, decisao: "nega", regras: citaveis.map(citacaoDe), justificativa: justificativaDoParecer(pais, "nega", citaveis) }, regras)}
           >
-            Simular: o analista nega
+            Analista nega
           </button>
           <button
             type="button"
             className="alavanca"
             onClick={() => emitirParecerDemo({ pais, decisao: "aprova", regras: [{ id: `${pais}-99`, versao: 1 }], justificativa: "Aprovo." }, regras)}
           >
-            Simular: aprovar citando uma regra que não existe
+            Analista aprova citando uma regra que não existe
           </button>
-        </div>
+        </Alavancas>
       )}
     </article>
   );
 }
 
 const citacaoDe = (r: Regra): Citacao => ({ id: r.id, versao: r.versao });
+
+/**
+ * As alavancas da demonstração (tracejadas, como o carimbo): a ação da história fica à vista; os casos-limite,
+ * que provam as recusas do cartório, abrem ao toque.
+ */
+function Alavancas({ principal, children }: { principal: ReactNode; children: ReactNode }) {
+  return (
+    <div className="alavancas" role="group" aria-label="Simular">
+      <span className="alavancas__rotulo" aria-hidden="true">
+        Simular
+      </span>
+      {principal}
+      <details className="casos-limite">
+        <summary>Ver casos-limite</summary>
+        <div className="alavancas">{children}</div>
+      </details>
+    </div>
+  );
+}
 const juntarIds = (rs: Regra[]) => {
   const ids = rs.map((r) => r.id);
   return ids.length <= 1 ? (ids[0] ?? "") : `${ids.slice(0, -1).join(", ")} e ${ids.at(-1)}`;
@@ -207,13 +229,13 @@ function SaidaDoCaso({
   const podeExecutar = caso.estado === "em-decisao";
 
   return (
-    <section className="caso__secao" aria-labelledby="caso-saida">
+    <section className="caso__secao decisao__secao" aria-labelledby="caso-saida">
       <div className="secao__topo">
-        <h2 id="caso-saida">Saída</h2>
+        <h2 id="caso-saida">Como cada um recebe</h2>
         <p className="secao__nota">
           {executado
-            ? `Executada em ${dataPorExtenso(executado.data)} por ${nomeDe(executado.por)}`
-            : "Portabilidade mantém a posição sem custo; resgate paga a penalidade da regra do país do bem"}
+            ? `Pago em ${dataPorExtenso(executado.data)}, por ${nomeDe(executado.por)}`
+            : "Portabilidade não tem custo. Resgate paga a penalidade do país do bem."}
         </p>
       </div>
 
@@ -221,14 +243,14 @@ function SaidaDoCaso({
         <p className={`saida__prova${igualAoEnsaio ? "" : " saida__prova--difere"}`}>
           {igualAoEnsaio ? <IconeOk /> : <IconeAtencao />}
           {igualAoEnsaio
-            ? `Ensaio = execução: a distribuição executada é a mesma do ensaio do plano versão ${caso.planoVersao} na data do óbito, parcela por parcela.`
-            : "A distribuição executada difere do ensaio."}
+            ? `Pago exatamente como na simulação do ${caso.planoVersao === null ? "cenário sem plano" : `plano versão ${caso.planoVersao}`} na data do óbito, parcela por parcela.`
+            : "O que foi pago difere da simulação."}
         </p>
       )}
 
       <div className="rolavel">
         <table className="tabela saida">
-          <caption className="so-leitor">Saída de cada parte, por herdeiro e bem</caption>
+          <caption className="so-leitor">Como cada um recebe, por herdeiro e bem</caption>
           <thead>
             <tr>
               <th scope="col">Herdeiro</th>
@@ -236,7 +258,7 @@ function SaidaDoCaso({
               <th scope="col" className="num">
                 Posição
               </th>
-              <th scope="col">Saída</th>
+              <th scope="col">Como recebe</th>
               <th scope="col" className="num">
                 Penalidade
               </th>
@@ -260,7 +282,7 @@ function SaidaDoCaso({
                       <Escolha saida={s} rotulo={`${nomeDe(s.herdeiroId)}, ${bem(s.bemId).descricao.toLowerCase()}`} />
                     ) : (
                       <span className="saida__so">
-                        Portabilidade<span className="saida__motivo">sem regra de resgate em {s.pais}</span>
+                        Portabilidade<span className="saida__motivo">sem resgate no país {s.pais}</span>
                       </span>
                     )}
                   </td>
@@ -294,19 +316,15 @@ function SaidaDoCaso({
           </tfoot>
         </table>
       </div>
-      <p className="tabela__nota">
-        Penalidade + valor recebido = posição, centavo por centavo: {dinheiro(total.penalidade)} + {dinheiro(total.liquido)} ={" "}
-        {dinheiro(total.posicao)}.
-      </p>
       {resgates.length > 0 && (
         <ul className="saida__contas">
           {resgates.map((s) => {
             const r = regras.find((x) => x.id === s.regra!.id && x.versao === s.regra!.versao)!;
             return (
               <li key={`${s.herdeiroId}-${s.bemId}`}>
-                {nomeDe(s.herdeiroId)} resgata {bem(s.bemId).descricao.toLowerCase()}: {String(s.percentual).replace(".", ",")}% de{" "}
-                {dinheiro(s.posicao)} = {dinheiro(s.penalidade)}, pela regra {r.id} ({r.titulo.toLowerCase()}), versão {r.versao}
-                {r.ficticia ? ", FICTÍCIA" : ""}.
+                {nomeDe(s.herdeiroId)} paga {String(s.percentual).replace(".", ",")}% de {dinheiro(s.posicao)} no resgate de{" "}
+                {bem(s.bemId).descricao.toLowerCase()}, ou {dinheiro(s.penalidade)} (regra {r.id}, versão {r.versao}
+                {r.ficticia ? ", FICTÍCIA" : ""}).
               </li>
             );
           })}
@@ -314,14 +332,17 @@ function SaidaDoCaso({
       )}
 
       {podeExecutar && (
-        <div className="alavancas">
-          <button type="button" className="alavanca alavanca--forte" onClick={() => executarSaidaDemo(familia, plano, regras, caso.executorId)}>
-            Simular: Operações executa a saída
-          </button>
+        <Alavancas
+          principal={
+            <button type="button" className="alavanca alavanca--forte" onClick={() => executarSaidaDemo(familia, plano, regras, caso.executorId)}>
+              Operações paga
+            </button>
+          }
+        >
           <button type="button" className="alavanca" onClick={() => executarSaidaDemo(familia, plano, regras, caso.analistaId)}>
-            Simular: o analista tenta executar
+            Analista tenta pagar
           </button>
-        </div>
+        </Alavancas>
       )}
     </section>
   );

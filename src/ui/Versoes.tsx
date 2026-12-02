@@ -1,4 +1,4 @@
-// Versões do plano: corrigir (nasce uma versão nova), comparar a anterior com a atual lado a lado
+// Versões do plano: ajustar (nasce uma versão nova), comparar a anterior com a atual lado a lado
 // e ler a explicação da Lina. A tela não decide nada: chama `versionar`, `ensaiar` e `explicarDiferenca`.
 import { type FormEvent, useId, useMemo, useState } from "react";
 import {
@@ -13,7 +13,7 @@ import {
   explicarDiferenca,
 } from "../dominio";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
-import { custoTotal, dataPorExtenso, faixaDeMeses, faixaDeReais, idadeEm, nomeNaFamilia, ultimoMes } from "./formato";
+import { custoTotal, dataPorExtenso, faixaDeMeses, faixaDeReais, idadeEm, juntar, nomeNaFamilia, prazoDaUltimaParte, prazoPorExtenso, primeiroNome, ultimoMes } from "./formato";
 import "./versoes.css";
 
 type Ensaiada = { versao: VersaoDoPlano; ensaio: Ensaio | null; motivo: string };
@@ -61,7 +61,7 @@ export function Versoes({ historico, regras, data, aoVersionar, aoReiniciar }: P
       ) : (
         <p className="versoes__acoes">
           <button type="button" className="botao" onClick={() => setCorrigindo(true)}>
-            Corrigir a versão {atual.versao.versao}
+            Ajustar o plano
           </button>
         </p>
       )}
@@ -75,7 +75,7 @@ export function Versoes({ historico, regras, data, aoVersionar, aoReiniciar }: P
 
 function Comparacao({ antes, depois }: { antes: Ensaiada; depois: Ensaiada }) {
   if (!antes.ensaio || !depois.ensaio) {
-    return <p className="erro">Uma das versões não pôde ser ensaiada: {antes.motivo || depois.motivo}</p>;
+    return <p className="erro">Não deu para simular uma das versões. {antes.motivo || depois.motivo}</p>;
   }
   const lina = explicarDiferenca(antes.ensaio, depois.ensaio, depois.versao.mudancas);
   const familia = depois.versao.familia;
@@ -86,7 +86,7 @@ function Comparacao({ antes, depois }: { antes: Ensaiada; depois: Ensaiada }) {
     <>
       <section className="lado-a-lado" aria-labelledby="titulo-comparacao">
         <h2 id="titulo-comparacao" className="so-leitor">
-          Versão {antes.versao.versao} e versão {depois.versao.versao}, lado a lado
+          O que mudou da versão {antes.versao.versao} para a versão {depois.versao.versao}
         </h2>
         <p className="lado-a-lado__resposta">{inseparavel(lina.resumo)}</p>
         <div className="lado-a-lado__colunas">
@@ -101,7 +101,7 @@ function Comparacao({ antes, depois }: { antes: Ensaiada; depois: Ensaiada }) {
       <section className="secao-versoes" aria-labelledby="titulo-por-herdeiro">
         <div className="secao__topo">
           <h2 id="titulo-por-herdeiro">Por herdeiro</h2>
-          <p className="secao__nota">Prazo até o último recebimento e custo, em faixa</p>
+          <p className="secao__nota">Quando chega a última parte, e quanto custa</p>
         </div>
         <div className="rolagem" role="region" aria-label="Tabela por herdeiro, com rolagem lateral" tabIndex={0}>
           <table className="tabela tabela--versoes">
@@ -126,13 +126,14 @@ function Comparacao({ antes, depois }: { antes: Ensaiada; depois: Ensaiada }) {
               {nomes.map((id) => {
                 const a = de(antes.ensaio!, id);
                 const d = de(depois.ensaio!, id);
-                const mudouPrazo = a?.prazoMeses.max !== d?.prazoMeses.max;
+                const [pa, pd] = [a && prazoDaUltimaParte(a), d && prazoDaUltimaParte(d)];
+                const mudouPrazo = pa?.min !== pd?.min || pa?.max !== pd?.max;
                 const mudouCusto = a?.custo.max !== d?.custo.max;
                 return (
                   <tr key={id}>
                     <th scope="row">{nomeNaFamilia(familia, id)}</th>
-                    <td className="num">{a ? faixaDeMeses(a.prazoMeses) : "Não recebe"}</td>
-                    <td className={`num${mudouPrazo ? " mudou" : ""}`}>{d ? faixaDeMeses(d.prazoMeses) : "Não recebe"}</td>
+                    <td className="num">{a ? faixaDeMeses(prazoDaUltimaParte(a)) : "Não recebe"}</td>
+                    <td className={`num${mudouPrazo ? " mudou" : ""}`}>{d ? faixaDeMeses(prazoDaUltimaParte(d)) : "Não recebe"}</td>
                     <td className="num">{a ? faixaDeReais(a.custo) : "Não recebe"}</td>
                     <td className={`num${mudouCusto ? " mudou" : ""}`}>{d ? faixaDeReais(d.custo) : "Não recebe"}</td>
                   </tr>
@@ -145,15 +146,17 @@ function Comparacao({ antes, depois }: { antes: Ensaiada; depois: Ensaiada }) {
 
       <section className="secao-versoes lina" aria-labelledby="titulo-lina">
         <div className="secao__topo">
-          <h2 id="titulo-lina">O que a Lina explica à família</h2>
-          <p className="secao__nota">Só o que o motor calculou, sem recomendar nada</p>
+          <h2 id="titulo-lina">O que muda para cada um</h2>
         </div>
         {lina.pontos.length === 0 ? (
-          <p className="vazio">Nada mudou no resultado do ensaio.</p>
+          <p className="vazio">Ninguém da família é afetado.</p>
         ) : (
           <ul className="lina__pontos">
             {lina.pontos.map((p) => (
-              <li key={`${p.herdeiroId}-${p.regra ?? "valor"}-${p.texto}`}>{inseparavel(p.texto)}</li>
+              <li key={`${p.herdeiroId}-${p.regra ?? "valor"}-${p.texto}`}>
+                {inseparavel(p.texto)}
+                {p.regra && <span className="regra-id lina__regra">§ {p.regra}</span>}
+              </li>
             ))}
           </ul>
         )}
@@ -185,8 +188,8 @@ function Coluna({ e, papel }: { e: Ensaiada; papel: "antes" | "depois" }) {
         <>
           <dl className="coluna__numeros">
             <div>
-              <dt>Último recebe em</dt>
-              <dd>até {ultimoMes(ensaio)} meses</dd>
+              <dt>Todos recebem em</dt>
+              <dd>até {prazoPorExtenso(ultimoMes(ensaio))}</dd>
             </div>
             <div>
               <dt>Custo</dt>
@@ -208,7 +211,7 @@ function Coluna({ e, papel }: { e: Ensaiada; papel: "antes" | "depois" }) {
                       {PALAVRA[a.gravidade]}
                     </span>
                     <span>
-                      {nomeNaFamilia(familia, a.herdeiroId)}, regra {a.regra.id}
+                      {primeiroNome(nomeNaFamilia(familia, a.herdeiroId))} <span className="regra-id">§ {a.regra.id}</span>
                     </span>
                   </li>
                 );
@@ -280,14 +283,14 @@ function Correcao({
   return (
     <section className="secao-versoes correcao" aria-labelledby="titulo-correcao">
       <div className="secao__topo">
-        <h2 id="titulo-correcao">Corrigir a versão {atual.versao.versao}</h2>
-        <p className="secao__nota">Gravar cria a versão {atual.versao.versao + 1}; a {atual.versao.versao} fica no histórico</p>
+        <h2 id="titulo-correcao">Ajustar o plano</h2>
+        <p className="secao__nota">A versão {atual.versao.versao} continua guardada.</p>
       </div>
 
       <form onSubmit={gravar} noValidate>
         {alertas.length > 0 && (
           <fieldset className="correcao__grupo">
-            <legend>Pendências do ensaio da versão {atual.versao.versao}</legend>
+            <legend>O que falta resolver</legend>
             <ol className="correcao__lista">
               {alertas.map((a) => {
                 const Icone = ICONE[a.gravidade];
@@ -300,12 +303,12 @@ function Correcao({
                     </span>
                     <div className="correcao__corpo">
                       <p className="correcao__quem">
-                        {nome(a.herdeiroId)}, regra {a.regra.id}
+                        {primeiroNome(nome(a.herdeiroId))} <span className="regra-id">§ {a.regra.id}</span>
                       </p>
                       <p className="correcao__porque">{a.explicacao}</p>
                       {a.tipo === "representante-local-ausente" && (
                         <div className="campo">
-                          <label htmlFor={id}>Representante local constituído</label>
+                          <label htmlFor={id}>Representante local</label>
                           <input
                             id={id}
                             type="text"
@@ -329,7 +332,7 @@ function Correcao({
                       )}
                       {a === primeiroDeTutor && (
                         <div className="campo">
-                          <label htmlFor={id}>{a.tipo === "tutor-ausente" ? "Tutor" : "Tutor reserva, depois de " + plano.tutores.map(nome).join(", ")}</label>
+                          <label htmlFor={id}>{a.tipo === "tutor-ausente" ? "Tutor" : `Tutor reserva, depois de ${juntar(plano.tutores.map((t) => primeiroNome(nome(t))))}`}</label>
                           <select id={id} value={tutor} onChange={(e) => setTutor(e.target.value)}>
                             <option value="">Escolha um adulto da família</option>
                             {adultos.map((p) => (
@@ -349,7 +352,8 @@ function Correcao({
         )}
 
         <fieldset className="correcao__grupo">
-          <legend>Percentuais sobre os bens sem beneficiário designado</legend>
+          <legend>Divisão da herança</legend>
+          <p className="correcao__ajuda">Fora os bens que vão direto para alguém.</p>
           <div className="percentuais">
             {familia.pessoas.map((p) => (
               <div key={p.id} className="campo campo--pct">
@@ -369,8 +373,9 @@ function Correcao({
             ))}
           </div>
           <p className={`percentuais__soma${somaCerta ? "" : " percentuais__soma--errada"}`} aria-live="polite">
-            {somaCerta ? <IconeOk /> : <IconeAtencao />} Soma: {Number.isFinite(soma) ? soma.toLocaleString("pt-BR") : "inválida"}%
-            {!somaCerta && ", e precisa dar 100%"}
+            {somaCerta ? <IconeOk /> : <IconeAtencao />}{" "}
+            {Number.isFinite(soma) ? `A soma dá ${soma.toLocaleString("pt-BR")}%` : "A soma não fecha"}
+            {somaCerta ? "." : ". Precisa dar 100%."}
           </p>
         </fieldset>
 
@@ -382,7 +387,7 @@ function Correcao({
         {motivos.length > 0 && (
           <div className="erro" role="alert">
             <p>
-              <b>A versão {atual.versao.versao + 1} não foi gravada.</b>
+              <b>Não deu para salvar a versão {atual.versao.versao + 1}.</b>
             </p>
             <ul>
               {motivos.map((m) => (
@@ -394,7 +399,7 @@ function Correcao({
 
         <p className="versoes__acoes">
           <button type="submit" className="botao botao--principal">
-            Gravar a versão {atual.versao.versao + 1}
+            Salvar como versão {atual.versao.versao + 1}
           </button>
           {aoCancelar && (
             <button type="button" className="botao" onClick={aoCancelar}>
@@ -409,19 +414,20 @@ function Correcao({
 
 /* ---------- histórico ---------- */
 
+/** Cada mudança numa frase curta, pelo primeiro nome: "Escritura da união de Helena". */
 function descrever(m: Mudanca, v: VersaoDoPlano): string {
-  const nome = (id: string) => nomeNaFamilia(v.familia, id);
+  const nome = (id: string) => primeiroNome(nomeNaFamilia(v.familia, id));
   switch (m.tipo) {
     case "percentuais":
-      return "percentuais refeitos";
+      return "Divisão da herança refeita";
     case "tutores":
-      return `tutores: ${m.tutores.map(nome).join(", depois ") || "nenhum"}`;
+      return m.tutores.length === 0 ? "Sem tutor" : m.tutores.length === 1 ? `Tutor ${nome(m.tutores[0]!)}` : `Tutores ${juntar(m.tutores.map(nome))}, nessa ordem`;
     case "representante":
-      return `representante de ${nome(m.herdeiroId)} no país ${m.pais}`;
+      return `Representante de ${nome(m.herdeiroId)} no país ${m.pais}`;
     case "instrucoes":
-      return "instruções atualizadas";
+      return "Instruções atualizadas";
     case "escritura-da-uniao":
-      return `escritura da união com ${nome(m.pessoaId)}`;
+      return `Escritura da união de ${nome(m.pessoaId)}`;
   }
 }
 
@@ -429,22 +435,21 @@ function Registro({ historico, aoReiniciar }: { historico: Historico; aoReinicia
   return (
     <section className="secao-versoes" aria-labelledby="titulo-historico">
       <div className="secao__topo">
-        <h2 id="titulo-historico">Histórico do plano</h2>
-        <p className="secao__nota">Só cresce: corrigir nunca apaga uma versão</p>
+        <h2 id="titulo-historico">Versões do plano</h2>
       </div>
       <ol className="registro" reversed>
         {[...historico].reverse().map((v) => (
           <li key={v.versao}>
             <span className="registro__versao">Versão {v.versao}</span>
             <span className="registro__data">{dataPorExtenso(v.data)}</span>
-            <span className="registro__o-que">{v.mudancas.length === 0 ? "plano inicial" : v.mudancas.map((m) => descrever(m, v)).join("; ")}</span>
+            <span className="registro__o-que">{v.mudancas.length === 0 ? "Primeira versão." : v.mudancas.map((m) => `${descrever(m, v)}.`).join(" ")}</span>
           </li>
         ))}
       </ol>
       {historico.length > 1 && (
         <p className="registro__reiniciar">
           <button type="button" className="botao-texto" onClick={aoReiniciar}>
-            Reiniciar a demonstração (volta à versão 1)
+            Voltar à versão 1
           </button>
         </p>
       )}

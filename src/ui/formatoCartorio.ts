@@ -66,18 +66,21 @@ export const NOME_DA_ACAO: Record<EventoCaso["tipo"], string> = {
   SaidaExecutada: "Saída executada",
 };
 
-const regraPorExtenso = (r: Regra) => `${r.id} v${r.versao} (${minuscula(r.titulo)})`;
+/** "à regra B-2" ou "às regras A-6 e A-2". */
+const asRegras = (regras: readonly Regra[]) => `${regras.length === 1 ? "à regra" : "às regras"} ${juntar(regras.map((r) => r.id))}`;
 
-/** A justificativa do parecer, montada só das regras citadas. Afirma o que a regra diz; não recomenda nada. */
+/**
+ * A justificativa do parecer, montada só das regras citadas: uma frase, com o id de cada regra. Título e versão
+ * ficam na lista de regras citadas, embaixo do parecer. Afirma o que a regra diz; não recomenda nada.
+ */
 export function justificativaDoParecer(pais: string, decisao: Decisao, regras: readonly Regra[], documentos: readonly string[] = []): string {
-  const citadas = juntar(regras.map(regraPorExtenso));
   switch (decisao) {
     case "aprova":
-      return `No país ${pais}, o caso atende às regras ${citadas}, nas versões vigentes na abertura do caso.`;
+      return `No país ${pais}, o inventário atende ${asRegras(regras)}.`;
     case "pede-documentos":
-      return `No país ${pais}, falta ${juntar(documentos.map(minuscula))} para atender às regras ${citadas}.`;
+      return `No país ${pais}, falta ${juntar(documentos.map((d) => `a ${minuscula(d)}`))}, pedida ${regras.length === 1 ? "pela regra" : "pelas regras"} ${juntar(regras.map((r) => r.id))}.`;
     case "nega":
-      return `No país ${pais}, o caso não atende às regras ${citadas}, nas versões vigentes na abertura do caso.`;
+      return `No país ${pais}, o inventário não atende ${asRegras(regras)}.`;
   }
 }
 

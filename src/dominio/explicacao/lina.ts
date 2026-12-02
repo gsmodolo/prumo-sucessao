@@ -3,6 +3,7 @@
 import type { Mudanca } from "../cadastro";
 import type { Alerta, Ensaio, Recebimento, TipoAlerta } from "../ensaio";
 import type { Faixa } from "../regras";
+import { faixaDeReais, prazoPorExtenso, primeiroNome, reais } from "./texto";
 
 export interface PontoDaLina {
   herdeiroId: string;
@@ -56,21 +57,29 @@ function mudancaResolve(tipo: TipoAlerta, herdeiroId: string, mudancas: readonly
   });
 }
 
-const CAUSA: Record<TipoAlerta, (nome: string) => string> = {
-  "representante-local-ausente": (nome) => `${nome} agora tem representante local.`,
-  "uniao-sem-escritura": (nome) => `A união de ${nome} com o titular agora tem escritura.`,
-  "tutor-ausente": (nome) => `${nome} agora tem tutor indicado.`,
-  "tutor-reserva-ausente": (nome) => `${nome} agora tem tutor reserva.`,
+/**
+ * O que mudou, dito pela pessoa. `comPrazo` abre a frase do prazo ("Com a escritura da união, Helena recebe…");
+ * `sem` é a frase quando o prazo não muda. O id da regra fica em `PontoDaLina.regra`, fora da frase.
+ */
+const CAUSA: Record<TipoAlerta, { comPrazo: string; sem: (nome: string) => string }> = {
+  "representante-local-ausente": { comPrazo: "Com representante local", sem: (nome) => `${nome} agora tem representante local` },
+  "uniao-sem-escritura": { comPrazo: "Com a escritura da união", sem: (nome) => `${nome} agora tem a escritura da união` },
+  "tutor-ausente": { comPrazo: "Com tutor indicado", sem: (nome) => `${nome} agora tem tutor indicado` },
+  "tutor-reserva-ausente": { comPrazo: "Com tutor reserva", sem: (nome) => `${nome} agora tem tutor reserva` },
 };
+
+/** "Ana recebe em até 1 ano, e não mais em até 18 meses." */
+const novoPrazo = (nome: string, de: number, para: number) => `${nome} recebe em até ${prazoPorExtenso(para)}, e não mais em até ${prazoPorExtenso(de)}.`;
 
 /**
  * `mudancas` são as correções registradas na versão nova. Sem elas, a Lina não afirma por que uma pendência sumiu:
- * diz só que a regra não se aplica mais (o motor não guarda a causa no ensaio).
+ * diz só o efeito (o motor não guarda a causa no ensaio).
  */
 export function explicarDiferenca(antes: Ensaio, depois: Ensaio, mudancas: readonly Mudanca[] = []): ExplicacaoDaLina {
-  if (mesmoResultado(antes, depois)) return { resumo: "As duas versões dão o mesmo resultado no ensaio.", pontos: [] };
+  if (mesmoResultado(antes, depois)) return { resumo: "As duas versões dão o mesmo resultado.", pontos: [] };
 
-  const nome = (id: string) => (depois.recebimentos.find((r) => r.herdeiroId === id) ?? antes.recebimentos.find((r) => r.herdeiroId === id))?.nome ?? id;
+  const nomeCompleto = (id: string) => (depois.recebimentos.find((r) => r.herdeiroId === id) ?? antes.recebimentos.find((r) => r.herdeiroId === id))?.nome ?? id;
+  const nome = (id: string) => primeiroNome(nomeCompleto(id));
   const prazo = (e: Ensaio, id: string) => e.recebimentos.find((r) => r.herdeiroId === id)?.prazoMeses.max;
   const chave = (a: Alerta) => `${a.tipo}|${a.herdeiroId}`;
   const depoisTem = new Set(depois.alertas.map(chave));
@@ -79,27 +88,26 @@ export function explicarDiferenca(antes: Ensaio, depois: Ensaio, mudancas: reado
   const pontos: PontoDaLina[] = [];
   const saiu = new Set<string>();
   for (const a of antes.alertas.filter((x) => !depoisTem.has(chave(x)))) {
+    const n = nome(a.herdeiroId);
+    const ponto = (texto: string) => pontos.push({ herdeiroId: a.herdeiroId, regra: a.regra.id, texto });
     const recebe = depois.recebimentos.some((r) => r.herdeiroId === a.herdeiroId);
     if (!recebe) {
       saiu.add(a.herdeiroId);
-      pontos.push({ herdeiroId: a.herdeiroId, regra: a.regra.id, texto: `${nome(a.herdeiroId)} deixa de receber, e a regra ${a.regra.id} deixa de se aplicar.` });
+      ponto(`${n} deixa de receber.`);
       continue;
     }
+    const [p1, p2] = [prazo(antes, a.herdeiroId), prazo(depois, a.herdeiroId)];
+    const mudouPrazo = p1 !== undefined && p2 !== undefined && p1 !== p2;
     if (!mudancaResolve(a.tipo, a.herdeiroId, mudancas)) {
-      const [p1, p2] = [prazo(antes, a.herdeiroId), prazo(depois, a.herdeiroId)];
-      const efeito = p1 !== undefined && p2 !== undefined && p1 !== p2 ? `: até ${p2} meses, e não mais até ${p1}.` : ".";
-      pontos.push({ herdeiroId: a.herdeiroId, regra: a.regra.id, texto: `A regra ${a.regra.id} não se aplica mais a ${nome(a.herdeiroId)}${efeito}` });
+      ponto(mudouPrazo ? novoPrazo(n, p1, p2) : `${n} não tem mais essa pendência.`);
       continue;
     }
-    let efeito = `A regra ${a.regra.id} deixa de apontar risco.`;
-    if (a.gravidade === "alta") {
-      const [p1, p2] = [prazo(antes, a.herdeiroId), prazo(depois, a.herdeiroId)];
-      efeito = `A regra ${a.regra.id} deixa de atrasar esse recebimento` + (p1 !== undefined && p2 !== undefined && p1 !== p2 ? `: até ${p2} meses, e não mais até ${p1}.` : ".");
-    }
-    pontos.push({ herdeiroId: a.herdeiroId, regra: a.regra.id, texto: `${CAUSA[a.tipo](nome(a.herdeiroId))} ${efeito}` });
+    const causa = CAUSA[a.tipo];
+    if (a.gravidade === "alta" && mudouPrazo) ponto(`${causa.comPrazo}, ${novoPrazo(n, p1, p2)}`);
+    else ponto(`${causa.sem(n)}${a.gravidade === "media" ? " e não fica mais em risco" : ""}.`);
   }
   for (const a of depois.alertas.filter((x) => !antesTem.has(chave(x)))) {
-    pontos.push({ herdeiroId: a.herdeiroId, regra: a.regra.id, texto: `Pendência nova: ${a.explicacao}` });
+    pontos.push({ herdeiroId: a.herdeiroId, regra: a.regra.id, texto: `Nova pendência. ${a.explicacao}` });
   }
   pontos.push(...mudancasDeValor(antes.recebimentos, depois.recebimentos).filter((p) => !(p.regra === null && saiu.has(p.herdeiroId) && p.texto.endsWith("deixa de receber."))));
 
@@ -110,32 +118,40 @@ function mudancasDeValor(antes: Recebimento[], depois: Recebimento[]): PontoDaLi
   const pontos: PontoDaLina[] = [];
   for (const d of depois) {
     const a = antes.find((r) => r.herdeiroId === d.herdeiroId);
-    if (!a) pontos.push({ herdeiroId: d.herdeiroId, regra: null, texto: `${d.nome} passa a receber ${reais(d.valor)}.` });
-    else if (a.valor !== d.valor) pontos.push({ herdeiroId: d.herdeiroId, regra: null, texto: `${d.nome} recebe ${reais(d.valor)}, e não mais ${reais(a.valor)}.` });
+    const n = primeiroNome(d.nome);
+    if (!a) pontos.push({ herdeiroId: d.herdeiroId, regra: null, texto: `${n} passa a receber ${reais(d.valor)}.` });
+    else if (a.valor !== d.valor) pontos.push({ herdeiroId: d.herdeiroId, regra: null, texto: `${n} recebe ${reais(d.valor)}, e não mais ${reais(a.valor)}.` });
   }
   for (const a of antes.filter((r) => !depois.some((d) => d.herdeiroId === r.herdeiroId))) {
-    pontos.push({ herdeiroId: a.herdeiroId, regra: null, texto: `${a.nome} deixa de receber.` });
+    pontos.push({ herdeiroId: a.herdeiroId, regra: null, texto: `${primeiroNome(a.nome)} deixa de receber.` });
   }
   return pontos;
 }
 
+const pendencias = (n: number) => (n === 1 ? "1 pendência" : `${n} pendências`);
+
 function resumir(antes: Ensaio, depois: Ensaio): string {
-  const rotulo = (e: Ensaio) => (e.planoVersao === null ? "Sem plano" : `Na versão ${e.planoVersao}`);
-  const n1 = antes.alertas.length;
-  const n2 = depois.alertas.length;
+  const rotulo = (e: Ensaio) => (e.planoVersao === null ? "o cenário sem plano" : `a versão ${e.planoVersao}`);
+  const [r1, r2] = [rotulo(antes), rotulo(depois)];
+  const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const [n1, n2] = [antes.alertas.length, depois.alertas.length];
   const frases = [
-    `${rotulo(antes)}, ${n1 === 0 ? "nenhuma pendência atrasava ou punha" : n1 === 1 ? "1 pendência atrasava ou punha" : `${n1} pendências atrasavam ou punham`} em risco a herança.`,
-    `${rotulo(depois)}, ${n2 === 0 ? "nenhuma" : String(n2)}.`,
+    n1 === 0 && n2 === 0
+      ? "Nenhuma das duas versões tem pendência."
+      : n1 === 0
+        ? `${maiuscula(r1)} não tinha pendência, e ${r2} tem ${n2}.`
+        : `${maiuscula(r1)} tinha ${pendencias(n1)}, e ${r2} ${n2 === 0 ? "não tem nenhuma" : `tem ${n2}`}.`,
   ];
   const [f1, f2] = [prazoFinal(antes), prazoFinal(depois)];
   frases.push(
     f1 === f2
-      ? `O último herdeiro terminaria de receber em até ${f2} meses nas duas.`
-      : `O último herdeiro terminaria de receber em até ${f2} meses, e não mais em até ${f1}.`,
+      ? `Todos continuam recebendo em até ${prazoPorExtenso(f2)}.`
+      : `O prazo para todos receberem ${f2 < f1 ? "cai" : "sobe"} de ${prazoPorExtenso(f1)} para ${prazoPorExtenso(f2)}.`,
   );
   const [c1, c2] = [custoTotal(antes), custoTotal(depois)];
   if (c1.min !== c2.min || c1.max !== c2.max) {
-    frases.push(`O custo estimado passa de ${reais(c1.min)} a ${reais(c1.max)} para ${reais(c2.min)} a ${reais(c2.max)}.`);
+    const verbo = c2.min <= c1.min && c2.max <= c1.max ? "cai" : c2.min >= c1.min && c2.max >= c1.max ? "sobe" : "passa";
+    frases.push(`O custo ${verbo} de ${faixaDeReais(c1)} para ${faixaDeReais(c2)}.`);
   }
   return frases.join(" ");
 }
@@ -147,8 +163,4 @@ const custoTotal = (e: Ensaio): Faixa =>
 function mesmoResultado(a: Ensaio, b: Ensaio): boolean {
   const essencial = (e: Ensaio) => JSON.stringify([e.recebimentos, e.alertas]);
   return essencial(a) === essencial(b);
-}
-
-function reais(v: number): string {
-  return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).replace(/\s/g, " ");
 }

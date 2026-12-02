@@ -146,7 +146,11 @@ export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
   const semMudanca: ResultadoCaso = { ok: true, caso, eventos: [] };
 
   if (cmd.tipo === "versionar-plano") {
-    return recusa(`O plano está travado na versão ${caso.planoVersao ?? "padrão"} enquanto o caso existir, porque a análise já começou.`);
+    return recusa(
+      caso.planoVersao === null
+        ? "Com o inventário aberto, vale a regra do país, e não dá para criar plano."
+        : `Com o inventário aberto, o plano fica travado na versão ${caso.planoVersao}.`,
+    );
   }
 
   if (cmd.tipo === "revogar") {
