@@ -3,6 +3,7 @@
 // "ok até o último evento" (com a versão 2 do plano). Os estados esperados vêm da spec, não do código.
 import { describe, expect, it } from "vitest";
 import { correcaoRivera, dataPlanoRiveraV1, familiaRivera, familiaRiveraCadastrada, planoRiveraV1, regrasDemo } from "../../dados";
+import { outrasFamiliasDaCarteira } from "../../dados/carteira";
 import { type Familia, type Plano, iniciarHistorico, versionar } from "../index";
 import { avaliarCarteira, avaliarFamilia } from "./index";
 
@@ -57,7 +58,38 @@ describe("resumo da carteira", () => {
     const ok = { ...versao2(), planoDesde: HOJE, ultimoEvento: HOJE, sinaisPendentes: 0 };
     const c = avaliarCarteira([velha, ok, ok], regrasDemo, HOJE);
     expect(c.total).toBe(3);
-    expect(c.contagem).toEqual({ "pode-estar-velho": 1, quebrado: 0, "ok-ate-ultimo-evento": 2 });
+    expect(c.contagem).toEqual({ "sem-plano": 0, "pode-estar-velho": 1, quebrado: 0, "ok-ate-ultimo-evento": 2 });
     expect(c.resumo).toBe("1 de 3 famílias pede atenção.");
+  });
+});
+
+describe("família recém-cadastrada, sem plano (fatia 12)", () => {
+  const nova = { familia: familiaRiveraCadastrada, plano: null, planoDesde: null, ultimoEvento: null, sinaisPendentes: 0, cadastradaEm: HOJE };
+
+  it("aparece como sem plano, com a regra do país do titular e a data do cadastro; nunca como plano em dia", () => {
+    const linha = avaliarFamilia(nova, regrasDemo, HOJE);
+    expect(linha.estado).toBe("sem-plano");
+    expect(linha.motivo).toBe("Sem plano. Vale a regra do país A. Já há 1 pendência grave.");
+    expect(linha.planoVersao).toBeNull();
+    expect(linha.planoDesde).toBeNull();
+    expect(linha.cadastradaEm).toBe(HOJE);
+    expect(linha.motivo).not.toMatch(/em dia/);
+  });
+
+  it("sem pendência grave, o motivo diz só a regra que vale", () => {
+    const { familia } = outrasFamiliasDaCarteira[0]!; // Albuquerque: casal com escritura, filhos adultos no país A
+    const linha = avaliarFamilia({ ...nova, familia }, regrasDemo, HOJE);
+    expect(linha.motivo).toBe("Sem plano. Vale a regra do país A.");
+  });
+
+  it("com mudança por conferir, o que manda é a mudança", () => {
+    expect(avaliarFamilia({ ...nova, sinaisPendentes: 1 }, regrasDemo, HOJE).estado).toBe("pode-estar-velho");
+  });
+
+  it("família sem plano pede atenção no resumo", () => {
+    const ok = { ...versao2(), planoDesde: HOJE, ultimoEvento: HOJE, sinaisPendentes: 0 };
+    const c = avaliarCarteira([nova, ok], regrasDemo, HOJE);
+    expect(c.contagem).toEqual({ "sem-plano": 1, "pode-estar-velho": 0, quebrado: 0, "ok-ate-ultimo-evento": 1 });
+    expect(c.resumo).toBe("1 de 2 famílias pede atenção.");
   });
 });

@@ -19,14 +19,18 @@ import { regrasAntesDe } from "./estadoDaDemo";
 import { dataPorExtenso, reais } from "./formato";
 import { avisoDaLei } from "./formatoLeis";
 import { Leis } from "./Leis";
-import { IconeAtencao, IconeOk, IconeRelogio } from "./Icones";
+import { IconeAtencao, IconeOk, IconeRelogio, IconeSemPlano } from "./Icones";
 import { Marca } from "./Marca";
 import { Rodape } from "./Rodape";
 import "./carteira.css";
 
-const ORDEM: EstadoDoPlano[] = ["pode-estar-velho", "quebrado", "ok-ate-ultimo-evento"];
+const ORDEM: EstadoDoPlano[] = ["sem-plano", "pode-estar-velho", "quebrado", "ok-ate-ultimo-evento"];
+
+/** A assessora dona da carteira (FICTÍCIA): a demo abre como num sistema já logado, sem tela de login. */
+export const ASSESSORA = "Renata Quintela";
 
 const ESTADO: Record<EstadoDoPlano, { rotulo: string; classe: string; Icone: () => React.JSX.Element }> = {
+  "sem-plano": { rotulo: "Sem plano", classe: "estado--sem-plano", Icone: IconeSemPlano },
   "pode-estar-velho": { rotulo: "A rever", classe: "estado--media", Icone: IconeRelogio },
   quebrado: { rotulo: "Pendência grave", classe: "estado--alta", Icone: IconeAtencao },
   "ok-ate-ultimo-evento": { rotulo: "Ok até a última mudança", classe: "estado--ok", Icone: IconeOk },
@@ -76,11 +80,14 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
   const mudouPelaLei = new Set(ultimaLei?.mudaram.map((m) => m.familiaId));
 
   const { contagem, total } = carteira;
-  const pedemAtencao = contagem["pode-estar-velho"] + contagem.quebrado;
+  const pedemAtencao = total - contagem["ok-ate-ultimo-evento"];
   const ordenadas = useMemo(
     () =>
       [...carteira.linhas].sort(
-        (a, b) => ORDEM.indexOf(a.estado) - ORDEM.indexOf(b.estado) || a.planoDesde.localeCompare(b.planoDesde) || a.nome.localeCompare(b.nome),
+        (a, b) =>
+          ORDEM.indexOf(a.estado) - ORDEM.indexOf(b.estado) ||
+          (a.planoDesde ?? "").localeCompare(b.planoDesde ?? "") ||
+          a.nome.localeCompare(b.nome),
       ),
     [carteira.linhas],
   );
@@ -100,6 +107,12 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
 
           <h1 className="mastro__titulo">Carteira</h1>
           <dl className="mastro__dados mastro__dados--fim">
+            <div>
+              <dt>Assessora</dt>
+              <dd>
+                {ASSESSORA} <span className="mastro__ficticio">FICTÍCIA</span>
+              </dd>
+            </div>
             <div>
               <dt>Famílias</dt>
               <dd>{total}</dd>
@@ -146,7 +159,9 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
           <h2 id="carteira-resumo" className="veredito__resumo">
             {comNumeros(carteira.resumo)}
           </h2>
-          {pedemAtencao > 0 && <p className="veredito__atencao">{detalheDaAtencao(contagem["pode-estar-velho"], contagem.quebrado)}</p>}
+          {pedemAtencao > 0 && (
+            <p className="veredito__atencao">{detalheDaAtencao(contagem["sem-plano"], contagem["pode-estar-velho"], contagem.quebrado)}</p>
+          )}
 
           <div className="carteira__fileira" aria-hidden="true">
             {ordenadas.map((l) => (
@@ -158,6 +173,7 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
         <section className="carteira__lista" aria-labelledby="carteira-familias">
           <div className="secao__topo">
             <h2 id="carteira-familias">Famílias</h2>
+            <div className="carteira__acoes">
             <fieldset className="filtro">
               <legend className="so-leitor">Mostrar</legend>
               {(
@@ -172,6 +188,10 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
                 </label>
               ))}
             </fieldset>
+            <a className="botao botao--principal botao--link" href="#/nova-familia">
+              Nova família
+            </a>
+            </div>
           </div>
 
           <table className="tabela carteira__tabela">
@@ -190,7 +210,7 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
               ))}
             </tbody>
           </table>
-          <p className="tabela__rodape">Na demonstração, só a família Rivera abre.</p>
+          <p className="tabela__rodape">Na demonstração, abrem a família Rivera e as que você cadastrar.</p>
         </section>
       </main>
       )}
@@ -203,12 +223,14 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
 }
 
 /** A segunda linha do título: de onde vêm os que pedem atenção. */
-function detalheDaAtencao(rever: number, graves: number): string {
+function detalheDaAtencao(semPlano: number, rever: number, graves: number): string {
   const partes = [
+    semPlano > 0 ? `${semPlano} ${semPlano === 1 ? "está" : "estão"} sem plano` : "",
     rever > 0 ? `${rever} ${rever === 1 ? "tem mudança" : "têm mudança"} por conferir` : "",
     graves > 0 ? `${graves} ${graves === 1 ? "tem" : "têm"} pendência grave` : "",
   ].filter(Boolean);
-  return `${partes.join(" e ")}.`.replace(/^./, (c) => c.toUpperCase());
+  const frase = partes.length > 2 ? `${partes.slice(0, -1).join(", ")} e ${partes.at(-1)}` : partes.join(" e ");
+  return `${frase}.`.replace(/^./, (c) => c.toUpperCase());
 }
 
 /** Depois de aprovar uma lei: quantas famílias ela mudou e, para cada uma, o motivo novo, com link para a linha. */
@@ -234,12 +256,14 @@ function AvisoDaLei({ lei, mudaram }: { lei: PropostaDeRegra; mudaram: FamiliaQu
 /** `lei`: o país da última lei aprovada, quando ela mudou esta família. */
 function Linha({ linha: l, lei }: { linha: LinhaDaCarteira; lei: string | null }) {
   const { rotulo, classe, Icone } = ESTADO[l.estado];
-  const abre = l.familiaId === "rivera";
+  // Abrem a Rivera (a família da história) e as cadastradas pela assessora.
+  const href = l.familiaId === "rivera" ? "#/familia" : l.cadastradaEm ? `#/familia/${l.familiaId}` : null;
+  const abre = href !== null;
   return (
     <tr id={`familia-${l.familiaId}`} className={abre ? "carteira__linha carteira__linha--abre" : "carteira__linha"}>
       <th scope="row">
         {abre ? (
-          <a className="carteira__familia" href="#/familia">
+          <a className="carteira__familia" href={href}>
             {l.nome}
           </a>
         ) : (
@@ -257,20 +281,28 @@ function Linha({ linha: l, lei }: { linha: LinhaDaCarteira; lei: string | null }
         {l.motivo}
         {lei && <span className="tabela__nota">Mudou com a lei nova do país {lei}.</span>}
       </td>
-      <td className={l.ultimoEvento ? undefined : "carteira__sem-evento"}>
+      <td className={l.ultimoEvento || l.cadastradaEm ? undefined : "carteira__sem-evento"}>
         {l.ultimoEvento ? (
+          <time dateTime={l.ultimoEvento}>{dataPorExtenso(l.ultimoEvento)}</time>
+        ) : l.cadastradaEm ? (
           <>
-            <time dateTime={l.ultimoEvento}>{dataPorExtenso(l.ultimoEvento)}</time>
+            Cadastro em <time dateTime={l.cadastradaEm}>{dataPorExtenso(l.cadastradaEm)}</time>
           </>
         ) : (
           <span className="tabela__nota tabela__nota--linha">Nenhuma desde o plano</span>
         )}
       </td>
       <td>
-        Versão {l.planoVersao}
-        <span className="tabela__nota">
-          de <time dateTime={l.planoDesde}>{dataPorExtenso(l.planoDesde)}</time>
-        </span>
+        {l.planoVersao === null || l.planoDesde === null ? (
+          <span className="tabela__nota tabela__nota--linha">Nenhum ainda</span>
+        ) : (
+          <>
+            Versão {l.planoVersao}
+            <span className="tabela__nota">
+              de <time dateTime={l.planoDesde}>{dataPorExtenso(l.planoDesde)}</time>
+            </span>
+          </>
+        )}
       </td>
     </tr>
   );

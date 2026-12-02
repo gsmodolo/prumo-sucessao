@@ -14,7 +14,7 @@ describe("carteira da demo", () => {
   it("abre com 11 de 50 famílias pedindo atenção, 7 delas com mudança por conferir, a Rivera entre elas", () => {
     const c = avaliarCarteira(entradasDaCarteira(historico, sinaisVazios), regrasDemo, HOJE);
     expect(c.resumo).toBe("11 de 50 famílias pedem atenção.");
-    expect(c.contagem).toEqual({ "pode-estar-velho": 7, quebrado: 4, "ok-ate-ultimo-evento": 39 });
+    expect(c.contagem).toEqual({ "sem-plano": 0, "pode-estar-velho": 7, quebrado: 4, "ok-ate-ultimo-evento": 39 });
     expect(c.linhas.find((l) => l.familiaId === "rivera")?.estado).toBe("pode-estar-velho");
     expect(new Set(c.linhas.map((l) => l.familiaId)).size).toBe(50);
   });

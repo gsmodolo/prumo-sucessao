@@ -634,6 +634,9 @@ input {
 .estado--media {
   color: var(--risco);
 }
+.estado--sem-plano {
+  color: var(--petroleo-700);
+}
 a.estado {
   text-decoration: none;
 }

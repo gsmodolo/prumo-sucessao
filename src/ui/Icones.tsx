@@ -50,3 +50,11 @@ export const IconeRelogio = () => (
     <path d="M8 4.5V8l2.25 1.5" />
   </svg>
 );
+
+// "Sem plano": o círculo ainda vazio, tracejado. A família está cadastrada, o plano não.
+export const IconeSemPlano = () => (
+  <svg {...base}>
+    <circle cx="8" cy="8" r="6.25" strokeDasharray="2.6 2.3" />
+    <path d="M5.5 8h5" />
+  </svg>
+);
