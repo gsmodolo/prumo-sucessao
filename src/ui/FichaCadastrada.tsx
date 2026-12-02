@@ -2,7 +2,7 @@
 // mesmas telas da Rivera. Sem plano, a simulação usa a regra do país do titular; o plano nasce na aba Plano
 // (versão 1) e depois se corrige como o da Rivera (o histórico só cresce). Mudanças, cartório e auditoria
 // seguem só na família da história. Tudo vem do adaptador `familias.ts`, que passa pelo motor ao carregar.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   type FamiliaCadastrada,
   carregarFamilias,
@@ -37,10 +37,18 @@ function guardar(regras: readonly Regra[], nova: FamiliaCadastrada) {
   );
 }
 
-export function FichaCadastrada({ familiaId, regras }: { familiaId: string; regras: Regra[] }) {
+interface Props {
+  familiaId: string;
+  regras: Regra[];
+  abaInicial?: Aba;
+  aoVerAba?: (aba: Aba) => void;
+}
+
+export function FichaCadastrada({ familiaId, regras, abaInicial = "ensaio", aoVerAba }: Props) {
   const data = useMemo(hoje, []);
   const [cadastrada, setCadastrada] = useState(() => carregarFamilias(regras).find((c) => c.familia.id === familiaId) ?? null);
-  const [aba, setAba] = useState<Aba>("ensaio");
+  const [aba, setAba] = useState<Aba>(abaInicial);
+  useEffect(() => aoVerAba?.(aba), [aba, aoVerAba]);
   const atual = cadastrada?.historico?.at(-1) ?? null;
   const familia = atual?.familia ?? cadastrada?.familia ?? null;
   const plano = atual?.plano ?? null;

@@ -52,18 +52,21 @@ interface Props {
   abas?: readonly Aba[];
   /** Uma família cadastrada na demo; sem ele, é a Rivera. */
   familiaId?: string;
+  /** Avisa qual aba está à vista (as sugestões da ajuda dependem dela). */
+  aoVerAba?: (aba: Aba) => void;
 }
 
 /** A ficha da família. As regras em vigor vêm do `Raiz`. */
 export function App(props: Props) {
-  return props.familiaId ? <FichaCadastrada familiaId={props.familiaId} regras={props.regras} /> : <FichaRivera {...props} />;
+  return props.familiaId ? <FichaCadastrada familiaId={props.familiaId} regras={props.regras} abaInicial={props.abaInicial} aoVerAba={props.aoVerAba} /> : <FichaRivera {...props} />;
 }
 
 /** A ficha da família Rivera, a da história. Cada papel vê só as abas que lhe cabem; o assessor vê todas. */
-function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas }: Props) {
+function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas, aoVerAba }: Props) {
   const data = useMemo(hoje, []);
   const [modo, setModo] = useState<Modo>("com-plano");
   const [aba, setAba] = useState<Aba>(abaInicial);
+  useEffect(() => aoVerAba?.(aba), [aba, aoVerAba]);
   const visiveis = abas ? ABAS.filter((a) => abas.includes(a.id)) : ABAS;
   // Os fatos da família vêm do cadastro mais os eventos de vida confirmados; o plano versiona por cima.
   const [sinais, setSinais] = useState<EstadoSinais>(carregarSinais);

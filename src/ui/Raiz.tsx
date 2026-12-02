@@ -1,15 +1,18 @@
 // Escolhe a tela pelo endereço (ver `rota.ts`): a entrada, onde se escolhe a conta; a carteira do assessor; a
 // ficha da família, cada papel com as suas abas; "#/indicado/<id>" é a página do herdeiro (sem conta).
 // O estado comum (regras em vigor, leis propostas, famílias da carteira) mora aqui e desce por parâmetro.
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { App } from "./App";
 import { Carteira } from "./Carteira";
 import { lerEntradasDaCarteira } from "./carteiraDemo";
+import type { TextoLido } from "./ColarTexto";
+import { contaDaRota } from "./contextoDaConversa";
+import { Conversa } from "./Conversa";
 import { Entrada } from "./Entrada";
 import { useEstadoDaDemo } from "./estadoDaDemo";
 import { PaginaDoIndicado } from "./PaginaDoIndicado";
 import { NovaFamilia } from "./NovaFamilia";
-import { type Rota, lerRota, rotaDaAncora } from "./rota";
+import { type Aba, type Rota, lerRota, rotaDaAncora } from "./rota";
 
 function useHash(): string {
   return useSyncExternalStore(
@@ -32,10 +35,24 @@ export function Raiz() {
   const demo = useEstadoDaDemo();
   // As famílias são lidas de novo a cada troca de tela: a ficha pode ter mudado a Rivera, e o cadastro, a lista.
   const entradas = useMemo(() => lerEntradasDaCarteira(demo.regras), [chave, demo.regras]);
+  // A ajuda leva à tela mesmo quando o endereço já é o dela e a pessoa trocou de aba à mão: conta como nova visita.
+  const [visita, setVisita] = useState(0);
+  const irPara = (endereco: string) => {
+    if (endereco === chave) setVisita((v) => v + 1);
+    window.location.hash = endereco;
+  };
+  const [aba, setAba] = useState<Aba>("ensaio");
+  // O texto lido (na página ou na ajuda) vale só enquanto o cadastro está aberto.
+  const [lido, setLido] = useState<{ n: number; texto: TextoLido } | null>(null);
+  const [cadastroEscrito, setCadastroEscrito] = useState(false);
+  const aoLer = (texto: TextoLido) => setLido((x) => ({ n: (x?.n ?? 0) + 1, texto }));
+  useEffect(() => {
+    if (rota.tela !== "nova-familia") setLido(null);
+  }, [rota.tela]);
   // Trocar de tela começa do topo, como uma página nova.
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [chave]);
+  }, [chave, visita]);
 
   return (
     <>
@@ -50,9 +67,30 @@ export function Raiz() {
         />
       )}
       {rota.tela === "indicado" && <PaginaDoIndicado herdeiroId={rota.herdeiroId} regras={demo.regras} />}
-      {rota.tela === "nova-familia" && <NovaFamilia regras={demo.regras} entradas={entradas} />}
+      {rota.tela === "nova-familia" && (
+        <NovaFamilia key={lido?.n ?? 0} regras={demo.regras} entradas={entradas} lido={lido?.texto ?? null} aoLer={aoLer} aoEscrever={setCadastroEscrito} />
+      )}
       {rota.tela === "familia" && (
-        <App key={chave} regras={demo.regras} papel={rota.papel} abaInicial={rota.aba} abas={rota.abas} familiaId={rota.familiaId} />
+        <App
+          key={`${chave} ${visita}`}
+          regras={demo.regras}
+          papel={rota.papel}
+          abaInicial={rota.aba}
+          abas={rota.abas}
+          familiaId={rota.familiaId}
+          aoVerAba={setAba}
+        />
+      )}
+      {rota.tela !== "entrada" && (
+        <Conversa
+          key={contaDaRota(rota)}
+          rota={rota}
+          aba={aba}
+          regras={demo.regras}
+          aoIr={irPara}
+          cadastroEscrito={cadastroEscrito}
+          aoLerTexto={aoLer}
+        />
       )}
     </>
   );

@@ -86,6 +86,25 @@ describe("arquitetura", () => {
     expect(violacoes).toEqual([]);
   });
 
+  it("a conversa não grava, confirma, aprova nem paga: só lê (invariante 16)", () => {
+    const daConversa = ["ui/Conversa.tsx", "ui/ColarTexto.tsx", "ui/contextoDaConversa.ts", "ui/ensaioDoCaso.ts", "adaptadores/entenderPergunta.ts", "adaptadores/leitorDeFamilia.ts"];
+    const proibido =
+      /^(transicionar|abrirCaso\w*|executar\w*|emitirParecer\w*|receberSinal|anexar|escolherSaida|adiantarDias|reiniciar\w*|versionar|iniciarHistorico|refazerHistorico|confirmar(Suspeita|\w*Evento)?|descartar\w*|aprovar\w*|recusarProposta|aplicarPropostas|guardar\w*|gravar|criarPlano|corrigirPlano|cadastrar(Familia)?|\* as .*)$/;
+    const violacoes = daConversa.flatMap((arquivo) => {
+      const codigo = semComentarios(readFileSync(join(SRC, arquivo), "utf8"));
+      const nomes = [...codigo.matchAll(/import\s+(?:type\s+)?([\s\S]*?)\s+from\s*["']/g)].flatMap((m) =>
+        m[1]!
+          .replace(/[{}]/g, "")
+          .split(",")
+          .map((n) => n.trim().replace(/^type\s+/, "").replace(/(?<!^\*)\s+as\s+\w+$/, "")),
+      );
+      const ruins = nomes.filter((n) => proibido.test(n)).map((n) => `${arquivo} importa ${n}`);
+      if (/\blocalStorage\b|\bsessionStorage\b/.test(codigo)) ruins.push(`${arquivo} usa o armazenamento`);
+      return ruins;
+    });
+    expect(violacoes).toEqual([]);
+  });
+
   it("nenhum texto do produto usa linguagem de recomendação (invariante 8, checagem estática)", () => {
     const proibidas = [/\brecomendamos\b/i, /\bvocê deveria\b/i, /\baconselhamos\b/i, /\bsugerimos\b/i, /\bo melhor investimento\b/i, /\bconvém\b/i, /\bvale a pena\b/i, /\bo ideal é\b/i];
     const violacoes = todos.flatMap((arquivo) => {

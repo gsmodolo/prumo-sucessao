@@ -100,6 +100,9 @@ export function useCasoDemo(): CasoDemo | null {
   );
 }
 
+/** O caso agora, fora de uma tela (a ajuda lê na hora da pergunta). */
+export const casoAgora = (): CasoDemo | null => atual;
+
 /** Simula o óbito do titular na data de hoje e abre o caso sobre o plano vigente, que fica travado. */
 export function abrirCasoDemo(familia: Familia, plano: Plano, regras: Regra[], data: string): string | null {
   let ensaioNaAbertura: Ensaio | null = null;

@@ -52,15 +52,15 @@ interface Props {
   regras: Regra[];
   /** As famílias da carteira: os códigos que já existem e os países onde há alguém. */
   entradas: readonly FamiliaNaCarteira[];
+  /** O texto lido, colado aqui ou na ajuda. */
+  lido: TextoLido | null;
+  aoLer: (t: TextoLido) => void;
+  /** Avisa se o formulário já tem algo digitado: quem for trocar por um texto pergunta antes. */
+  aoEscrever: (tem: boolean) => void;
 }
 
-/** Cada leitura começa um cadastro novo, com o formulário já preenchido. */
-export function NovaFamilia(props: Props) {
-  const [lido, setLido] = useState<{ n: number; texto: TextoLido } | null>(null);
-  return <Cadastro key={lido?.n ?? 0} {...props} lido={lido?.texto ?? null} aoLer={(texto) => setLido((x) => ({ n: (x?.n ?? 0) + 1, texto }))} />;
-}
-
-function Cadastro({ regras, entradas, lido, aoLer }: Props & { lido: TextoLido | null; aoLer: (t: TextoLido) => void }) {
+/** Cada leitura começa um cadastro novo: o `Raiz` troca a `key`, e o formulário já abre preenchido. */
+export function NovaFamilia({ regras, entradas, lido, aoLer, aoEscrever }: Props) {
   const data = useMemo(hoje, []);
   // Os países que o sistema conhece: os das regras e os de quem já está na carteira. País sem regra fica na
   // lista, e o cadastro diz por que não serve.
@@ -134,6 +134,11 @@ function Cadastro({ regras, entradas, lido, aoLer }: Props & { lido: TextoLido |
   const ids = new Set(["familia", "titular", ...form.pessoas.map((p) => p.id), ...form.bens.map((b) => b.id)]);
   const faltam = Object.keys(marcas).filter((c) => ids.has(c.split(".")[0]!)).length;
   const { familia: desenho, semLugar } = paraDesenhar(form);
+  const escrito = temAlgoEscrito(form);
+  useEffect(() => {
+    aoEscrever(escrito);
+    return () => aoEscrever(false);
+  }, [escrito, aoEscrever]);
 
   /** Confere com o motor; mostra só as recusas até o passo pedido. Devolve a família, se aceita. */
   const conferir = (ate: 1 | 2): Familia | null => {
@@ -221,7 +226,7 @@ function Cadastro({ regras, entradas, lido, aoLer }: Props & { lido: TextoLido |
           )}
         </div>
 
-        {passo === 1 && colando && <ColarTexto temAlgo={temAlgoEscrito(form)} aoLer={aoLer} aoFechar={() => setColando(false)} />}
+        {passo === 1 && colando && <ColarTexto temAlgo={escrito} aoLer={aoLer} aoFechar={() => setColando(false)} />}
         {passo < 3 && lido && doTexto && <ResumoDaLeitura lido={lido} faltam={faltam} />}
 
         <h2 className="cadastro__titulo" ref={titulo} tabIndex={-1}>
