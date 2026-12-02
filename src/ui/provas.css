@@ -104,6 +104,9 @@
   margin: 0;
   max-width: 68ch;
 }
+.provas .laudo.provas__tecnico {
+  margin-top: 4px;
+}
 .provas .laudo code {
   font-size: 12.5px;
 }

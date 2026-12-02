@@ -194,8 +194,8 @@ export default function Provas({ ativo }: { ativo: boolean }) {
           </dl>
         </section>
       )}
-
-      <details className="recolhido laudo">
+      <p className="laudo">Famílias, pessoas e regras desta rodada são FICTÍCIAS.</p>
+      <details className="recolhido laudo provas__tecnico">
         <summary>Detalhe técnico</summary>
         <p>
           A mesma semente gera as mesmas famílias. No CI, cada garantia roda {numero(total)} famílias a cada envio, além das propriedades
@@ -203,7 +203,6 @@ export default function Provas({ ativo }: { ativo: boolean }) {
           <code>docs/dominio.md</code>.
         </p>
       </details>
-      <p className="laudo">Famílias, pessoas e regras desta rodada são FICTÍCIAS.</p>
     </div>
   );
 }

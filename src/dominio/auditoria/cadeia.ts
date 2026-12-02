@@ -81,10 +81,10 @@ export function verificar(cadeia: readonly Registro[], hash: Hash, ancora?: Anco
   if (ancora && ancora.registros > 0) {
     const n = ancora.registros - 1;
     if (cadeia.length < ancora.registros) {
-      return { ok: false, n: cadeia.length, motivo: `Faltam registros: a âncora guardada fora do sistema conta ${ancora.registros}.` };
+      return { ok: false, n: cadeia.length, motivo: `Faltam registros. O ponto de controle guardado fora do sistema conta ${ancora.registros}.` };
     }
     if (cadeia[n]!.hash !== ancora.ultimo) {
-      return { ok: false, n, motivo: `O registro ${n} não confere com a âncora guardada fora do sistema: a cadeia foi refeita.` };
+      return { ok: false, n, motivo: `O registro ${n} não bate com o ponto de controle guardado fora do sistema. A corrente foi refeita.` };
     }
   }
   return { ok: true, registros: cadeia.length, ultimo: cadeia.at(-1)?.hash ?? GENESE };

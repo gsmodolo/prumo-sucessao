@@ -213,6 +213,7 @@
 }
 .cadeia__data {
   white-space: nowrap;
+  text-align: left;
 }
 .cadeia__hash {
   white-space: nowrap;

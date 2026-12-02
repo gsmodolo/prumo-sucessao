@@ -110,7 +110,7 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
             ))}
           </ul>
           <p className="parecer__assinatura">
-            {maiuscula(nomeDe(parecer.por))}, {dataPorExtenso(parecer.data)}
+            {maiuscula(nomeDe(parecer.por).replace(/^o /, ""))}, {dataPorExtenso(parecer.data)}
           </p>
         </>
       ) : (

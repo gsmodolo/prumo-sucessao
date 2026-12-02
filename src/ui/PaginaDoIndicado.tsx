@@ -89,7 +89,7 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
             {aviso.canal === "assessor" ? "" : `, ${NOME_DO_CANAL[aviso.canal]}`}. Você não precisa de conta nem de senha.
           </p>
           <p className="indicado__lina-fala">
-            <b>Lina</b> Eu explico cada passo. Quem confere os documentos e decide é o cartório.
+            <b>Lina:</b> eu explico cada passo. Quem confere os documentos e decide é o cartório.
           </p>
         </div>
       </section>
