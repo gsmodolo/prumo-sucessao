@@ -8,19 +8,24 @@ import { outrasFamiliasDaCarteira } from "../dados/carteira";
 import { type FamiliaNaCarteira, type Historico, type Regra, type Sinais, aplicarEventos } from "../dominio";
 
 /**
- * A Rivera na carteira. Enquanto ninguém leu a anotação da reunião (nenhuma suspeita registrada), ela conta
- * como um sinal pendente; depois, cada suspeita aberta conta um.
+ * O que a Rivera tem por conferir. Enquanto ninguém leu a anotação da reunião (nenhuma suspeita registrada), ela
+ * conta como uma pendência; depois, cada suspeita aberta conta uma. A carteira e a aba Mudanças usam esta mesma conta.
  */
+export function pendenciasDaRivera(sinais: Sinais): { anotacaoPorLer: boolean; abertas: number; total: number } {
+  const anotacaoPorLer = sinais.suspeitas.length === 0;
+  const abertas = sinais.suspeitas.filter((s) => s.estado === "aberta").length;
+  return { anotacaoPorLer, abertas, total: abertas + (anotacaoPorLer ? 1 : 0) };
+}
+
+/** A Rivera na carteira, com as pendências de `pendenciasDaRivera`. */
 export function entradaRivera(historico: Historico, sinais: Sinais): FamiliaNaCarteira {
   const { familia, plano, data } = historico.at(-1)!;
-  const anotacaoNaoLida = sinais.suspeitas.length === 0 ? 1 : 0;
-  const abertas = sinais.suspeitas.filter((s) => s.estado === "aberta").length;
   return {
     familia,
     plano,
     planoDesde: data,
     ultimoEvento: sinais.eventos.at(-1)?.confirmadoEm ?? null,
-    sinaisPendentes: anotacaoNaoLida + abertas,
+    sinaisPendentes: pendenciasDaRivera(sinais).total,
   };
 }
 
