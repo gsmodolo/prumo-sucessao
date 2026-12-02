@@ -210,7 +210,7 @@ function Regua({
     <section className={outro !== null ? "regua regua--comparando" : "regua"} aria-labelledby="titulo-regua" style={varsDaRegua}>
       <div className="secao__topo">
         <h2 id="titulo-regua">Quem recebe</h2>
-        <p className="secao__nota">Toque num nome para ver bem a bem.</p>
+        <p className="secao__nota">Toque num nome para ver o detalhe.</p>
       </div>
 
       <div className="regua__quadro">
@@ -323,7 +323,7 @@ function Raia({
           className="raia__nome"
           aria-expanded={aberta}
           aria-controls={id}
-          aria-label={`${r.nome}, ${aberta ? "fechar" : "ver"} bem a bem`}
+          aria-label={`${r.nome}, ${aberta ? "fechar" : "ver"} o que recebe de cada bem`}
           onClick={() => setAberta(!aberta)}
         >
           <IconeSeta />
@@ -375,7 +375,7 @@ function Raia({
         {r.documentosFaltando.length > 0 && <Falta documentos={r.documentosFaltando} />}
         <div className="rolavel" tabIndex={0} role="region" aria-label={`Parcelas de ${r.nome}`}>
           <table className="tabela">
-            <caption className="so-leitor">Parcelas de {r.nome}, bem a bem</caption>
+            <caption className="so-leitor">O que {r.nome} recebe de cada bem</caption>
             <thead>
               <tr>
                 <th scope="col">Bem</th>

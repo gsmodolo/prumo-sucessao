@@ -138,7 +138,7 @@ describe("a diferença entre os cenários, que é o valor do plano", () => {
   const semPlano = ensaiar(familiaRivera, null, regrasDemo, data);
 
   it("vendo o plano, diz o que mudaria sem ele", () => {
-    expect(comparar(comPlano, semPlano, familiaRivera)).toBe("Sem plano, custaria de R$ 6 mil a R$ 13 mil a mais, e Sofia ficaria de fora.");
+    expect(comparar(comPlano, semPlano, familiaRivera)).toBe("Sem plano, custaria de R$ 6 mil a R$ 13 mil a mais, e Sofia não receberia nada.");
   });
 
   it("vendo a partilha padrão, diz o que o plano atual muda", () => {

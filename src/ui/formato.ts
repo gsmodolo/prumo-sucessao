@@ -187,7 +187,7 @@ export function comparar(atual: Ensaio, outro: Ensaio, familia: Familia): string
   const entram = [...emB].filter((id) => !emA.has(id)).map(nome);
   const partes = [custo];
   if (meses !== 0) partes.push(`todos receberiam ${prazoPorExtenso(Math.abs(meses))} ${meses > 0 ? "depois" : "antes"}`);
-  if (saem.length) partes.push(`${juntar(saem)} ${saem.length === 1 ? "ficaria" : "ficariam"} de fora`);
+  if (saem.length) partes.push(`${juntar(saem)} não ${saem.length === 1 ? "receberia" : "receberiam"} nada`);
   if (entram.length) partes.push(`${juntar(entram)} ${entram.length === 1 ? "passaria" : "passariam"} a receber`);
   return `${condicao}, ${emFrase(partes)}.`;
 }

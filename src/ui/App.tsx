@@ -126,7 +126,7 @@ function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas }
         familia={familia}
         planoVersao={plano.versao}
         herdeiros={plano.beneficiarios.length}
-        ultimaMudanca={ultimoEvento ? <time dateTime={ultimoEvento}>{dataPorExtenso(ultimoEvento)}</time> : "Nenhuma desde o plano"}
+        ultimaMudanca={ultimoEvento ? <time dateTime={ultimoEvento}>{dataPorExtenso(ultimoEvento)}</time> : "Nenhuma"}
         data={data}
         papel={papel}
         abas={abasComContagem}
