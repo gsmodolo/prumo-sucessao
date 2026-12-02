@@ -158,12 +158,12 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
                 <h3>Anotação da última reunião</h3>
                 <figure className="suspeita__origem">
                   <blockquote>{anotacaoExemplo}</blockquote>
-                  <figcaption>{FONTE.reuniao}, ainda não lida</figcaption>
+                  <figcaption>Ainda não lida</figcaption>
                 </figure>
               </div>
               <div className="suspeita__acoes">
                 <button type="button" className="botao botao--principal" disabled={lendo} onClick={() => void lerNota(anotacaoExemplo)}>
-                  {lendo ? "Lendo…" : "Ler a anotação"}
+                  {lendo ? "Lendo…" : "Ler esta anotação"}
                 </button>
               </div>
             </li>
