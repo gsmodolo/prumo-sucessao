@@ -9,19 +9,16 @@ const plural = (n: number, um: string, varios: string) => `${numero(n)} ${n === 
 export function fraseDasProvas(r: Resumo, total: number): { resumo: string; dados: string[] } {
   if (r.casos < total) {
     const feitos = `${numero(r.casos)} de ${numero(total)}`;
-    return { resumo: `Gerando famílias e conferindo cada caso: ${feitos}.`, dados: [feitos] };
+    return { resumo: `Conferindo ${feitos} famílias inventadas.`, dados: [feitos] };
   }
   const familias = plural(total, "família inventada", "famílias inventadas");
   const quebrados = r.marcas.filter((m) => m === "falha").length;
   if (quebrados > 0) {
-    const casos = plural(quebrados, "caso quebrou", "casos quebraram");
-    return { resumo: `Em ${familias} agora, ${casos} uma garantia do cartório.`, dados: [familias, casos] };
+    const falharam = plural(quebrados, "falhou", "falharam");
+    return { resumo: `Em ${familias}, ${falharam} numa garantia.`, dados: [familias, falharam] };
   }
-  const executados = plural(r.executados, "caso executado", "casos executados");
-  return {
-    resumo: `Em ${familias} agora, nenhuma garantia do cartório quebrou: ${executados}, cada um uma vez só, igual ao ensaio e dentro das regras.`,
-    dados: [familias, executados],
-  };
+  const pagos = plural(r.executados, "chegou ao pagamento", "chegaram ao pagamento");
+  return { resumo: `Em ${familias}, nenhuma garantia falhou. ${pagos}.`, dados: [familias, pagos] };
 }
 
 export interface Garantia {
@@ -36,24 +33,21 @@ export function garantias(r: Resumo): Garantia[] {
   return [
     {
       invariante: "6",
-      titulo: "O que se executa é o que se ensaiou",
-      explicacao:
-        "O cartório paga a distribuição que o assessor viu no ensaio, com as regras do dia do óbito. Uma versão nova de regra que passa a valer depois não muda o caso.",
-      medida: `${plural(r.executados, "execução conferida", "execuções conferidas")} contra o ensaio; em ${numero(r.regraNovaIgnorada)}, uma versão nova de regra já valia e mudaria a conta.`,
+      titulo: "Paga o que foi simulado",
+      explicacao: "O cartório paga a simulação do dia do óbito. Uma regra nova, que vale depois, não muda o inventário.",
+      medida: `${plural(r.executados, "pagamento conferido", "pagamentos conferidos")} contra a simulação. Em ${numero(r.regraNovaIgnorada)}, uma regra nova mudaria a conta e ficou de fora.`,
     },
     {
       invariante: "4",
-      titulo: "Uma execução por caso",
-      explicacao:
-        "A execução é pedida mais de uma vez, e confirmações, contestações, revogações e pareceres chegam em qualquer ordem ao registro do caso. Só um pedido passa.",
-      medida: `${plural(r.pedidosDeExecucao, "pedido de execução", "pedidos de execução")}; ${plural(r.executados, "aceito", "aceitos")}, nunca dois no mesmo caso.`,
+      titulo: "Um pagamento por inventário",
+      explicacao: "O pagamento é pedido mais de uma vez, e os outros passos chegam em qualquer ordem. Só um pedido passa.",
+      medida: `${plural(r.pedidosDeExecucao, "pedido de pagamento", "pedidos de pagamento")}, ${plural(r.executados, "aceito", "aceitos")}, nunca dois no mesmo inventário.`,
     },
     {
       invariante: "13",
-      titulo: "Nenhuma transferência fora das regras",
-      explicacao:
-        "Nada sai antes da certidão, da biometria, das confirmações, do prazo de contestação e do parecer de cada país. Cada centavo vai para quem o plano ou a regra indica, com a penalidade da regra do país do bem.",
-      medida: `${plural(r.transferencias, "transferência conferida", "transferências conferidas")} centavo a centavo, contra as regras lidas direto do arquivo.`,
+      titulo: "Nada é pago fora das regras",
+      explicacao: "Nada sai antes da verificação, do prazo para contestar e dos pareceres. O dinheiro vai para quem o plano ou a regra indica.",
+      medida: `${plural(r.transferencias, "transferência conferida", "transferências conferidas")} ao centavo, contra as regras do arquivo.`,
     },
   ];
 }
@@ -67,22 +61,22 @@ export function descreverExemplo(r: Resumo): { rotulo: string; valor: string }[]
   const linhas = [
     {
       rotulo: "Família",
-      valor: `${plural(familia.pessoas.length + 1, "pessoa", "pessoas")}; o titular mora no país ${familia.titular.residencia}`,
+      valor: `${plural(familia.pessoas.length + 1, "pessoa", "pessoas")}, titular no país ${familia.titular.residencia}`,
     },
     {
       rotulo: "Plano",
-      valor: plano ? `versão ${plano.versao}, ${plural(plano.beneficiarios.length, "beneficiário", "beneficiários")}` : "sem plano: vale a regra padrão do país",
+      valor: plano ? `versão ${plano.versao}, ${plural(plano.beneficiarios.length, "herdeiro", "herdeiros")}` : "sem plano, vale a regra do país",
     },
     { rotulo: "Bens", valor: `${numero(familia.bens.length)}, ${paises.length === 1 ? `no país ${paises[0]}` : `nos países ${paises.join(" e ")}`}` },
-    { rotulo: "Pedidos de execução", valor: `${numero(x.pedidosDeExecucao)}; ${x.pedidosDeExecucao === 1 ? "aceito" : "só um aceito"}` },
+    { rotulo: "Pedidos de pagamento", valor: `${numero(x.pedidosDeExecucao)}, ${x.pedidosDeExecucao === 1 ? "aceito" : "só um aceito"}` },
   ];
   if (regraNova && x.regraNovaMudaria) {
     linhas.push({
       rotulo: "Regra nova",
-      valor: `${regraNova.id}, versão ${regraNova.versao}, vale desde ${dataPorExtenso(regraNova.vigenteDesde)}; ficou de fora, porque o óbito foi em ${dataPorExtenso(x.caso.abertoEm)}`,
+      valor: `${regraNova.id}, versão ${regraNova.versao}, vale desde ${dataPorExtenso(regraNova.vigenteDesde)}. Ficou de fora, porque o óbito foi em ${dataPorExtenso(x.caso.abertoEm)}`,
     });
   }
   const igual = iguais(x.caso.execucao.distribuicao, x.ensaioNaAbertura);
-  linhas.push({ rotulo: "Distribuição executada", valor: igual ? "igual à do ensaio, centavo por centavo" : "diferente da do ensaio" });
+  linhas.push({ rotulo: "Pagamento", valor: igual ? "igual ao simulado, ao centavo" : "diferente do simulado" });
   return linhas;
 }

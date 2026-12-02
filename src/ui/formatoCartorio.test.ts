@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { cartorioRivera, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
 import { type Caso, type Comando, abrirCaso, emitirParecer, executarSaida, linguagemDeRecomendacao, transicionar, verificar } from "../dominio";
-import { dinheiro, eventoPorExtenso, faltasDoCaso, justificativaDoParecer, resumoDaCadeia, resumoDoCaso } from "./formatoCartorio";
+import { andamentoParaOHerdeiro, dinheiro, eventoPorExtenso, faltasDoCaso, justificativaDoParecer, resumoDaCadeia, resumoDoCaso } from "./formatoCartorio";
 
 const nomeDe = (id: string) =>
   ({ carlos: "Carlos", helena: "Helena", ana: "Ana", bruno: "Bruno", sofia: "Sofia", marta: "Marta", analista: "o analista" })[id] ?? id;
@@ -27,15 +27,18 @@ describe("textos do cartório", () => {
   });
 
   it("resume o caso em uma frase por estado", () => {
-    expect(resumoDoCaso(caso(certidao), nomeDe)).toBe("Em verificação. Faltam a biometria de Bruno e 2 confirmações.");
-    expect(resumoDoCaso(caso(certidao, bio, conf("helena"), conf("marta")), nomeDe)).toBe(
-      "Verificação concluída. Até 2 de janeiro de 2027, qualquer interessado pode contestar.",
-    );
+    expect(resumoDoCaso(caso(), nomeDe)).toBe("Faltam a certidão de óbito, a biometria de Bruno e 2 confirmações.");
+    expect(resumoDoCaso(caso(certidao), nomeDe)).toBe("Faltam a biometria de Bruno e 2 confirmações.");
+    expect(resumoDoCaso(caso(certidao, bio, conf("helena")), nomeDe)).toBe("Falta 1 confirmação.");
+    expect(resumoDoCaso(caso(certidao, bio), nomeDe)).toBe("Faltam 2 confirmações.");
+    expect(resumoDoCaso(caso(certidao, bio, conf("helena"), conf("marta")), nomeDe)).toBe("Qualquer interessado pode contestar até 02/01/2027.");
     expect(resumoDoCaso(caso(certidao, bio, conf("helena"), conf("marta")), nomeDe, "2027-01-03")).toBe(
-      "O prazo de contestação venceu em 2 de janeiro de 2027. O caso pode seguir para decisão.",
+      "O prazo para contestar acabou em 02/01/2027. Já pode ir para os pareceres.",
     );
+    const contestado = caso(certidao, bio, conf("helena"), conf("marta"), { tipo: "contestar", por: "ana", motivo: "Quero conferir", data: "2026-12-05" });
+    expect(resumoDoCaso(contestado, nomeDe)).toBe("Ana contestou. O prazo fica parado até o analista decidir.");
     const revogado = caso({ tipo: "revogar", por: "carlos", motivo: "Estou vivo", data: "2026-12-04" });
-    expect(resumoDoCaso(revogado, nomeDe)).toBe("Caso revogado em 4 de dezembro de 2026 por Carlos: Estou vivo. O plano volta a poder mudar.");
+    expect(resumoDoCaso(revogado, nomeDe)).toBe('Carlos revogou o inventário em 04/12/2026 ("Estou vivo"). O plano pode mudar de novo.');
   });
 
   it("descreve cada evento do registro em português", () => {
@@ -43,17 +46,23 @@ describe("textos do cartório", () => {
       "Helena confirmou o óbito",
     );
     expect(eventoPorExtenso({ tipo: "HerdeiroAvisado", herdeiroId: "ana", canal: "assessor", data: "2026-12-02", de: null, para: "aberto" }, nomeDe)).toBe(
-      "Aviso enviado a Ana, pela assessoria",
+      "Aviso enviado a Ana pela assessoria",
+    );
+    expect(eventoPorExtenso({ tipo: "CasoAberto", por: "bruno", regra: { id: "A-6", versao: 1 }, data: "2026-12-02", de: null, para: "aberto" } as never, nomeDe)).toBe(
+      "Bruno abriu o inventário",
     );
   });
 
   it("descreve o parecer e a saída no registro", () => {
     const base = { data: "2027-01-05", de: "em-decisao" as const, para: "em-decisao" as const };
     expect(eventoPorExtenso({ ...base, tipo: "ParecerEmitido", por: "analista", pais: "B", decisao: "pede-documentos", regras: [{ id: "B-3", versao: 1 }] }, nomeDe)).toBe(
-      "Parecer do país B: pede documentos (B-3)",
+      "O analista pediu documentos no país B",
+    );
+    expect(eventoPorExtenso({ ...base, tipo: "ParecerEmitido", por: "analista", pais: "A", decisao: "aprova", regras: [{ id: "A-2", versao: 1 }] }, nomeDe)).toBe(
+      "O analista aprovou o país A",
     );
     expect(eventoPorExtenso({ ...base, para: "executado", tipo: "SaidaExecutada", por: "Operações", planoVersao: 1, regras: [{ id: "A-7", versao: 1 }], saidas: [] }, nomeDe)).toBe(
-      "Saída executada por Operações, com resgate pela regra A-7",
+      "Operações pagou os herdeiros, com resgate pela regra A-7",
     );
   });
 });
@@ -73,20 +82,28 @@ describe("textos da decisão, da saída e da auditoria", () => {
   });
 
   it("resume o caso em decisão, executado e negado", () => {
-    expect(resumoDoCaso(emDecisao(), nomeDe)).toBe("Prazo de contestação encerrado. Falta o parecer do país A e do país B.");
+    expect(resumoDoCaso(emDecisao(), nomeDe)).toBe("Faltam os pareceres dos países A e B.");
     let c = emDecisao();
     for (const pais of ["A", "B"]) {
       const r = emitirParecer(c, { pais, decisao: "aprova", regras: [{ id: `${pais}-2`, versao: 1 }], justificativa: "ok", por: "analista", data: "2027-01-05" }, regrasDemo);
       if (!r.ok) throw new Error(r.motivo);
       c = r.caso;
     }
-    expect(resumoDoCaso(c, nomeDe)).toBe("Pareceres aprovados em A e em B. A saída aguarda Operações.");
+    expect(resumoDoCaso(c, nomeDe)).toBe("Os países A e B aprovaram. Falta Operações pagar.");
     const x = executarSaida(c, { por: "operacoes", data: "2027-01-06", escolhas: [{ herdeiroId: "helena", bemId: "previdencia", tipo: "resgate" }] }, { familia: familiaRivera, plano: planoRiveraV1, regras: regrasDemo });
     if (!x.ok) throw new Error(x.motivo);
-    expect(resumoDoCaso(x.caso, nomeDe)).toBe("Executado em 6 de janeiro de 2027: R$ 2,68 milhões a 4 pessoas, depois de R$ 18 mil de penalidade de resgate.");
+    expect(resumoDoCaso(x.caso, nomeDe)).toBe("Pago em 06/01/2027. R$ 2,68 milhões a 4 pessoas, já descontados R$ 18 mil de resgate.");
+    // Cada herdeiro vê o que cabe a ele, nunca o total da família.
+    expect(andamentoParaOHerdeiro(x.caso, "ana", nomeDe)).toBe("Pago em 06/01/2027. Você recebeu R$ 525 mil.");
+    expect(andamentoParaOHerdeiro(x.caso, "helena", nomeDe)).toBe("Pago em 06/01/2027. Você recebeu R$ 1,42 milhão, já descontados R$ 18 mil de resgate.");
+    // Antes do pagamento, o andamento é o mesmo para todos.
+    expect(andamentoParaOHerdeiro(c, "ana", nomeDe)).toBe(resumoDoCaso(c, nomeDe));
     const n = emitirParecer(emDecisao(), { pais: "B", decisao: "nega", regras: [{ id: "B-2", versao: 1 }], justificativa: "x", por: "analista", data: "2027-01-05" }, regrasDemo);
     if (!n.ok) throw new Error(n.motivo);
-    expect(resumoDoCaso(n.caso, nomeDe)).toBe("Negado no parecer do país B, em 5 de janeiro de 2027. Nada foi executado.");
+    expect(resumoDoCaso(n.caso, nomeDe)).toBe("O país B negou em 05/01/2027. Nada foi pago.");
+    // Na tela, o processo é "inventário" e o fim é "pago": nunca "caso" nem "executado" (glossário de design.md).
+    for (const k of [emDecisao(), c, x.caso, n.caso, caso(), caso(certidao, bio, conf("helena"), conf("marta"))])
+      expect(resumoDoCaso(k, nomeDe, "2027-01-10")).not.toMatch(/\bcaso\b|xecut/i);
   });
 
   it("valores da saída saem exatos, em reais com centavos", () => {
@@ -95,9 +112,9 @@ describe("textos da decisão, da saída e da auditoria", () => {
   });
 
   it("a frase da auditoria diz se a cadeia está íntegra ou onde quebrou", () => {
-    expect(resumoDaCadeia(verificar([], (t) => t))).toBe("Cadeia íntegra: 0 registros conferidos, do primeiro ao último hash.");
-    expect(resumoDaCadeia({ ok: false, n: 6, motivo: "O registro 6 não aponta o hash do registro anterior." })).toBe(
-      "Cadeia quebrada no registro 6. O registro 6 não aponta o hash do registro anterior.",
-    );
+    expect(resumoDaCadeia(verificar([], (t) => t))).toBe("Nenhum registro ainda.");
+    expect(resumoDaCadeia({ ok: true, registros: 1, ultimo: "x" })).toBe("1 registro conferido. Nenhum foi alterado.");
+    expect(resumoDaCadeia({ ok: true, registros: 14, ultimo: "x" })).toBe("14 registros conferidos. Nenhum foi alterado.");
+    expect(resumoDaCadeia({ ok: false, n: 6, motivo: "O registro 6 não aponta o hash do registro anterior." })).toBe("Alteração encontrada no registro 6.");
   });
 });

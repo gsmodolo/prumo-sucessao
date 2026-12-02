@@ -50,10 +50,10 @@ export function abrirCaso(p: AberturaDeCaso): ResultadoCaso {
     return recusa("Quem decide não pode ter pedido a abertura nem confirmar o óbito.");
   }
   if ([p.solicitanteId, p.analistaId, ...confirmadores].includes(p.executorId)) {
-    return recusa("Quem executa não pode ter pedido, confirmado nem decidido o caso.");
+    return recusa("Quem paga não pode ter pedido, confirmado nem decidido.");
   }
   if ([p.solicitanteId, p.analistaId, p.executorId, ...confirmadores].includes(titular.id)) {
-    return recusa("O titular não participa do próprio caso.");
+    return recusa("O titular não participa do próprio inventário.");
   }
 
   let ensaio: Ensaio;
@@ -138,10 +138,10 @@ function aposProva(caso: Caso, data: string, prova: EventoCaso): ResultadoCaso {
 }
 
 export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
-  if (cmd.data < caso.abertoEm) return recusa("A data é anterior à abertura do caso.");
-  if (caso.estado === "revogado") return recusa("O caso foi revogado.");
-  if (caso.estado === "executado") return recusa("O caso já foi executado.");
-  if (caso.estado === "negado") return recusa("O caso foi negado no parecer.");
+  if (cmd.data < caso.abertoEm) return recusa("A data é anterior à abertura do inventário.");
+  if (caso.estado === "revogado") return recusa("O inventário foi revogado.");
+  if (caso.estado === "executado") return recusa("O inventário já foi pago.");
+  if (caso.estado === "negado") return recusa("O inventário foi negado no parecer.");
   const de = caso.estado;
   const semMudanca: ResultadoCaso = { ok: true, caso, eventos: [] };
 
@@ -155,7 +155,7 @@ export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
 
   if (cmd.tipo === "revogar") {
     if (cmd.por !== caso.titularId && cmd.por !== caso.analistaId) {
-      return recusa("Só o titular (vivo) ou o analista revogam o caso.");
+      return recusa("Só o titular, vivo, ou o analista revogam o inventário.");
     }
     const revogacao = { por: cmd.por, motivo: cmd.motivo, data: cmd.data };
     return {
@@ -166,8 +166,8 @@ export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
   }
   if (caso.estado === "em-decisao") {
     // Em decisão, só chega o documento que um parecer pediu; o resto espera o parecer.
-    if (cmd.tipo !== "enviar-documento" || !caso.documentosPedidos.includes(cmd.documento)) return recusa("O caso já está em decisão.");
-    if (cmd.por === caso.analistaId) return recusa("O analista não envia documento do caso.");
+    if (cmd.tipo !== "enviar-documento" || !caso.documentosPedidos.includes(cmd.documento)) return recusa("O inventário já está nos pareceres.");
+    if (cmd.por === caso.analistaId) return recusa("O analista não envia documento.");
     return {
       ok: true,
       caso: {
@@ -183,7 +183,7 @@ export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
 
   switch (cmd.tipo) {
     case "enviar-documento": {
-      if (cmd.por === caso.analistaId) return recusa("O analista não envia documento do caso.");
+      if (cmd.por === caso.analistaId) return recusa("O analista não envia documento.");
       if (caso.documentosRecebidos.includes(cmd.documento)) return semMudanca;
       if (!caso.documentosExigidos.includes(cmd.documento) && !caso.documentosPedidos.includes(cmd.documento)) {
         return recusa("Esse documento não foi pedido pela regra nem pelo analista.");
@@ -214,7 +214,7 @@ export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
       return aposProva({ ...caso, documentosPedidos }, cmd.data, { tipo: "DocumentoPedido", data: cmd.data, de, para: de, por: cmd.por, documento: cmd.documento });
     }
     case "contestar": {
-      if (de !== "em-contestacao" || caso.prazoContestacaoAte === null) return recusa("O caso não está no prazo de contestação.");
+      if (de !== "em-contestacao" || caso.prazoContestacaoAte === null) return recusa("O inventário não está no prazo para contestar.");
       if (cmd.data > caso.prazoContestacaoAte) return recusa("O prazo de contestação acabou.");
       if (cmd.por === caso.analistaId) return recusa("O analista não contesta o caso que decide.");
       const numero = caso.contestacoes.length + 1;
@@ -242,9 +242,9 @@ export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
       };
     }
     case "encerrar-prazo": {
-      if (de !== "em-contestacao" || caso.prazoContestacaoAte === null) return recusa("O caso não está no prazo de contestação.");
-      if (cmd.data <= caso.prazoContestacaoAte) return recusa("O prazo de contestação ainda corre.");
-      if (caso.contestacoes.some((c) => c.decisao === "aberta")) return recusa("Há contestação aberta: o caso está suspenso.");
+      if (de !== "em-contestacao" || caso.prazoContestacaoAte === null) return recusa("O inventário não está no prazo para contestar.");
+      if (cmd.data <= caso.prazoContestacaoAte) return recusa("O prazo para contestar ainda corre.");
+      if (caso.contestacoes.some((c) => c.decisao === "aberta")) return recusa("Há contestação com o analista. O prazo está parado.");
       return {
         ok: true,
         caso: { ...caso, estado: "em-decisao" },

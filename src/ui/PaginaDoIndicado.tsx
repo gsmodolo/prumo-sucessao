@@ -6,8 +6,8 @@ import { dataPlanoRiveraV1, familiaRivera, familiaRiveraCadastrada, planoRiveraV
 import { EnsaioImpossivel, aplicarEventos, ensaiar, type Recebimento, type Regra } from "../dominio";
 import { executar, nomeNoCaso, useCasoDemo } from "./casoDemo";
 import { Trilho } from "./Cartorio";
-import { dataLonga, NOME_DO_CANAL, resumoDoCaso } from "./formatoCartorio";
-import { faixaDeMeses, faixaDeReais, reais } from "./formato";
+import { andamentoParaOHerdeiro, NOME_DO_CANAL } from "./formatoCartorio";
+import { dataPorExtenso, faixaDeMeses, faixaDeReais, juntar, prazoDaUltimaParte, reais } from "./formato";
 import lina from "./imagens/lina-ola.png";
 import { Marca } from "./Marca";
 
@@ -47,12 +47,10 @@ export function PaginaDoIndicado({ herdeiroId, regras }: { herdeiroId: string; r
           <section className="indicado__vazio">
             <h1 className="caso__frase">Não há aviso para esta pessoa.</h1>
             <p className="caso__apoio">
-              {demo
-                ? "Esta pessoa não está entre os herdeiros avisados neste caso."
-                : "O caso sucessório da família Rivera ainda não foi aberto. Na demonstração, ele se abre na aba Cartório da ficha da família, e o aviso chega aqui."}
+              {demo ? "Esta pessoa não recebeu aviso deste inventário." : `O inventário de ${titular} ainda não foi aberto.`}
             </p>
             <a className="link-texto" href="#cartorio">
-              Abrir o caso na aba Cartório
+              Ir para o Cartório
             </a>
           </section>
         ) : (
@@ -61,19 +59,19 @@ export function PaginaDoIndicado({ herdeiroId, regras }: { herdeiroId: string; r
       </main>
 
       <footer className="rodape">
-        <p>
-          Nada nesta página pede senha, pagamento ou dados bancários. Pessoas, países e regras são inventados. O Prumo explica as
-          regras; quem decide o caso é o cartório. Hacklab Glina 2026.
-        </p>
+        <p>Esta página nunca pede senha nem dados bancários. Pessoas, países e regras são fictícios.</p>
       </footer>
     </>
   );
 }
 
+const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
 function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular: string; regras: readonly Regra[] }) {
   const { caso, eventos, dia } = useCasoDemo()!;
   const aviso = caso.avisos.find((a) => a.herdeiroId === herdeiroId)!;
   const nome = nomeNoCaso(herdeiroId);
+  const genero = familiaRivera.pessoas.find((p) => p.id === herdeiroId)?.genero;
   const r = recebimentoDe(herdeiroId, caso.planoVersao, regras, caso.abertoEm);
   const prazo = caso.prazoContestacaoAte;
   const minhas = caso.contestacoes.filter((c) => c.pessoaId === herdeiroId);
@@ -84,14 +82,14 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
         <img className="indicado__lina" src={lina} alt="A Lina, mascote da Glina, acenando" width={110} height={137} />
         <div>
           <h1 id="indicado-titulo" className="indicado__titulo">
-            {nome}, o seu nome está entre os herdeiros de {titular}.
+            {nome}, {genero === "masculino" ? "você é herdeiro" : genero === "feminino" ? "você é herdeira" : "você está entre os herdeiros"} de {titular}.
           </h1>
           <p className="caso__apoio">
-            Este aviso chegou {NOME_DO_CANAL[aviso.canal]} em {dataLonga(aviso.data)}. Você não precisa criar conta nem baixar nada:
-            esta página mostra o que acontece agora e o que depende de você.
+            A assessoria enviou este aviso em {dataPorExtenso(aviso.data)}
+            {aviso.canal === "assessor" ? "" : `, ${NOME_DO_CANAL[aviso.canal]}`}. Você não precisa de conta nem de senha.
           </p>
           <p className="indicado__lina-fala">
-            <b>Lina:</b> eu explico cada passo. Quem confere os documentos e decide o caso é o cartório, pela regra {caso.regra.id}.
+            <b>Lina:</b> eu explico cada passo. Quem confere os documentos e decide é o cartório.
           </p>
         </div>
       </section>
@@ -99,8 +97,8 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
       {r && (
         <section className="caso__secao" aria-labelledby="indicado-recebe">
           <div className="secao__topo">
-            <h2 id="indicado-recebe">O que o plano reserva para você</h2>
-            <p className="secao__nota">Plano versão {caso.planoVersao}, travado durante o caso</p>
+            <h2 id="indicado-recebe">O que você recebe</h2>
+            <p className="secao__nota">Pelo plano versão {caso.planoVersao}, que não muda durante o inventário</p>
           </div>
           <dl className="indicado__numeros">
             <div>
@@ -109,7 +107,7 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
             </div>
             <div>
               <dt>Quando</dt>
-              <dd className="num">{faixaDeMeses(r.prazoMeses)}</dd>
+              <dd className="num">{faixaDeMeses(prazoDaUltimaParte(r))}</dd>
             </div>
             <div>
               <dt>Custo estimado</dt>
@@ -117,54 +115,52 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
             </div>
           </dl>
           {r.documentosFaltando.length > 0 && (
-            <p className="falta">
-              <b>Depende de você:</b> {r.documentosFaltando.join("; ")}.
-            </p>
+            <p className="falta">Falta {juntar(r.documentosFaltando.map((d) => `a ${minuscula(d)}`))}.</p>
           )}
         </section>
       )}
 
       <section className="caso__secao" aria-labelledby="indicado-andamento">
         <div className="secao__topo">
-          <h2 id="indicado-andamento">Em que pé está o caso</h2>
+          <h2 id="indicado-andamento">Andamento</h2>
         </div>
-        <p className="caso__texto">{resumoDoCaso(caso, nomeNoCaso, dia)}</p>
+        <p className="caso__texto">{andamentoParaOHerdeiro(caso, herdeiroId, nomeNoCaso, dia)}</p>
         <Trilho caso={caso} eventos={eventos} />
       </section>
 
       <section className="caso__secao" aria-labelledby="indicado-errado">
         <div className="secao__topo">
-          <h2 id="indicado-errado">Se algo estiver errado</h2>
+          <h2 id="indicado-errado">Se você discordar</h2>
         </div>
         {caso.estado === "em-contestacao" && prazo ? (
-          <>
-            <p className="caso__texto">
-              Você pode contestar até {dataLonga(prazo)}. Uma contestação suspende o caso até o analista decidir.
-            </p>
-            {minhas.length === 0 ? (
-              <div className="alavancas">
+          minhas.length === 0 ? (
+            <>
+              <p className="caso__texto">
+                Você pode contestar até {dataPorExtenso(prazo)}. O inventário fica parado até o analista decidir.
+              </p>
+              <div className="alavancas" role="group" aria-label="Simular">
+                <span className="alavancas__rotulo" aria-hidden="true">
+                  Simular
+                </span>
                 <button
                   type="button"
                   className="alavanca"
                   onClick={() => executar({ tipo: "contestar", motivo: "Quero conferir a certidão de óbito", por: herdeiroId, data: "" })}
                 >
-                  Simular: {nome} contesta
+                  {nome} contesta
                 </button>
               </div>
-            ) : (
-              <p className="caso__texto">A sua contestação foi registrada e está com o analista.</p>
-            )}
-          </>
+            </>
+          ) : (
+            <p className="caso__texto">A sua contestação está com o analista.</p>
+          )
         ) : (
           <p className="caso__texto">
             {["revogado", "em-decisao", "executado", "negado"].includes(caso.estado)
-              ? "O prazo de contestação já se encerrou."
-              : `Quando a verificação terminar, abre um prazo de ${caso.prazoContestacaoDias} dias para qualquer interessado contestar.`}
+              ? "O prazo para contestar já acabou."
+              : `Depois da verificação, você terá ${caso.prazoContestacaoDias} dias para contestar.`}
           </p>
         )}
-        <a className="link-texto" href="#cartorio">
-          Voltar para a tela do assessor
-        </a>
       </section>
     </>
   );

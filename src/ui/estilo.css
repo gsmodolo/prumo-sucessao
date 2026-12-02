@@ -1197,7 +1197,7 @@ a.estado:hover .estado__regra {
   font-weight: 650;
   color: var(--tinta);
 }
-.caso-vazio .alavanca {
+.caso-vazio .alavancas {
   margin-top: 24px;
 }
 
@@ -1296,7 +1296,25 @@ a.estado:hover .estado__regra {
   align-items: start;
 }
 .caso__secao {
-  margin-top: 48px;
+  margin-top: var(--espaco-secao);
+}
+/* O que já passou se recolhe atrás de um "Ver ...": alvo de 44 px, link de texto como o "Ver regra". */
+.recolhido > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13.5px;
+  color: var(--petroleo-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.recolhido > summary:focus-visible {
+  outline: 2px solid var(--petroleo-700);
+  outline-offset: 2px;
+}
+.recolhido[open] > summary {
+  margin-bottom: 8px;
 }
 .caso__texto {
   max-width: 68ch;

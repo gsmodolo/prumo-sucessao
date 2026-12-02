@@ -44,8 +44,8 @@ function Regua({ resumo, total }: { resumo: Resumo; total: number }) {
   const parados = resumo.marcas.filter((m) => m === "parado").length;
   const falhas = resumo.marcas.filter((m) => m === "falha").length;
   const rotulo =
-    `${numero(resumo.casos)} de ${numero(total)} famílias conferidas: ${numero(resumo.executados)} executadas, ` +
-    `${numero(parados)} pararam antes, ${numero(falhas)} com garantia quebrada.`;
+    `${numero(resumo.casos)} de ${numero(total)} famílias conferidas. ${numero(resumo.executados)} chegaram ao pagamento, ` +
+    `${numero(parados)} pararam antes e ${numero(falhas)} falharam numa garantia.`;
   return (
     <figure className="tapete">
       <svg className="tapete__regua" viewBox={`0 0 ${porLinha * PASSO} ${linhas * ALTURA_LINHA}`} role="img" aria-label={rotulo}>
@@ -57,25 +57,25 @@ function Regua({ resumo, total }: { resumo: Resumo; total: number }) {
         <path className="tapete__traco tapete__traco--falha" d={t.falha} />
       </svg>
       <figcaption className="tapete__legenda">
-        <span>Cada traço é uma família gerada.</span>
+        <span>Cada traço é uma família inventada.</span>
         <span>
           <svg width="6" height="16" viewBox="0 0 6 16" aria-hidden="true">
             <path className="tapete__traco tapete__traco--executado" d="M3 16V2" />
           </svg>
-          Alto: chegou à execução.
+          Alto: chegou ao pagamento.
         </span>
         <span>
           <svg width="6" height="16" viewBox="0 0 6 16" aria-hidden="true">
             <path className="tapete__traco tapete__traco--parado" d="M3 16V10" />
           </svg>
-          Baixo: parou antes (revogado, negado ou sem todos os passos).
+          Baixo: parou antes, revogado, negado ou incompleto.
         </span>
         {falhas > 0 && (
           <span className="tapete__legenda-falha">
             <svg width="6" height="16" viewBox="0 0 6 16" aria-hidden="true">
               <path className="tapete__traco tapete__traco--falha" d="M3 16V0" />
             </svg>
-            Vermelho: quebrou uma garantia.
+            Vermelho: falhou numa garantia.
           </span>
         )}
       </figcaption>
@@ -123,7 +123,7 @@ export default function Provas({ ativo }: { ativo: boolean }) {
     <div className="provas">
       <div className="secao__topo">
         <h2>Provas do cartório</h2>
-        <p className="secao__nota">Os testes do CI, rodando agora no seu navegador</p>
+        <p className="secao__nota">Os testes automáticos do repositório, rodando no seu navegador</p>
       </div>
 
       <p className="veredito__resumo provas__frase">{comDados(frase.resumo, frase.dados)}</p>
@@ -135,15 +135,15 @@ export default function Provas({ ativo }: { ativo: boolean }) {
 
       <div className="provas__acoes">
         <button type="button" className="botao botao--principal" onClick={() => void rodar()} disabled={rodando}>
-          {rodando ? "Conferindo…" : `Rodar outros ${numero(total)} casos`}
+          {rodando ? "Conferindo…" : `Rodar outras ${numero(total)} famílias`}
         </button>
         {resumo && <p className="secao__nota num">Semente {resumo.semente}</p>}
       </div>
 
       <section className="pendencias" aria-labelledby="provas-garantias">
         <div className="secao__topo">
-          <h2 id="provas-garantias">As três garantias</h2>
-          <p className="secao__nota">Conferidas em cada família, com as regras lidas direto do arquivo</p>
+          <h2 id="provas-garantias">Garantias</h2>
+          <p className="secao__nota">Conferidas em cada família</p>
         </div>
         <ul className="pendencias__lista">
           {garantias(atual).map((g) => {
@@ -158,7 +158,7 @@ export default function Provas({ ativo }: { ativo: boolean }) {
                   </span>
                 ) : (
                   <span className="estado estado--alta">
-                    <IconeAtencao /> Quebrou em {numero(falhas)}
+                    <IconeAtencao /> Falhou em {numero(falhas)}
                   </span>
                 )}
                 <div className="pendencia__corpo">
@@ -166,7 +166,6 @@ export default function Provas({ ativo }: { ativo: boolean }) {
                   <p>{g.explicacao}</p>
                   {terminou && <p className="provas__medida">{g.medida}</p>}
                 </div>
-                <span className="provas__invariante">Invariante {g.invariante}</span>
               </li>
             );
           })}
@@ -175,14 +174,15 @@ export default function Provas({ ativo }: { ativo: boolean }) {
 
       {terminou && atual.primeiraFalha && (
         <p className="erro" role="alert">
-          Invariante {atual.primeiraFalha.invariante}: {atual.primeiraFalha.motivo}. Para reproduzir, rode os testes com a semente {atual.semente}.
+          {garantias(atual).find((g) => g.invariante === atual.primeiraFalha!.invariante)?.titulo} falhou. {atual.primeiraFalha.motivo}. Para
+          reproduzir, rode os testes com a semente {atual.semente}.
         </p>
       )}
 
       {exemplo.length > 0 && (
         <section className="provas__exemplo" aria-labelledby="provas-exemplo">
           <div className="secao__topo">
-            <h2 id="provas-exemplo">Um caso desta rodada</h2>
+            <h2 id="provas-exemplo">Uma família desta rodada</h2>
           </div>
           <dl className="provas__dados">
             {exemplo.map((l) => (
@@ -194,12 +194,15 @@ export default function Provas({ ativo }: { ativo: boolean }) {
           </dl>
         </section>
       )}
-
-      <p className="laudo">
-        A mesma semente gera as mesmas famílias. No CI, cada garantia roda {numero(total)} casos a cada envio (
-        <code>src/provas/provas.test.ts</code>), além das propriedades sobre a família Rivera. Famílias, pessoas e regras desta rodada são
-        FICTÍCIAS.
-      </p>
+      <p className="laudo">Famílias, pessoas e regras desta rodada são FICTÍCIAS.</p>
+      <details className="recolhido laudo provas__tecnico">
+        <summary>Detalhe técnico</summary>
+        <p>
+          A mesma semente gera as mesmas famílias. No CI, cada garantia roda {numero(total)} famílias a cada envio, além das propriedades
+          da família Rivera. O teste está em <code>src/provas/provas.test.ts</code>. As garantias são as invariantes 6, 4 e 13 de{" "}
+          <code>docs/dominio.md</code>.
+        </p>
+      </details>
     </div>
   );
 }

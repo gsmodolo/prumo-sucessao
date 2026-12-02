@@ -213,6 +213,7 @@
 }
 .cadeia__data {
   white-space: nowrap;
+  text-align: left;
 }
 .cadeia__hash {
   white-space: nowrap;
@@ -263,4 +264,29 @@
 }
 .decisao__secao {
   margin-top: var(--espaco-secao);
+}
+
+/* Auditoria: os hashes abrem ao toque, num botão de texto ao lado da nota (alvo de 44 px). */
+.auditoria__hashes {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--petroleo-700);
+  font: inherit;
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.auditoria__hashes:focus-visible {
+  outline: 2px solid var(--petroleo-700);
+  outline-offset: 2px;
+}
+.cadeia--sem-hash {
+  min-width: 680px;
+}
+.laudo.recolhido p {
+  max-width: 72ch;
+  margin-top: 8px;
 }

@@ -37,10 +37,10 @@ export function regrasDoPais(caso: Caso, regras: readonly Regra[], pais: string)
 }
 
 export function emitirParecer(caso: Caso, p: PedidoDeParecer, regras: readonly Regra[]): ResultadoCaso {
-  if (caso.estado !== "em-decisao") return recusa("O parecer só sai com o caso em decisão.");
-  if (p.data < caso.abertoEm) return recusa("A data é anterior à abertura do caso.");
+  if (caso.estado !== "em-decisao") return recusa("O parecer só sai depois do prazo para contestar.");
+  if (p.data < caso.abertoEm) return recusa("A data é anterior à abertura do inventário.");
   if (p.por !== caso.analistaId) return recusa("Só o analista emite o parecer.");
-  if (!caso.jurisdicoes.includes(p.pais)) return recusa(`O país ${p.pais} não está neste caso.`);
+  if (!caso.jurisdicoes.includes(p.pais)) return recusa(`O país ${p.pais} não está neste inventário.`);
   const anterior = parecerVigente(caso, p.pais);
   if (anterior?.decisao === "aprova") return recusa(`O país ${p.pais} já tem parecer que aprova.`);
   if (p.justificativa.trim() === "") return recusa("O parecer precisa de justificativa.");
@@ -48,10 +48,10 @@ export function emitirParecer(caso: Caso, p: PedidoDeParecer, regras: readonly R
   const vigentes = vigentesNoCaso(caso, regras);
   for (const c of p.regras) {
     const regra = vigentes.find((r) => r.id === c.id && r.versao === c.versao);
-    if (!regra) return recusa(`A regra ${c.id} versão ${c.versao} não existe ou não estava vigente na abertura do caso.`);
+    if (!regra) return recusa(`A regra ${c.id} versão ${c.versao} não existe ou não estava vigente na abertura do inventário.`);
     if (regra.pais !== p.pais) return recusa(`A regra ${c.id} é do país ${regra.pais}, não de ${p.pais}.`);
     if (!caso.regrasAplicadas.some((x) => x.id === c.id && x.versao === c.versao)) {
-      return recusa(`A regra ${c.id} não foi aplicada neste caso; o parecer cita as regras que decidem a sucessão.`);
+      return recusa(`A regra ${c.id} não se aplica a este inventário. O parecer cita as regras que decidem a sucessão.`);
     }
   }
   const documentos = p.decisao === "pede-documentos" ? (p.documentos ?? []).filter((d) => d.trim() !== "") : [];
@@ -129,15 +129,15 @@ export function calcularSaidas(
 }
 
 export function executarSaida(caso: Caso, x: PedidoDeExecucao, ctx: ContextoDaExecucao): ResultadoCaso {
-  if (caso.estado === "executado") return recusa("O caso já foi executado.");
-  if (caso.estado !== "em-decisao") return recusa("A saída só executa com o caso em decisão.");
-  if (x.data < caso.abertoEm) return recusa("A data é anterior à abertura do caso.");
-  if (x.por !== caso.executorId) return recusa("Só Operações executa a saída; quem decide não executa.");
+  if (caso.estado === "executado") return recusa("O inventário já foi pago.");
+  if (caso.estado !== "em-decisao") return recusa("O pagamento só sai depois dos pareceres.");
+  if (x.data < caso.abertoEm) return recusa("A data é anterior à abertura do inventário.");
+  if (x.por !== caso.executorId) return recusa("Só Operações paga. Quem decide não paga.");
   const semAprovacao = caso.jurisdicoes.filter((pais) => parecerVigente(caso, pais)?.decisao !== "aprova");
   if (semAprovacao.length > 0) return recusa(`Falta parecer que aprova no país ${semAprovacao.join(" e ")}.`);
-  if (ctx.familia.id !== caso.familiaId) return recusa("A família não é a do caso.");
+  if (ctx.familia.id !== caso.familiaId) return recusa("A família não é a do inventário.");
   if ((ctx.plano?.versao ?? null) !== caso.planoVersao) {
-    return recusa(`O caso abriu sobre o plano versão ${caso.planoVersao ?? "padrão"}; é ele que se executa.`);
+    return recusa(`O inventário abriu sobre o plano versão ${caso.planoVersao ?? "padrão"}, e é ele que se paga.`);
   }
 
   let distribuicao: Ensaio;

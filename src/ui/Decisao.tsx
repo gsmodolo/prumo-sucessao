@@ -1,7 +1,7 @@
 // Decisão e saída do inventário (família Rivera, FICTÍCIA): o parecer por país e a saída de cada parte.
 // A tela não decide nem calcula: o parecer, a penalidade e a distribuição vêm do motor, pela mesma conta
 // que a execução usa. As alavancas tracejadas simulam o analista e Operações.
-import { type ReactNode, useId } from "react";
+import { Children, type ReactNode, useId } from "react";
 import {
   type Caso,
   type Citacao,
@@ -110,7 +110,7 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
             ))}
           </ul>
           <p className="parecer__assinatura">
-            {nomeDe(parecer.por)}, {dataPorExtenso(parecer.data)}
+            {maiuscula(nomeDe(parecer.por).replace(/^o /, ""))}, {dataPorExtenso(parecer.data)}
           </p>
         </>
       ) : (
@@ -179,21 +179,26 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
 
 const citacaoDe = (r: Regra): Citacao => ({ id: r.id, versao: r.versao });
 
+const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /**
  * As alavancas da demonstração (tracejadas, como o carimbo): a ação da história fica à vista; os casos-limite,
- * que provam as recusas do cartório, abrem ao toque.
+ * que provam as recusas do cartório, abrem ao toque. Também servem ao cartório e à auditoria.
  */
-function Alavancas({ principal, children }: { principal: ReactNode; children: ReactNode }) {
+export function Alavancas({ principal, children, rotulo = "Simular" }: { principal: ReactNode; children?: ReactNode; rotulo?: string }) {
+  const limites = Children.toArray(children);
   return (
-    <div className="alavancas" role="group" aria-label="Simular">
+    <div className="alavancas" role="group" aria-label={rotulo}>
       <span className="alavancas__rotulo" aria-hidden="true">
-        Simular
+        {rotulo}
       </span>
       {principal}
-      <details className="casos-limite">
-        <summary>Ver casos-limite</summary>
-        <div className="alavancas">{children}</div>
-      </details>
+      {limites.length > 0 && (
+        <details className="casos-limite">
+          <summary>Ver casos-limite</summary>
+          <div className="alavancas">{limites}</div>
+        </details>
+      )}
     </div>
   );
 }
