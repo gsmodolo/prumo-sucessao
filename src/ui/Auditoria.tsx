@@ -1,35 +1,35 @@
-// Trilha de auditoria do caso sucessório (família Rivera, FICTÍCIA). Mostra a cadeia como está gravada e a
+// Auditoria do inventário (no domínio, o caso sucessório; família Rivera, FICTÍCIA). Mostra a cadeia como está gravada e a
 // verifica de novo a cada vez que a tela desenha. O fio de prumo liga os registros: onde a cadeia quebra,
 // ele fica tijolo e tracejado dali para baixo.
+import { useState } from "react";
 import { sha256 } from "../adaptadores/sha256";
 import { type Registro, conferirEventos, verificar } from "../dominio";
 import { type Adulteracao, SEGREDO, adulterarRegistro, restaurarCadeia, useCasoDemo } from "./casoDemo";
+import { Alavancas } from "./Decisao";
 import { IconeAtencao, IconeOk } from "./Icones";
 import { dataPorExtenso } from "./formato";
 import { NOME_DA_ACAO, NOME_DO_ESTADO, NOME_DO_PAPEL, resumoDaCadeia } from "./formatoCartorio";
 import "./decisao.css";
 
 const curto = (hash: string) => hash.slice(0, 10);
-const nomeDoEstado = (e: Registro["de"]) => (e === null ? "" : NOME_DO_ESTADO[e].toLowerCase());
 
 const ADULTERACOES: { como: Adulteracao; rotulo: (n: number) => string }[] = [
-  { como: "antedatar", rotulo: (n) => `alguém antedata o registro ${n} no banco` },
-  { como: "antedatar-e-refazer-o-hash", rotulo: () => "antedata e refaz o hash dele" },
-  { como: "antedatar-e-refazer-tudo", rotulo: () => "antedata e refaz todos os hashes até o fim" },
-  { como: "apagar-o-ultimo", rotulo: () => "apaga o último registro" },
+  { como: "antedatar", rotulo: (n) => `Voltar a data do registro ${n}` },
+  { como: "antedatar-e-refazer-o-hash", rotulo: () => "Voltar a data e refazer o hash" },
+  { como: "antedatar-e-refazer-tudo", rotulo: () => "Voltar a data e refazer todos os hashes" },
+  { como: "apagar-o-ultimo", rotulo: () => "Apagar o último registro" },
 ];
 
 export function Auditoria() {
   const demo = useCasoDemo();
+  const [hashes, setHashes] = useState(false);
   if (!demo) {
     return (
       <section className="caso-vazio" aria-labelledby="auditoria-titulo">
         <h2 id="auditoria-titulo" className="caso__frase">
-          A trilha de auditoria começa quando um caso sucessório abre.
+          Nada registrado ainda.
         </h2>
-        <p className="caso__apoio">
-          Cada mudança no caso vira um registro que guarda o hash do anterior. Abra o caso na aba Cartório para ver a cadeia crescer.
-        </p>
+        <p className="caso__apoio">Os registros começam quando o inventário é aberto, na aba Cartório.</p>
       </section>
     );
   }
@@ -44,36 +44,42 @@ export function Auditoria() {
     <div className="auditoria">
       <section className="caso__topo" aria-labelledby="auditoria-titulo">
         <div>
-          <p className="caso__estado">Trilha de auditoria do caso, verificada agora</p>
+          <p className="caso__estado">Auditoria do inventário, conferida agora</p>
           <h2 id="auditoria-titulo" className={`caso__frase${v.ok ? "" : " auditoria__quebrada"}`}>
             {resumoDaCadeia(v)}
           </h2>
-          <p className="caso__apoio">
-            O registro público guarda o papel e um pseudônimo de quem agiu, a ação, a data, o estado antes e depois e a regra com
-            versão. Nome, documento e motivo escrito ficam fora.
-          </p>
-          <div className="alavancas">
-            {ADULTERACOES.map((a) => (
-              <button key={a.como} type="button" className="alavanca" onClick={() => adulterarRegistro(alvo, a.como)}>
-                Simular: {a.rotulo(alvo)}
-              </button>
-            ))}
-            {!v.ok && (
-              <button type="button" className="alavanca alavanca--forte" onClick={restaurarCadeia}>
-                Simular: restaurar a cópia íntegra
-              </button>
-            )}
-          </div>
+          <p className="caso__apoio">Cada registro guarda quem agiu, por pseudônimo, o que fez e quando. Nome e documento ficam fora.</p>
+          <Alavancas
+            rotulo="Testar adulteração"
+            principal={
+              v.ok ? (
+                ADULTERACOES.map((a, i) => (
+                  <button key={a.como} type="button" className={`alavanca${i === 0 ? " alavanca--forte" : ""}`} onClick={() => adulterarRegistro(alvo, a.como)}>
+                    {a.rotulo(alvo)}
+                  </button>
+                ))
+              ) : (
+                <button type="button" className="alavanca alavanca--forte" onClick={restaurarCadeia}>
+                  Restaurar a cópia íntegra
+                </button>
+              )
+            }
+          />
         </div>
       </section>
 
       <section className="caso__secao" aria-labelledby="auditoria-cadeia">
         <div className="secao__topo">
-          <h2 id="auditoria-cadeia">Cadeia de registros</h2>
-          <p className="secao__nota">SHA-256, do registro 0 ao {cadeia.length - 1}</p>
+          <h2 id="auditoria-cadeia">Registros</h2>
+          <p className="secao__nota">
+            Do 0 ao {cadeia.length - 1}, encadeados por SHA-256.{" "}
+            <button type="button" className="auditoria__hashes" aria-pressed={hashes} onClick={() => setHashes(!hashes)}>
+              {hashes ? "Esconder os hashes" : "Mostrar os hashes"}
+            </button>
+          </p>
         </div>
         <div className="rolavel">
-          <table className="tabela cadeia">
+          <table className={`tabela cadeia${hashes ? "" : " cadeia--sem-hash"}`}>
             <caption className="so-leitor">Registros da trilha de auditoria, do primeiro ao último</caption>
             <thead>
               <tr>
@@ -81,16 +87,18 @@ export function Auditoria() {
                 <th scope="col">Data</th>
                 <th scope="col">Ação</th>
                 <th scope="col">Quem</th>
-                <th scope="col">Estado</th>
+                <th scope="col">Etapa</th>
                 <th scope="col">Regra</th>
-                <th scope="col" className="num">
-                  Hashes
-                </th>
+                {hashes && (
+                  <th scope="col" className="num">
+                    Hashes
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
               {cadeia.map((r) => (
-                <Linha key={r.n} r={r} situacao={quebra === null || r.n < quebra ? "ok" : r.n === quebra ? "quebra" : "depois"} />
+                <Linha key={r.n} r={r} hashes={hashes} situacao={quebra === null || r.n < quebra ? "ok" : r.n === quebra ? "quebra" : "depois"} />
               ))}
             </tbody>
           </table>
@@ -98,27 +106,33 @@ export function Auditoria() {
         {!v.ok && (
           <p className="saida__prova saida__prova--difere">
             <IconeAtencao />
-            {v.motivo} Os registros seguintes não podem ser confiados até a cópia íntegra voltar.
+            {v.motivo} Não dá para confiar nos registros seguintes.
           </p>
         )}
         {v.ok && cadeia.length > 0 && (
           <p className="saida__prova">
             <IconeOk />
-            Último hash: <span className="num">{curto(v.ultimo)}</span>, igual à âncora guardada fora do sistema. Os eventos guardados
-            conferem com o hash de conteúdo de cada registro.
+            O último registro bate com o ponto de controle guardado fora do sistema.
           </p>
         )}
-        <p className="laudo">
-          A âncora (quantos registros e o hash do último) avança a cada registro legítimo e fica fora da trilha: sem ela, quem
-          apagasse o fim ou refizesse todos os hashes passaria na conferência. Na demonstração, ela fica no navegador, separada da
-          trilha; o pseudônimo leva um segredo do cartório, que não vai para o registro.
-        </p>
+        <details className="recolhido laudo">
+          <summary>Como a conferência funciona</summary>
+          <p>
+            Cada registro guarda o hash do anterior. Mudar um registro quebra a corrente dali em diante. O ponto de controle guarda
+            quantos registros existem e o hash do último{v.ok && cadeia.length > 0 ? ` (${curto(v.ultimo)})` : ""}. Ele fica fora
+            da trilha e só avança com registro legítimo. Sem ele, quem apagasse o fim ou refizesse todos os hashes passaria na
+            conferência.
+          </p>
+          <p>Na demonstração, ele fica no navegador. O pseudônimo leva um segredo do cartório, que não vai para o registro.</p>
+        </details>
       </section>
     </div>
   );
 }
 
-function Linha({ r, situacao }: { r: Registro; situacao: "ok" | "quebra" | "depois" }) {
+const nomeDaEtapa = (e: Registro["para"]) => NOME_DO_ESTADO[e];
+
+function Linha({ r, situacao, hashes }: { r: Registro; situacao: "ok" | "quebra" | "depois"; hashes: boolean }) {
   const papel = NOME_DO_PAPEL[r.papel];
   return (
     <tr className={`cadeia__registro cadeia__registro--${situacao}`} aria-current={situacao === "quebra" ? "true" : undefined}>
@@ -134,12 +148,17 @@ function Linha({ r, situacao }: { r: Registro; situacao: "ok" | "quebra" | "depo
         {papel}
         {r.ator !== "sistema" && <span className="saida__motivo">{r.ator}</span>}
       </td>
-      <td>{r.de === null || r.de === r.para ? nomeDoEstado(r.para) : `de ${nomeDoEstado(r.de)} para ${nomeDoEstado(r.para)}`}</td>
-      <td className="cadeia__regras">{r.regras.map((x) => x.replace("@", " v")).join(", ")}</td>
-      <td className="num cadeia__hash">
-        <span className="cadeia__anterior">{curto(r.hashAnterior)}</span>
-        <span>{curto(r.hash)}</span>
+      <td>
+        {nomeDaEtapa(r.para)}
+        {r.de !== null && r.de !== r.para && <span className="saida__motivo">antes, {nomeDaEtapa(r.de).toLowerCase()}</span>}
       </td>
+      <td className="cadeia__regras">{r.regras.map((x) => x.replace("@", " v")).join(", ")}</td>
+      {hashes && (
+        <td className="num cadeia__hash">
+          <span className="cadeia__anterior">{curto(r.hashAnterior)}</span>
+          <span>{curto(r.hash)}</span>
+        </td>
+      )}
     </tr>
   );
 }
