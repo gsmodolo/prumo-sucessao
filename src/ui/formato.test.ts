@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ensaiar } from "../dominio";
 import { familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { agruparPorPrazo, comparar, faixaDeMeses, faixaDeReais, juntar, reais, veredito } from "./formato";
+import { agruparPorPrazo, comparar, faixaDeMeses, faixaDeReais, juntar, prazoPorExtenso, reais, veredito, vinculoPorExtenso } from "./formato";
 
 describe("faixas, nunca número exato", () => {
   it("o prazo sai como intervalo de meses", () => {
@@ -40,6 +40,34 @@ describe("faixas, nunca número exato", () => {
   });
 });
 
+describe("prazo dito como se fala", () => {
+  it("ano inteiro vira ano; o resto fica em meses", () => {
+    expect(prazoPorExtenso(36)).toBe("3 anos");
+    expect(prazoPorExtenso(12)).toBe("1 ano");
+    expect(prazoPorExtenso(18)).toBe("18 meses");
+    expect(prazoPorExtenso(8)).toBe("8 meses");
+    expect(prazoPorExtenso(1)).toBe("1 mês");
+  });
+});
+
+describe("o vínculo como o assessor diria", () => {
+  const nomeDe = (id: string) => ({ bruno: "Bruno Rivera" })[id] ?? id;
+
+  it("com o gênero no cadastro, usa a palavra certa e o primeiro nome de quem é o pai ou a mãe", () => {
+    expect(vinculoPorExtenso({ pessoaId: "ana", tipo: "filho" }, nomeDe, "feminino")).toBe("Filha");
+    expect(vinculoPorExtenso({ pessoaId: "bruno", tipo: "filho" }, nomeDe, "masculino")).toBe("Filho");
+    expect(vinculoPorExtenso({ pessoaId: "sofia", tipo: "neto", filhoDe: "bruno" }, nomeDe, "feminino")).toBe("Neta, filha de Bruno");
+    expect(vinculoPorExtenso({ pessoaId: "helena", tipo: "companheiro", comEscritura: false }, nomeDe, "feminino")).toBe(
+      "Companheira, sem escritura",
+    );
+  });
+
+  it("sem o gênero, não inventa: a forma fica neutra", () => {
+    expect(vinculoPorExtenso({ pessoaId: "x", tipo: "filho" }, nomeDe)).toBe("Filho(a)");
+    expect(vinculoPorExtenso({ pessoaId: "x", tipo: "companheiro", comEscritura: true }, nomeDe)).toBe("União estável, com escritura");
+  });
+});
+
 describe("linha do tempo de um herdeiro", () => {
   const e = ensaiar(familiaRivera, planoRiveraV1, regrasDemo, "2026-11-30");
   const de = (id: string) => e.recebimentos.find((r) => r.herdeiroId === id)!;
@@ -68,22 +96,20 @@ describe("a resposta em uma frase", () => {
     expect(juntar(["Helena", "Ana", "Sofia"])).toBe("Helena, Ana e Sofia");
   });
 
-  it("com o plano, diz quanto chega, a quantas pessoas, em quanto tempo e a que custo", () => {
-    expect(veredito(comPlano, familiaRivera).resumo).toBe(
-      "Se Carlos faltasse hoje, R$ 2,7 milhões chegariam a 4 pessoas em até 36 meses, com custo de R$ 166 mil a R$ 293 mil.",
-    );
+  it("com o plano, diz quanto chega, a quantas pessoas e em quanto tempo, numa frase curta", () => {
+    expect(veredito(comPlano, familiaRivera).resumo).toBe("Se Carlos faltasse hoje, R$ 2,7 milhões chegariam a 4 pessoas em até 3 anos.");
   });
 
-  it("nomeia quem atrasa e quem fica em risco, sem recomendar nada", () => {
+  it("nomeia quem atrasa e diz por que a Sofia pede atenção, sem recomendar nada", () => {
     const { atencao } = veredito(comPlano, familiaRivera);
-    expect(atencao).toBe("Helena e Ana recebem com atraso. Sofia fica em risco.");
+    expect(atencao).toBe("Helena e Ana recebem com atraso, e Sofia tem um só tutor.");
     expect(atencao).not.toMatch(/recomend|deveria/i);
   });
 
   it("sem plano, diz também quem fica de fora", () => {
     const v = veredito(semPlano, familiaRivera);
     expect(v.resumo).toContain("a 3 pessoas");
-    expect(v.atencao).toBe("Helena e Ana recebem com atraso. Sofia não recebe neste cenário.");
+    expect(v.atencao).toBe("Helena e Ana recebem com atraso, e Sofia não recebe sem plano.");
   });
 });
 
@@ -93,18 +119,14 @@ describe("a diferença entre os cenários, que é o valor do plano", () => {
   const semPlano = ensaiar(familiaRivera, null, regrasDemo, data);
 
   it("vendo o plano, diz o que mudaria sem ele", () => {
-    expect(comparar(comPlano, semPlano, familiaRivera)).toBe(
-      "Sem o plano, a família pagaria de R$ 6 mil a R$ 13 mil a mais, o último a receber esperaria o mesmo tempo e Sofia ficaria de fora.",
-    );
+    expect(comparar(comPlano, semPlano, familiaRivera)).toBe("Sem plano, custaria de R$ 6 mil a R$ 13 mil a mais, e Sofia ficaria de fora.");
   });
 
   it("vendo a partilha padrão, diz o que o plano atual muda", () => {
-    expect(comparar(semPlano, comPlano, familiaRivera)).toBe(
-      "Com o plano atual, a família pagaria de R$ 6 mil a R$ 13 mil a menos, o último a receber esperaria o mesmo tempo e Sofia passaria a receber.",
-    );
+    expect(comparar(semPlano, comPlano, familiaRivera)).toBe("Com o plano, custaria de R$ 6 mil a R$ 13 mil a menos, e Sofia passaria a receber.");
   });
 
   it("os números da frase de resposta são marcados para leitura rápida", () => {
-    expect(veredito(comPlano, familiaRivera).dados).toEqual(["R$ 2,7 milhões", "4 pessoas", "36 meses", "R$ 166 mil a R$ 293 mil"]);
+    expect(veredito(comPlano, familiaRivera).dados).toEqual(["R$ 2,7 milhões", "4 pessoas", "3 anos"]);
   });
 });

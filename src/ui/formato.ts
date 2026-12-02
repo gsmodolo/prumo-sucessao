@@ -1,6 +1,6 @@
 // Como a tela escreve o que o motor calculou. Nenhuma regra aqui: só texto a partir do ensaio.
 // O ensaio nunca promete número exato; a formatação também não.
-import type { Alerta, Citacao, Ensaio, Faixa, Familia, Parcela, Vinculo } from "../dominio";
+import type { Alerta, Citacao, Ensaio, Faixa, Familia, Parcela, Pessoa, Vinculo } from "../dominio";
 
 const decimal = (v: number, casas: number) =>
   v.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: casas });
@@ -58,18 +58,26 @@ export function agruparPorPrazo(parcelas: readonly Parcela[]): Momento[] {
   return [...grupos.values()].sort((a, b) => a.prazoMeses.min - b.prazoMeses.min || a.prazoMeses.max - b.prazoMeses.max);
 }
 
-/** O vínculo dito como o assessor diria. Sem gênero no cadastro, a forma é neutra. */
-export function vinculoPorExtenso(v: Vinculo | undefined, nomeDe: (id: string) => string): string {
+/** Ano inteiro vira ano ("3 anos"); o resto fica em meses ("18 meses"). */
+export function prazoPorExtenso(meses: number): string {
+  if (meses >= 12 && meses % 12 === 0) return `${meses / 12} ${meses === 12 ? "ano" : "anos"}`;
+  return `${meses} ${meses === 1 ? "mês" : "meses"}`;
+}
+
+/** O vínculo dito como o assessor diria: "Filha", "Neta, filha de Bruno". Sem gênero no cadastro, a forma é neutra. */
+export function vinculoPorExtenso(v: Vinculo | undefined, nomeDe: (id: string) => string, genero?: Pessoa["genero"]): string {
   if (!v) return "Sem vínculo cadastrado";
+  const g = (masculino: string, feminino: string, neutro: string) =>
+    genero === "feminino" ? feminino : genero === "masculino" ? masculino : neutro;
   switch (v.tipo) {
     case "conjuge":
       return "Cônjuge";
     case "companheiro":
-      return v.comEscritura ? "União estável com escritura" : "União estável sem escritura";
+      return `${g("Companheiro", "Companheira", "União estável")}, ${v.comEscritura ? "com" : "sem"} escritura`;
     case "filho":
-      return "Filho(a)";
+      return g("Filho", "Filha", "Filho(a)");
     case "neto":
-      return `Neto(a), filho(a) de ${nomeDe(v.filhoDe)}`;
+      return `${g("Neto", "Neta", "Neto(a)")}, ${g("filho", "filha", "filho(a)")} de ${primeiroNome(nomeDe(v.filhoDe))}`;
     case "outro":
       return "Outro vínculo";
   }
@@ -106,59 +114,65 @@ export const custoTotal = (ensaio: Ensaio): Faixa =>
   ensaio.recebimentos.reduce((s, r) => ({ min: s.min + r.custo.min, max: s.max + r.custo.max }), { min: 0, max: 0 });
 
 /**
- * A resposta à pergunta da tela ("e se fosse hoje?") em duas frases: o resumo e o que pede atenção.
- * Só lê o ensaio; não julga nem recomenda.
+ * A resposta à pergunta da tela ("e se fosse hoje?"): quanto chega, a quantas pessoas e em quanto tempo,
+ * e depois quem pede atenção e por quê. O custo fica no cartão do cenário. Só lê o ensaio; não julga nem recomenda.
  */
 export function veredito(ensaio: Ensaio, familia: Familia): { resumo: string; atencao: string; dados: string[] } {
   const total = ensaio.recebimentos.reduce((s, r) => s + r.valor, 0);
   const n = ensaio.recebimentos.length;
+  const pessoas = `${n} ${n === 1 ? "pessoa" : "pessoas"}`;
+  const prazo = prazoPorExtenso(ultimoMes(ensaio));
   const resumo =
     `Se ${primeiroNome(familia.titular.nome)} faltasse hoje, ${reais(total)} ${reais(total).endsWith("milhão") ? "chegaria" : "chegariam"} ` +
-    `a ${n} ${n === 1 ? "pessoa" : "pessoas"} em até ${ultimoMes(ensaio)} meses, com custo de ${faixaDeReais(custoTotal(ensaio))}.`;
+    `a ${pessoas} em até ${prazo}.`;
 
-  const nomes = (g: Alerta["gravidade"]) => [
-    ...new Set(ensaio.alertas.filter((a) => a.gravidade === g).map((a) => primeiroNome(nomeNaFamilia(familia, a.herdeiroId)))),
+  const nomes = (filtro: (a: Alerta) => boolean) => [
+    ...new Set(ensaio.alertas.filter(filtro).map((a) => primeiroNome(nomeNaFamilia(familia, a.herdeiroId)))),
   ];
   const recebem = new Set(ensaio.recebimentos.map((r) => r.herdeiroId));
   const fora = familia.pessoas.filter((p) => !recebem.has(p.id)).map((p) => primeiroNome(p.nome));
-  const atrasam = nomes("alta");
-  const risco = nomes("media");
+  const atrasam = nomes((a) => a.gravidade === "alta");
+  const soUmTutor = nomes((a) => a.gravidade === "media" && a.tipo === "tutor-reserva-ausente").filter((x) => !atrasam.includes(x));
+  const risco = nomes((a) => a.gravidade === "media" && a.tipo !== "tutor-reserva-ausente").filter((x) => !atrasam.includes(x) && !soUmTutor.includes(x));
+  const verbo = (lista: string[], um: string, varios: string) => `${juntar(lista)} ${lista.length === 1 ? um : varios}`;
 
-  const frases: string[] = [];
-  if (atrasam.length) frases.push(`${juntar(atrasam)} ${atrasam.length === 1 ? "recebe" : "recebem"} com atraso.`);
-  if (risco.length) frases.push(`${juntar(risco)} ${risco.length === 1 ? "fica" : "ficam"} em risco.`);
-  if (fora.length) frases.push(`${juntar(fora)} não ${fora.length === 1 ? "recebe" : "recebem"} neste cenário.`);
-  if (!frases.length) frases.push("Nenhuma pendência: todos recebem no prazo normal das regras.");
-  const pessoas = `${n} ${n === 1 ? "pessoa" : "pessoas"}`;
-  return { resumo, atencao: frases.join(" "), dados: [reais(total), pessoas, `${ultimoMes(ensaio)} meses`, faixaDeReais(custoTotal(ensaio))] };
+  const partes: string[] = [];
+  if (atrasam.length) partes.push(verbo(atrasam, "recebe com atraso", "recebem com atraso"));
+  if (soUmTutor.length) partes.push(verbo(soUmTutor, "tem um só tutor", "têm um só tutor"));
+  if (risco.length) partes.push(verbo(risco, "fica em risco", "ficam em risco"));
+  if (fora.length) partes.push(verbo(fora, "não recebe", "não recebem") + (ensaio.modo === "sem-plano" ? " sem plano" : ""));
+  const atencao = partes.length ? `${emFrase(partes)}.` : "Nenhuma pendência. Todos recebem no prazo.";
+  return { resumo, atencao, dados: [reais(total), pessoas, prazo] };
 }
 
+/** Partes de uma frase: duas com ", e"; três ou mais com vírgulas e "e" no fim. */
+const emFrase = (partes: readonly string[]) => (partes.length === 2 ? `${partes[0]}, e ${partes[1]}` : juntar(partes));
+
 /**
- * O que muda do cenário que está na tela para o outro: custo, prazo final e quem entra ou sai.
+ * O que muda do cenário que está na tela para o outro: custo, prazo final (só se mudar) e quem entra ou sai.
  * É a diferença que o plano faz, dita sem julgamento.
  */
 export function comparar(atual: Ensaio, outro: Ensaio, familia: Familia): string {
-  const condicao = outro.modo === "sem-plano" ? "Sem o plano" : "Com o plano atual";
+  const condicao = outro.modo === "sem-plano" ? "Sem plano" : "Com o plano";
   const a = custoTotal(atual);
   const b = custoTotal(outro);
   const d = [b.min - a.min, b.max - a.max].sort((x, y) => x - y) as [number, number];
   const custo =
     d[0] >= 0 && d[1] > 0
-      ? `a família pagaria de ${faixaDeReais({ min: d[0], max: d[1] })} a mais`
+      ? `custaria de ${faixaDeReais({ min: d[0], max: d[1] })} a mais`
       : d[1] <= 0 && d[0] < 0
-        ? `a família pagaria de ${faixaDeReais({ min: -d[1], max: -d[0] })} a menos`
-        : "a família pagaria quase o mesmo";
+        ? `custaria de ${faixaDeReais({ min: -d[1], max: -d[0] })} a menos`
+        : "custaria quase o mesmo";
   const meses = ultimoMes(outro) - ultimoMes(atual);
-  const prazo =
-    meses === 0 ? "o último a receber esperaria o mesmo tempo" : `o último a receber esperaria ${Math.abs(meses)} ${Math.abs(meses) === 1 ? "mês" : "meses"} ${meses > 0 ? "a mais" : "a menos"}`;
 
   const ids = (e: Ensaio) => new Set(e.recebimentos.map((r) => r.herdeiroId));
   const [emA, emB] = [ids(atual), ids(outro)];
   const nome = (id: string) => primeiroNome(nomeNaFamilia(familia, id));
   const saem = [...emA].filter((id) => !emB.has(id)).map(nome);
   const entram = [...emB].filter((id) => !emA.has(id)).map(nome);
-  const partes = [custo, prazo];
+  const partes = [custo];
+  if (meses !== 0) partes.push(`todos receberiam ${prazoPorExtenso(Math.abs(meses))} ${meses > 0 ? "depois" : "antes"}`);
   if (saem.length) partes.push(`${juntar(saem)} ${saem.length === 1 ? "ficaria" : "ficariam"} de fora`);
   if (entram.length) partes.push(`${juntar(entram)} ${entram.length === 1 ? "passaria" : "passariam"} a receber`);
-  return `${condicao}, ${juntar(partes)}.`;
+  return `${condicao}, ${emFrase(partes)}.`;
 }
