@@ -2,7 +2,7 @@
 // ("11 de 50 famílias pedem atenção": 7 com mudança por conferir e 4 com pendência grave), e a Rivera sai do grupo dos velhos quando a anotação é lida.
 import { describe, expect, it } from "vitest";
 import { dataPlanoRiveraV1, familiaRiveraCadastrada, planoRiveraV1, regrasDemo } from "../dados";
-import { type Historico, type Sinais, avaliarCarteira, iniciarHistorico, sinaisVazios } from "../dominio";
+import { type Historico, type Sinais, avaliarCarteira, iniciarHistorico, receberSinal, sinaisVazios } from "../dominio";
 import { entradasDaCarteira, pendenciasDaRivera } from "./carteiraDemo";
 
 const HOJE = "2026-12-01";
@@ -49,5 +49,13 @@ describe("carteira da demo", () => {
       const rivera = entradasDaCarteira(historico, s).find((e) => e.familia.id === "rivera")!;
       expect(rivera.sinaisPendentes).toBe(pendenciasDaRivera(s).total);
     }
+  });
+
+  it("uma anotação própria sem mudança não some com a pendência: a anotação da reunião continua por ler, na carteira e na aba", () => {
+    const r = receberSinal(sinaisVazios, { fonte: "reuniao", texto: "Cliente pediu o extrato do mês.", extraidas: [], familia: familiaRiveraCadastrada, paises: ["A", "B"], data: HOJE });
+    expect(r.criadas).toEqual([]);
+    // A aba Mudanças mostra o item "Por ler" exatamente quando `anotacaoPorLer` é verdade.
+    expect(pendenciasDaRivera(r.sinais)).toEqual({ anotacaoPorLer: true, abertas: 0, total: 1 });
+    expect(entradasDaCarteira(historico, r.sinais).find((e) => e.familia.id === "rivera")!.sinaisPendentes).toBe(1);
   });
 });

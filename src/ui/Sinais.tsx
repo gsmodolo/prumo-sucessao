@@ -148,7 +148,8 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
           {retorno && <RetornoDaDecisao retorno={retorno} familia={familia} aoVerEnsaio={aoVerEnsaio} />}
         </div>
 
-        {abertas.length === 0 && anotacaoPorLer && leitura === null ? (
+        {/* Mesma conta da carteira: sem mudança aberta, a anotação da reunião segue por ler até virar mudança. */}
+        {abertas.length === 0 && anotacaoPorLer ? (
           <ul className="suspeitas">
             <li className="pendencia suspeita">
               <span className="estado estado--media">
