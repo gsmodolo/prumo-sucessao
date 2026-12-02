@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ensaiar } from "../dominio";
 import { familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { agruparPorPrazo, comparar, lugarDosRotulos, prazoDaUltimaParte, inicioDoPrazoFinal, aindaRecebeDepoisDaSeparacao, rotuloDoPrumo,
+import { agruparPorPrazo, comparar, lugarDosRotulos, prazoDaUltimaParte, inicioDoPrazoFinal, aindaRecebeDepoisDaSeparacao, idadePorExtenso, rotuloDoPrumo,
   faixaDeMeses, faixaDeReais, juntar, prazoPorExtenso, reais, veredito, vinculoPorExtenso } from "./formato";
 
 describe("faixas, nunca número exato", () => {
@@ -204,5 +204,13 @@ describe("separação confirmada: o que a simulação ainda dá a quem se separo
     expect(aindaRecebeDepoisDaSeparacao(familiaRivera, semHelena, "helena")).toBe(
       "A previdência privada ainda vai direto para Helena. A simulação ainda conta com isso.",
     );
+  });
+});
+
+describe("idade na árvore", () => {
+  it("sem data que sirva, diz que falta conferir, nunca NaN", () => {
+    expect(idadePorExtenso("1988-11-02", "2026-12-02")).toBe("38 anos");
+    expect(idadePorExtenso("2025-11-02", "2026-12-02")).toBe("1 ano");
+    for (const d of ["", "31/02", "2030-01-01", "1800-01-01"]) expect(idadePorExtenso(d, "2026-12-02")).toBe("idade a conferir");
   });
 });

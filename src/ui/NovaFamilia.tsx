@@ -1,12 +1,15 @@
 // Cadastro de família nova, em 3 passos curtos: pessoas → bens → plano (opcional). Quem recusa é o motor
 // (`cadastrarFamilia`), e cada motivo aparece junto ao campo. Sem campo de CPF nem de documento: só dados
-// FICTÍCIOS. Ao terminar, a família entra na carteira (adaptador `familias.ts`) e abre na simulação.
+// FICTÍCIOS. Um texto colado preenche o formulário (`ColarTexto`), com o que falta marcado para conferir; ele nunca
+// cadastra sozinho (invariante 15). Ao terminar, a família entra na carteira (adaptador `familias.ts`) e abre na simulação.
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { cadastrar, carregarFamilias, criarPlano, guardarFamilias, idParaFamilia } from "../adaptadores/familias";
 import { hoje } from "../adaptadores/relogio";
 import { exemploDeFamiliaNova } from "../dados";
 import { type FamiliaNaCarteira, type Familia, type Plano, type Recusa, type Regra, cadastrarFamilia } from "../dominio";
-import { reais } from "./formato";
+import { Arvore } from "./Arvore";
+import { type TextoLido, ColarTexto, ResumoDaLeitura } from "./ColarTexto";
+import { juntar, reais } from "./formato";
 import {
   type BemNoFormulario,
   type FormularioDeFamilia,
@@ -15,11 +18,14 @@ import {
   VINCULOS,
   doRascunho,
   lerValor,
+  paraDesenhar,
   paraRascunho,
   passoDaRecusa,
   proximoId,
+  temAlgoEscrito,
 } from "./formularioDeFamilia";
 import { Barra } from "./Barra";
+import { IconeRisco } from "./Icones";
 import { PrimeiroPlano } from "./PrimeiroPlano";
 import { Rodape } from "./Rodape";
 import "./cadastro.css";
@@ -48,7 +54,13 @@ interface Props {
   entradas: readonly FamiliaNaCarteira[];
 }
 
-export function NovaFamilia({ regras, entradas }: Props) {
+/** Cada leitura começa um cadastro novo, com o formulário já preenchido. */
+export function NovaFamilia(props: Props) {
+  const [lido, setLido] = useState<{ n: number; texto: TextoLido } | null>(null);
+  return <Cadastro key={lido?.n ?? 0} {...props} lido={lido?.texto ?? null} aoLer={(texto) => setLido((x) => ({ n: (x?.n ?? 0) + 1, texto }))} />;
+}
+
+function Cadastro({ regras, entradas, lido, aoLer }: Props & { lido: TextoLido | null; aoLer: (t: TextoLido) => void }) {
   const data = useMemo(hoje, []);
   // Os países que o sistema conhece: os das regras e os de quem já está na carteira. País sem regra fica na
   // lista, e o cadastro diz por que não serve.
@@ -63,12 +75,21 @@ export function NovaFamilia({ regras, entradas }: Props) {
   }, [regras, entradas]);
   const paisInicial = paises[0] ?? "A";
 
-  const [form, setForm] = useState<FormularioDeFamilia>(() => ({
-    nome: "",
-    titular: { nome: "", nascimento: "", residencia: paisInicial },
-    pessoas: [pessoaVazia("pessoa-1", paisInicial)],
-    bens: [bemVazio("bem-1", paisInicial)],
-  }));
+  const [form, setForm] = useState<FormularioDeFamilia>(() => {
+    const f = lido ? doRascunho(lido.conferida.rascunho) : null;
+    return {
+      nome: f?.nome ?? "",
+      titular: f?.titular ?? { nome: "", nascimento: "", residencia: paisInicial },
+      pessoas: f?.pessoas.length ? f.pessoas : [pessoaVazia("pessoa-1", f ? "" : paisInicial)],
+      bens: f?.bens.length ? f.bens : [bemVazio("bem-1", f ? "" : paisInicial)],
+    };
+  });
+  // O que falta conferir depois de um texto lido, por campo ("pessoa-3.nascimento"). Mexer no campo tira a marca.
+  const [marcas, setMarcas] = useState<Record<string, string>>(() =>
+    Object.fromEntries((lido?.conferida.aConferir ?? []).map((c) => [`${c.alvo}.${c.campo}`, c.motivo])),
+  );
+  const [colando, setColando] = useState(false);
+  const [doTexto, setDoTexto] = useState(lido !== null);
   const [passo, setPasso] = useState<Passo>(1);
   const [recusas, setRecusas] = useState<Recusa[]>([]);
   const [aceita, setAceita] = useState<Familia | null>(null);
@@ -94,9 +115,25 @@ export function NovaFamilia({ regras, entradas }: Props) {
     setForm(f);
     setAceita(null);
   };
-  const mudarPessoa = (i: number, p: Partial<PessoaNoFormulario>) =>
+  const conferido = (alvo: string, campos: object) => {
+    const chaves = Object.keys(campos).map((c) => `${alvo}.${c}`);
+    if (chaves.some((c) => c in marcas)) setMarcas(Object.fromEntries(Object.entries(marcas).filter(([c]) => !chaves.includes(c))));
+  };
+  const mudarTitular = (t: Partial<FormularioDeFamilia["titular"]>) => {
+    mudar({ ...form, titular: { ...form.titular, ...t } });
+    conferido("titular", t);
+  };
+  const mudarPessoa = (i: number, p: Partial<PessoaNoFormulario>) => {
     mudar({ ...form, pessoas: form.pessoas.map((x, j) => (j === i ? { ...x, ...p } : x)) });
-  const mudarBem = (i: number, b: Partial<BemNoFormulario>) => mudar({ ...form, bens: form.bens.map((x, j) => (j === i ? { ...x, ...b } : x)) });
+    conferido(form.pessoas[i]!.id, p);
+  };
+  const mudarBem = (i: number, b: Partial<BemNoFormulario>) => {
+    mudar({ ...form, bens: form.bens.map((x, j) => (j === i ? { ...x, ...b } : x)) });
+    conferido(form.bens[i]!.id, b);
+  };
+  const ids = new Set(["familia", "titular", ...form.pessoas.map((p) => p.id), ...form.bens.map((b) => b.id)]);
+  const faltam = Object.keys(marcas).filter((c) => ids.has(c.split(".")[0]!)).length;
+  const { familia: desenho, semLugar } = paraDesenhar(form);
 
   /** Confere com o motor; mostra só as recusas até o passo pedido. Devolve a família, se aceita. */
   const conferir = (ate: 1 | 2): Familia | null => {
@@ -164,18 +201,28 @@ export function NovaFamilia({ regras, entradas }: Props) {
             <b>Use só dados FICTÍCIOS.</b> Nomes, datas e valores inventados. Não há campo de CPF nem de documento.
           </p>
           {passo === 1 && (
-            <button
-              type="button"
-              className="botao-texto"
-              onClick={() => {
-                mudar(doRascunho(exemploDeFamiliaNova));
-                setRecusas([]);
-              }}
-            >
-              Preencher com exemplo
-            </button>
+            <div className="cadastro__atalhos">
+              <button type="button" className="botao" aria-expanded={colando} onClick={() => setColando(!colando)}>
+                Colar um texto
+              </button>
+              <button
+                type="button"
+                className="botao-texto"
+                onClick={() => {
+                  mudar(doRascunho(exemploDeFamiliaNova));
+                  setMarcas({});
+                  setDoTexto(false);
+                  setRecusas([]);
+                }}
+              >
+                Preencher com exemplo
+              </button>
+            </div>
           )}
         </div>
+
+        {passo === 1 && colando && <ColarTexto temAlgo={temAlgoEscrito(form)} aoLer={aoLer} aoFechar={() => setColando(false)} />}
+        {passo < 3 && lido && doTexto && <ResumoDaLeitura lido={lido} faltam={faltam} />}
 
         <h2 className="cadastro__titulo" ref={titulo} tabIndex={-1}>
           {PASSOS[passo - 1]!.rotulo}
@@ -190,6 +237,17 @@ export function NovaFamilia({ regras, entradas }: Props) {
         )}
 
         {passo === 1 && (
+          <div className="cadastro__arvore">
+            <Arvore familia={desenho} data={data} />
+            {semLugar.length > 0 && (
+              <p className="estado estado--media cadastro__sem-lugar">
+                <IconeRisco /> Falta o vínculo de {juntar(semLugar)}.
+              </p>
+            )}
+          </div>
+        )}
+
+        {passo === 1 && (
           <form
             noValidate
             onSubmit={(e) => {
@@ -200,19 +258,30 @@ export function NovaFamilia({ regras, entradas }: Props) {
               }
             }}
           >
-            <Campo id="nome" rotulo="Sobrenome da família" erro={erroDe("nome")}>
-              {(p) => <input {...p} type="text" autoComplete="off" value={form.nome} onChange={(e) => mudar({ ...form, nome: e.target.value })} />}
+            <Campo id="nome" rotulo="Sobrenome da família" erro={erroDe("nome")} conferir={marcas["familia.nome"]}>
+              {(p) => (
+                <input
+                  {...p}
+                  type="text"
+                  autoComplete="off"
+                  value={form.nome}
+                  onChange={(e) => {
+                    mudar({ ...form, nome: e.target.value });
+                    conferido("familia", { nome: "" });
+                  }}
+                />
+              )}
             </Campo>
 
             <fieldset className="cadastro__pessoa cadastro__pessoa--titular">
               <legend>Titular</legend>
               <div className="cadastro__linha">
-                <Campo id="titular.nome" rotulo="Nome" erro={erroDe("titular.nome")} largo>
+                <Campo id="titular.nome" rotulo="Nome" erro={erroDe("titular.nome")} conferir={marcas["titular.nome"]} largo>
                   {(p) => (
-                    <input {...p} type="text" autoComplete="off" value={form.titular.nome} onChange={(e) => mudar({ ...form, titular: { ...form.titular, nome: e.target.value } })} />
+                    <input {...p} type="text" autoComplete="off" value={form.titular.nome} onChange={(e) => mudarTitular({ nome: e.target.value })} />
                   )}
                 </Campo>
-                <Campo id="titular.nascimento" rotulo="Nascimento" erro={erroDe("titular.nascimento")}>
+                <Campo id="titular.nascimento" rotulo="Nascimento" erro={erroDe("titular.nascimento")} conferir={marcas["titular.nascimento"]}>
                   {(p) => (
                     <input
                       {...p}
@@ -221,18 +290,14 @@ export function NovaFamilia({ regras, entradas }: Props) {
                       autoComplete="off"
                       placeholder="dd/mm/aaaa"
                       value={form.titular.nascimento}
-                      onChange={(e) => mudar({ ...form, titular: { ...form.titular, nascimento: e.target.value } })}
+                      onChange={(e) => mudarTitular({ nascimento: e.target.value })}
                     />
                   )}
                 </Campo>
-                <Campo id="titular.residencia" rotulo="Mora no país" erro={erroDe("titular.residencia")}>
+                <Campo id="titular.residencia" rotulo="Mora no país" erro={erroDe("titular.residencia")} conferir={marcas["titular.residencia"]}>
                   {(p) => (
-                    <select {...p} value={form.titular.residencia} onChange={(e) => mudar({ ...form, titular: { ...form.titular, residencia: e.target.value } })}>
-                      {paises.map((x) => (
-                        <option key={x} value={x}>
-                          País {x}
-                        </option>
-                      ))}
+                    <select {...p} value={form.titular.residencia} onChange={(e) => mudarTitular({ residencia: e.target.value })}>
+                      <OpcoesDePais paises={paises} valor={form.titular.residencia} />
                     </select>
                   )}
                 </Campo>
@@ -252,10 +317,10 @@ export function NovaFamilia({ regras, entradas }: Props) {
                   <fieldset key={pessoa.id} className="cadastro__pessoa">
                     <legend>{pessoa.nome.trim() || `Pessoa ${i + 1}`}</legend>
                     <div className="cadastro__linha">
-                      <Campo id={`${campo}.nome`} rotulo="Nome" erro={erroDe(`${campo}.nome`) ?? erroDe(`${campo}.id`)} largo>
+                      <Campo id={`${campo}.nome`} rotulo="Nome" erro={erroDe(`${campo}.nome`) ?? erroDe(`${campo}.id`)} conferir={marcas[`${pessoa.id}.nome`]} largo>
                         {(p) => <input {...p} type="text" autoComplete="off" value={pessoa.nome} onChange={(e) => mudarPessoa(i, { nome: e.target.value })} />}
                       </Campo>
-                      <Campo id={`${campo}.vinculo`} rotulo="Vínculo com o titular" erro={erroDe(`${campo}.vinculo`)}>
+                      <Campo id={`${campo}.vinculo`} rotulo="Vínculo com o titular" erro={erroDe(`${campo}.vinculo`)} conferir={marcas[`${pessoa.id}.vinculo`]}>
                         {(p) => (
                           <select {...p} value={pessoa.vinculo} onChange={(e) => mudarPessoa(i, { vinculo: e.target.value })}>
                             <option value="">Escolha</option>
@@ -267,7 +332,7 @@ export function NovaFamilia({ regras, entradas }: Props) {
                           </select>
                         )}
                       </Campo>
-                      <Campo id={`${campo}.nascimento`} rotulo="Nascimento" erro={erroDe(`${campo}.nascimento`)}>
+                      <Campo id={`${campo}.nascimento`} rotulo="Nascimento" erro={erroDe(`${campo}.nascimento`)} conferir={marcas[`${pessoa.id}.nascimento`]}>
                         {(p) => (
                           <input
                             {...p}
@@ -280,14 +345,10 @@ export function NovaFamilia({ regras, entradas }: Props) {
                           />
                         )}
                       </Campo>
-                      <Campo id={`${campo}.residencia`} rotulo="Mora no país" erro={erroDe(`${campo}.residencia`)}>
+                      <Campo id={`${campo}.residencia`} rotulo="Mora no país" erro={erroDe(`${campo}.residencia`)} conferir={marcas[`${pessoa.id}.residencia`]}>
                         {(p) => (
                           <select {...p} value={pessoa.residencia} onChange={(e) => mudarPessoa(i, { residencia: e.target.value })}>
-                            {paises.map((x) => (
-                              <option key={x} value={x}>
-                                País {x}
-                              </option>
-                            ))}
+                      <OpcoesDePais paises={paises} valor={pessoa.residencia} />
                           </select>
                         )}
                       </Campo>
@@ -296,10 +357,11 @@ export function NovaFamilia({ regras, entradas }: Props) {
                       <label className="marcar">
                         <input type="checkbox" checked={pessoa.comEscritura} onChange={(e) => mudarPessoa(i, { comEscritura: e.target.checked })} />
                         <span>A união tem escritura pública</span>
+                        {marcas[`${pessoa.id}.comEscritura`] && <Conferir motivo={marcas[`${pessoa.id}.comEscritura`]!} />}
                       </label>
                     )}
                     {tipo === "neto" && (
-                      <Campo id={`${campo}.filhoDe`} rotulo="Filho ou filha de" erro={erroDe(`${campo}.filhoDe`)}>
+                      <Campo id={`${campo}.filhoDe`} rotulo="Filho ou filha de" erro={erroDe(`${campo}.filhoDe`)} conferir={marcas[`${pessoa.id}.filhoDe`]}>
                         {(p) => (
                           <select {...p} value={pessoa.filhoDe} onChange={(e) => mudarPessoa(i, { filhoDe: e.target.value })}>
                             <option value="">Escolha</option>
@@ -366,7 +428,7 @@ export function NovaFamilia({ regras, entradas }: Props) {
                 <fieldset key={bem.id} className="cadastro__pessoa">
                   <legend>{bem.descricao.trim() || `Bem ${i + 1}`}</legend>
                   <div className="cadastro__linha">
-                    <Campo id={`${campo}.descricao`} rotulo="Descrição" erro={erroDe(`${campo}.descricao`) ?? erroDe(`${campo}.id`)} largo>
+                    <Campo id={`${campo}.descricao`} rotulo="Descrição" erro={erroDe(`${campo}.descricao`) ?? erroDe(`${campo}.id`)} conferir={marcas[`${bem.id}.descricao`]} largo>
                       {(p) => (
                         <input
                           {...p}
@@ -378,9 +440,10 @@ export function NovaFamilia({ regras, entradas }: Props) {
                         />
                       )}
                     </Campo>
-                    <Campo id={`${campo}.tipo`} rotulo="Tipo" erro={erroDe(`${campo}.tipo`)}>
+                    <Campo id={`${campo}.tipo`} rotulo="Tipo" erro={erroDe(`${campo}.tipo`)} conferir={marcas[`${bem.id}.tipo`]}>
                       {(p) => (
                         <select {...p} value={bem.tipo} onChange={(e) => mudarBem(i, { tipo: e.target.value as BemNoFormulario["tipo"] })}>
+                          {bem.tipo === "" && <option value="">Escolha</option>}
                           {TIPOS.map((t) => (
                             <option key={t.valor} value={t.valor}>
                               {t.rotulo}
@@ -389,18 +452,14 @@ export function NovaFamilia({ regras, entradas }: Props) {
                         </select>
                       )}
                     </Campo>
-                    <Campo id={`${campo}.pais`} rotulo="Fica no país" erro={erroDe(`${campo}.pais`)}>
+                    <Campo id={`${campo}.pais`} rotulo="Fica no país" erro={erroDe(`${campo}.pais`)} conferir={marcas[`${bem.id}.pais`]}>
                       {(p) => (
                         <select {...p} value={bem.pais} onChange={(e) => mudarBem(i, { pais: e.target.value })}>
-                          {paises.map((x) => (
-                            <option key={x} value={x}>
-                              País {x}
-                            </option>
-                          ))}
+                      <OpcoesDePais paises={paises} valor={bem.pais} />
                         </select>
                       )}
                     </Campo>
-                    <Campo id={`${campo}.valor`} rotulo="Valor (R$)" erro={erroDe(`${campo}.valor`)}>
+                    <Campo id={`${campo}.valor`} rotulo="Valor (R$)" erro={erroDe(`${campo}.valor`)} conferir={marcas[`${bem.id}.valor`]}>
                       {(p) => (
                         <input
                           {...p}
@@ -501,11 +560,30 @@ export function NovaFamilia({ regras, entradas }: Props) {
   );
 }
 
+/** País em branco tem a opção "Escolha", para o primeiro da lista não parecer a resposta. */
+const OpcoesDePais = ({ paises, valor }: { paises: string[]; valor: string }) => (
+  <>
+    {valor === "" && <option value="">Escolha</option>}
+    {(valor === "" || paises.includes(valor) ? paises : [...paises, valor]).map((x) => (
+      <option key={x} value={x}>
+        País {x}
+      </option>
+    ))}
+  </>
+);
+
+const Conferir = ({ id, motivo }: { id?: string; motivo: string }) => (
+  <span className="estado estado--media campo__conferir" id={id}>
+    <IconeRisco /> {motivo}
+  </span>
+);
+
 /** Rótulo acima, ajuda em cinza embaixo e o erro junto do campo, ligado a ele para o leitor de tela. */
 function Campo({
   id,
   rotulo,
   erro,
+  conferir,
   ajuda,
   largo,
   children,
@@ -513,15 +591,18 @@ function Campo({
   id: string;
   rotulo: string;
   erro?: string;
+  /** O texto lido não trouxe este campo, ou pede que se confira. Some quando há erro: o erro diz mais. */
+  conferir?: string;
   ajuda?: string;
   largo?: boolean;
   children: (p: { id: string; "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode;
 }) {
   const base = useId();
   const campoId = `${base}-${id}`;
-  const descricao = [ajuda ? `${campoId}-ajuda` : "", erro ? `${campoId}-erro` : ""].filter(Boolean).join(" ");
+  const marca = erro ? undefined : conferir;
+  const descricao = [ajuda ? `${campoId}-ajuda` : "", marca ? `${campoId}-conferir` : "", erro ? `${campoId}-erro` : ""].filter(Boolean).join(" ");
   return (
-    <div className={`campo${largo ? " campo--nome" : ""}${erro ? " campo--erro" : ""}`}>
+    <div className={`campo${largo ? " campo--nome" : ""}${erro ? " campo--erro" : marca ? " campo--conferir" : ""}`}>
       <label htmlFor={campoId}>{rotulo}</label>
       {children({ id: campoId, ...(erro ? { "aria-invalid": true as const } : {}), ...(descricao ? { "aria-describedby": descricao } : {}) })}
       {ajuda && (
@@ -529,6 +610,7 @@ function Campo({
           {ajuda}
         </span>
       )}
+      {marca && <Conferir id={`${campoId}-conferir`} motivo={marca} />}
       {erro && (
         <span className="campo__erro" id={`${campoId}-erro`}>
           {erro}

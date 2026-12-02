@@ -26,6 +26,7 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Evento de vida** | Uma suspeita **confirmada pelo assessor**. Dispara um novo ensaio. Gera "último evento confirmado em [data]" |
 | **Carteira** | As famílias de um assessor, cada uma com o estado do plano: `sem-plano` · `ok-até-último-evento` · `pode-estar-velho` · `quebrado` |
 | **Cadastro de família** | O rascunho que o assessor preenche (titular, pessoas com o vínculo, bens). `cadastrarFamilia` o aceita como **Família** ou o recusa com **recusas**, cada uma com o campo e o motivo |
+| **Rascunho lido de um texto** | O que a IA leu no texto do assessor, conferido pelo motor (`conferirRascunho`): só entra o que está copiado no texto. Traz lacunas, os campos **a conferir** e o que ficou **de fora** (vontade do titular, outro assunto, acima do limite). Preenche o formulário do cadastro; nunca vira Família sozinho |
 | **Caso sucessório** | A execução no cartório depois do óbito (simulado) |
 | **Confirmador** | Uma das pessoas de confiança indicadas, que confirma o óbito. **A mesma pessoa conta 1**; quem pediu a abertura não confirma |
 | **Contestação** | Uma objeção feita dentro do prazo da regra. Suspende o caso. Fundamento **parentesco**: quem não está entre os herdeiros diz ter parte na herança |
@@ -37,7 +38,7 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 1. **Cadastro** (Família, Bem, Plano e versões)
 2. **Regras** (Jurisdição, Regra, Proposta de regra)
 3. **Ensaio** (Ensaio, Recebimento, Alerta, Checagens)
-4. **Sinais** (Sinal, Suspeita, Evento de vida). A única dependência de LLM fica aqui e na proposta de regra, atrás de uma interface com resposta gravada de reserva
+4. **Sinais** (Sinal, Suspeita, Evento de vida). A LLM só aparece aqui, na proposta de regra e no rascunho lido de um texto (Cadastro), sempre atrás de uma interface com resposta gravada de reserva
 5. **Carteira** (estado de cada família)
 6. **Cartório** (Caso sucessório, Confirmação, Contestação, Parecer, Saída)
 7. **Auditoria** (cadeia de registros)
@@ -97,6 +98,12 @@ Precisões (fatia 12, `src/dominio/cadastro/cadastrar.ts`):
 - **O cadastro recusa o que o motor não sabe ensaiar**, olhando só as regras em vigor na data: pessoa que mora em país sem regra; titular em país sem `partilha-padrao`; bem em país sem `prazo-de-recebimento` para o tipo dele (previdência com designação precisa também da regra sem designação, porque a designação cai se a pessoa faltar); nenhum cônjuge, companheiro ou filho; mais de um cônjuge ou companheiro; neto sem um filho cadastrado de quem venha; designação fora da família, do titular ou em bem que não é previdência; ids repetidos; nome ou descrição vazios; data que não existe ou no futuro; valor ≤ 0; nenhum bem.
 - **Família cadastrada nasce sem plano.** Na carteira, o estado é `sem-plano` (pede atenção) e a última mudança é a data do cadastro. O plano nasce como versão 1 (`iniciarHistorico`) e depois só cresce (`versionar`).
 
+Precisões (fatia 13, `src/dominio/cadastro/rascunhoDeTexto.ts`):
+- **Conferido campo a campo:** nome, data, valor e descrição precisam estar copiados no texto, inteiros ("800" não vale por "800 mil"); senão, o campo fica em branco e por conferir. Data e valor quem lê é o código. Nada que a IA escreveu por conta própria chega à tela: o motivo do que ficou de fora é um código, e o trecho precisa estar no texto.
+- **Ano com dois dígitos:** acima do ano atual vira 19xx, por conferir; até ele, fica em branco. **País** só se o texto o diz. **Vínculo** sem gênero fica por escolher (gênero ausente nunca vira masculino). **Escritura** só se o texto fala dela.
+- **O que o motor não confere:** se a IA pôs a data certa na pessoa errada. Por isso uma pessoa confere, com o texto à mão, antes de cadastrar.
+- **Dado pessoal:** texto com CPF, e-mail ou telefone não sai do navegador (`dadoPessoalNoTexto`), e o servidor também recusa.
+
 ## Eventos
 `PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `DocumentoRecebido` · `BiometriaConfirmada` · `ConfirmaçãoRecebida` · `DocumentoPedido` · `VerificacaoConcluida` · `ContestaçãoAberta` · `ContestacaoDecidida` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`
 
@@ -115,3 +122,4 @@ Precisões (fatia 12, `src/dominio/cadastro/cadastrar.ts`):
 12. Todo herdeiro do plano recebe exatamente um aviso por caso.
 13. Nenhuma transferência acontece fora das regras.
 14. Toda família aceita pelo cadastro pode ser ensaiada: sem plano, e com qualquer plano válido (invariante 1), `ensaiar` e `checar` não lançam erro.
+15. O rascunho lido de um texto nunca entra sozinho na carteira, e todo nome, data e valor dele está no texto.

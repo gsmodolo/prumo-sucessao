@@ -84,6 +84,13 @@ export function idadeEm(nascimento: string, data: string): number {
   return data.slice(5) < nascimento.slice(5) ? anos - 1 : anos;
 }
 
+/** A idade na placa da árvore; sem data que sirva (família ainda por completar), diz que falta conferir. */
+export function idadePorExtenso(nascimento: string, data: string): string {
+  const idade = /^\d{4}-\d{2}-\d{2}$/.test(nascimento) ? idadeEm(nascimento, data) : Number.NaN;
+  if (!(idade >= 0 && idade <= 120)) return "idade a conferir";
+  return `${idade} ${idade === 1 ? "ano" : "anos"}`;
+}
+
 export function dataPorExtenso(iso: string): string {
   const [a, m, d] = iso.split("-");
   return `${d}/${m}/${a}`;

@@ -9,7 +9,7 @@ export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano
   const nomeDe = (id: string) => nomeNaFamilia(familia, id);
   const total = familia.bens.reduce((s, b) => s + b.valor, 0);
   const tem = (t: string) => familia.vinculos.some((v) => v.tipo === t);
-  const geracoes = 1 + (tem("filho") || tem("outro") ? 1 : 0) + (tem("neto") ? 1 : 0);
+  const geracoes = 1 + (tem("filho") ? 1 : 0) + (tem("neto") ? 1 : 0);
 
   return (
     <div className="ficha">
