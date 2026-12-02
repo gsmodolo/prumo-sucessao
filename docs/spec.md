@@ -59,7 +59,7 @@
 - Dados reais, países reais e qualquer recomendação de investimento ou de doação.
 
 ## 5. A história da demo (uma família, ~2 min de vídeo)
-1. Carteira: "7 de 50 planos podem estar velhos".
+1. Carteira: "11 de 50 famílias pedem atenção": 7 têm mudança por conferir e 4 têm pendência grave.
 2. Abrir a família Rivera (FICTÍCIA). Anotação da reunião: "a Ana vai morar no país B". A LLM aponta a suspeita, e o assessor confirma.
 3. O ensaio fica vermelho:
    - a Ana precisa de representante no país B (regra B-3);
