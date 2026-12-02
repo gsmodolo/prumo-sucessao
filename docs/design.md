@@ -109,6 +109,6 @@ Vale para **todo texto de tela**. O código e o `dominio.md` mantêm os nomes do
 Para cada tela nova, use o Chrome DevTools MCP:
 - print em desktop (1440 px) e em celular (390 px);
 - skill `chrome-devtools-mcp:a11y-debugging` para contraste e foco;
-- Lighthouse na URL de produção antes de cada envio (em 30/11, local: acessibilidade 100, boas práticas 100; o SEO baixo vem do `noindex`, que é proposital até a submissão).
+- Lighthouse na URL de produção antes de cada envio (em 30/11, local: acessibilidade 100, boas práticas 100).
 
 Os prints bons vão para `docs/prints/`, pela skill `/evidencia`.

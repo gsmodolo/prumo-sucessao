@@ -16,11 +16,13 @@ function mesmoConteudo(a: unknown, b: unknown): boolean {
 
 /**
  * O selo do pagamento: compara o que foi pago com a simulação guardada quando o inventário abriu (antes de o
- * caso existir), nunca com uma conta refeita agora. Sem a simulação guardada, não afirma nada.
+ * caso existir), nunca com uma conta refeita agora. Sem a simulação guardada, não afirma nada. A lista de regras
+ * vigentes fica de fora: uma lei nova que entra com o inventário aberto a aumenta sem mudar nenhuma parcela.
  */
 export function pagoComoSimulado(pago: Ensaio, simulacaoNaAbertura: Ensaio | null): "igual" | "difere" | null {
   if (!simulacaoNaAbertura) return null;
-  return mesmoConteudo(pago, simulacaoNaAbertura) ? "igual" : "difere";
+  const semLista = ({ regrasVigentes: _, ...resto }: Ensaio) => resto;
+  return mesmoConteudo(semLista(pago), semLista(simulacaoNaAbertura)) ? "igual" : "difere";
 }
 
 /*
