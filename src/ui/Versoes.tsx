@@ -188,7 +188,7 @@ function Coluna({ e, papel }: { e: Ensaiada; papel: "antes" | "depois" }) {
         <>
           <dl className="coluna__numeros">
             <div>
-              <dt>O último recebe em</dt>
+              <dt>Todos recebem em</dt>
               <dd>até {prazoPorExtenso(ultimoMes(ensaio))}</dd>
             </div>
             <div>

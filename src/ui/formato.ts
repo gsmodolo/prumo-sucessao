@@ -38,6 +38,28 @@ export function agruparPorPrazo(parcelas: readonly Parcela[]): Momento[] {
   return [...grupos.values()].sort((a, b) => a.prazoMeses.min - b.prazoMeses.min || a.prazoMeses.max - b.prazoMeses.max);
 }
 
+/**
+ * Onde vai o rótulo de cada faixa da raia, para dois não se sobreporem. Posições em fração da régua; a largura
+ * do texto é estimada (~7 px por letra numa régua de ~600 px). Perto do fim, o rótulo fica antes do fim da barra;
+ * se ainda colidir com o anterior, desce para baixo dela.
+ */
+export function lugarDosRotulos(
+  faixas: readonly { ini: number; fim: number; texto: string }[],
+  larguraPx = 600,
+): { abaixo: boolean; antes: boolean }[] {
+  const fimAcima = { acima: -Infinity, abaixo: -Infinity };
+  return faixas.map(({ ini, fim, texto }) => {
+    const antes = fim > 0.62;
+    const w = (texto.length * 7) / larguraPx;
+    const [de, ate] = antes ? [fim - w, fim] : [ini, ini + w];
+    const folga = 8 / larguraPx;
+    const abaixo = de < fimAcima.acima + folga && de >= fimAcima.abaixo + folga;
+    if (abaixo) fimAcima.abaixo = ate;
+    else fimAcima.acima = Math.max(fimAcima.acima, ate);
+    return { abaixo, antes };
+  });
+}
+
 /** O vínculo dito como o assessor diria: "Filha", "Neta, filha de Bruno". Sem gênero no cadastro, a forma é neutra. */
 export function vinculoPorExtenso(v: Vinculo | undefined, nomeDe: (id: string) => string, genero?: Pessoa["genero"]): string {
   if (!v) return "Sem vínculo cadastrado";
@@ -93,10 +115,11 @@ export function prazoDaUltimaParte(r: Recebimento): Faixa {
 export const ultimoMes = (ensaio: Ensaio) => Math.max(0, ...ensaio.recebimentos.map((r) => r.prazoMeses.max));
 
 /**
- * O prazo final do cenário, dito pelo último a receber. "Todos recebem em até…" soava como "ninguém atrasa"
- * ao lado de "Ana recebe com atraso"; o prazo já conta o atraso.
+ * O começo da frase do prazo final do cenário. Com alguém recebendo com atraso, diz que o prazo já o conta:
+ * "Todos recebem em até 3 anos" sozinho soava como "ninguém atrasa" ao lado de "Helena recebe com atraso".
  */
-export const prazoDoUltimo = (meses: number) => `O último recebe em até ${prazoPorExtenso(meses)}`;
+export const inicioDoPrazoFinal = (ensaio: Ensaio) =>
+  ensaio.alertas.some((a) => a.gravidade === "alta") ? "Com o atraso, todos recebem em até" : "Todos recebem em até";
 
 export const custoTotal = (ensaio: Ensaio): Faixa =>
   ensaio.recebimentos.reduce((s, r) => ({ min: s.min + r.custo.min, max: s.max + r.custo.max }), { min: 0, max: 0 });

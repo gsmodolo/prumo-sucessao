@@ -623,6 +623,11 @@ input {
   left: auto;
   right: 6px; /* folga para não encostar no fio de prumo */
 }
+/* Quando colidiria com o rótulo da faixa anterior da mesma raia, desce para baixo da barra. */
+.faixa__rotulo--abaixo {
+  bottom: auto;
+  top: calc(100% + 4px);
+}
 
 /* Estado: sempre cor + ícone + texto */
 .estado {
