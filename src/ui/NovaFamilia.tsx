@@ -19,8 +19,7 @@ import {
   passoDaRecusa,
   proximoId,
 } from "./formularioDeFamilia";
-import { Marca } from "./Marca";
-import { MenuDaConta } from "./MenuDaConta";
+import { Barra } from "./Barra";
 import { PrimeiroPlano } from "./PrimeiroPlano";
 import { Rodape } from "./Rodape";
 import "./cadastro.css";
@@ -137,17 +136,13 @@ export function NovaFamilia({ regras, entradas }: Props) {
   return (
     <>
       <header className="mastro">
+        <Barra papel="assessor" />
         <div className="mastro__dentro">
-          <div className="mastro__barra">
-            <Marca />
-            <nav className="trilha" aria-label="Você está em">
-              <a href="#/carteira">Carteira</a>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page">Nova família</span>
-            </nav>
-            <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
-            <MenuDaConta papel="assessor" />
-          </div>
+          <nav className="trilha" aria-label="Você está em">
+            <a href="#/carteira">Carteira</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Nova família</span>
+          </nav>
           <h1 className="mastro__titulo">Nova família</h1>
           <ol className="passos" aria-label="Passos do cadastro">
             {PASSOS.map((p) => (

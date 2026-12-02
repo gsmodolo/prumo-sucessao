@@ -13,8 +13,8 @@ export function Marca() {
       <svg
         className="marca__desenho"
         viewBox="-1 -44 533 157"
-        width="95"
-        height="28"
+        width="143"
+        height="42"
         role="img"
         aria-label="Prumo"
         focusable="false"

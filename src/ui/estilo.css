@@ -30,10 +30,10 @@
   --ok: #2a6845;
 
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif;
-  --largura: 1120px;
+  --largura: 1760px; /* a página usa a tela: barra, título e conteúdo começam na mesma margem */
   --espaco-secao: 72px; /* respiro entre seções da página (filete escuro em cima) */
   --texto-max: 65ch; /* largura máxima de parágrafo */
-  --margem: 32px;
+  --margem: 48px;
   --mov: 520ms cubic-bezier(0.2, 0.7, 0.2, 1);
   --r-controle: 6px; /* raio só de controle clicável */
   --r-marca: 2px; /* raio de barra e marca na régua */
@@ -127,12 +127,14 @@ h2[tabindex="-1"]:focus-visible {
   margin: 0 auto;
   padding-inline: var(--margem);
 }
-.mastro__barra {
+/* A barra do sistema: ocupa a tela toda; marca e conta ficam na mesma margem do conteúdo. */
+.barra {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 22px;
-  padding-block: 14px;
+  min-height: 76px;
+  padding: 12px max(var(--margem), (100% - var(--largura)) / 2 + var(--margem));
   border-bottom: 1px solid var(--sobre-escuro-linha);
 }
 /* A marca é desenho, não texto corrido: fica fora da escala tipográfica de propósito. */
@@ -162,6 +164,7 @@ h2[tabindex="-1"]:focus-visible {
 }
 .trilha {
   display: flex;
+  margin-top: 22px;
   gap: 8px;
   font-size: 13.5px;
   color: var(--sobre-escuro-2);
@@ -176,6 +179,9 @@ h2[tabindex="-1"]:focus-visible {
   border: 1px dashed var(--sobre-escuro-3);
   font-size: 12.5px;
   font-weight: 650;
+}
+.trilha + .mastro__titulo {
+  margin-top: 4px;
 }
 .mastro__titulo {
   margin-top: 26px;
@@ -258,7 +264,7 @@ h2[tabindex="-1"]:focus-visible {
 /* Cenários: as duas hipóteses lado a lado, cada uma com o próprio resumo */
 .topo-ensaio {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 330px;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 30%);
   grid-template-areas: "veredito cenarios";
   gap: 24px 56px;
   align-items: start;
@@ -1080,8 +1086,12 @@ a.estado:hover .estado__regra {
   .trilha {
     display: none;
   }
-  .mastro__barra {
+  .barra {
     justify-content: space-between;
+    min-height: 0;
+  }
+  .trilha + .mastro__titulo {
+    margin-top: 22px;
   }
   /* Cinco abas não cabem em 390 px: a fileira rola sozinha, sem empurrar a página */
   .abas {
@@ -1454,10 +1464,6 @@ select,
 }
 
 /* Página do herdeiro */
-.mastro--fino .mastro__dentro {
-  max-width: 820px;
-  padding-block: 14px;
-}
 .indicado {
   max-width: 820px;
 }

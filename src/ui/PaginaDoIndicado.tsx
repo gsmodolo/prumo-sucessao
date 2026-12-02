@@ -9,8 +9,7 @@ import { Trilho } from "./Cartorio";
 import { andamentoParaOHerdeiro, faltaParaOHerdeiro, NOME_DO_CANAL, quandoParaOHerdeiro } from "./formatoCartorio";
 import { dataPorExtenso, faixaDeReais, reais } from "./formato";
 import lina from "./imagens/lina-ola.png";
-import { Marca } from "./Marca";
-import { MenuDaConta } from "./MenuDaConta";
+import { Barra } from "./Barra";
 
 /** O que o herdeiro recebe pela versão do plano travada no caso (a mesma conta do ensaio do assessor). */
 function recebimentoDe(herdeiroId: string, planoVersao: number | null, regras: readonly Regra[], data: string): Recebimento | undefined {
@@ -34,14 +33,8 @@ export function PaginaDoIndicado({ herdeiroId, regras }: { herdeiroId: string; r
 
   return (
     <>
-      <header className="mastro mastro--fino">
-        <div className="mastro__dentro">
-          <div className="mastro__barra">
-            <Marca />
-            <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
-            <MenuDaConta papel="herdeiro" herdeiroId={herdeiroId} />
-          </div>
-        </div>
+      <header className="mastro">
+        <Barra papel="herdeiro" herdeiroId={herdeiroId} />
       </header>
 
       <main className="pagina indicado">

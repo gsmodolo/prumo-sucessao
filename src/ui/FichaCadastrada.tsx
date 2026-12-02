@@ -17,8 +17,7 @@ import { CabecalhoDaFamilia } from "./CabecalhoDaFamilia";
 import { EnsaioDaFamilia, type Modo } from "./Ensaio";
 import { Ficha } from "./Ficha";
 import { dataPorExtenso } from "./formato";
-import { Marca } from "./Marca";
-import { MenuDaConta } from "./MenuDaConta";
+import { Barra } from "./Barra";
 import { PrimeiroPlano } from "./PrimeiroPlano";
 import { Rodape } from "./Rodape";
 import type { Aba } from "./rota";
@@ -143,15 +142,11 @@ function FamiliaAusente() {
   return (
     <>
       <header className="mastro">
+        <Barra papel="assessor" />
         <div className="mastro__dentro">
-          <div className="mastro__barra">
-            <Marca />
-            <nav className="trilha" aria-label="Você está em">
-              <a href="#/carteira">Carteira</a>
-            </nav>
-            <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
-            <MenuDaConta papel="assessor" />
-          </div>
+          <nav className="trilha" aria-label="Você está em">
+            <a href="#/carteira">Carteira</a>
+          </nav>
           <h1 className="mastro__titulo mastro__titulo--fim">Família não encontrada</h1>
         </div>
       </header>
