@@ -32,6 +32,20 @@ describe("família Rivera, plano v1", () => {
     ]);
   });
 
+  it("cada alerta se explica pela pessoa e pelo efeito, em frases curtas, sem id de regra no meio da frase", () => {
+    const texto = (tipo: string) => e.alertas.find((a) => a.tipo === tipo)!.explicacao;
+    expect(texto("representante-local-ausente")).toBe(
+      "Ana mora no país B e não tem representante local. Sem ele, essa parte da herança fica parada.",
+    );
+    expect(texto("uniao-sem-escritura")).toBe(
+      "A união de Helena com Carlos não tem escritura. Helena só recebe a parte do inventário depois que a Justiça reconhecer a união.",
+    );
+    expect(texto("tutor-reserva-ausente")).toBe(
+      "Sofia tem 8 anos e um só tutor, Bruno. Se Bruno faltar, o juiz escolhe outro e a parte de Sofia demora a sair.",
+    );
+    for (const a of e.alertas) expect(a.explicacao).not.toMatch(/regra [A-Z]-\d/);
+  });
+
   it("todo alerta cita uma regra dos JSON de A e B, na versão vigente, e o texto da regra sustenta o alerta", () => {
     for (const a of e.alertas) {
       const regra = regrasDemo.find((r) => r.id === a.regra.id && r.versao === a.regra.versao);

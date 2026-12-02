@@ -2,6 +2,7 @@
 // Primeiro vem o que ninguém conferiu: com um sinal pendente, o ensaio pode não valer mais, então o plano
 // "pode estar velho" mesmo que o ensaio de hoje acuse algo. Sem sinal pendente, um alerta grave quebra o
 // plano. O sistema nunca diz "plano em dia": no máximo, "ok até o último evento confirmado".
+// Os textos (motivo e resumo) seguem a "Voz" de docs/design.md: sinal vira "mudança", alerta vira "pendência".
 // Função pura: as regras e a data-base entram por parâmetro.
 import type { Familia, Plano } from "../cadastro";
 import { type Alerta, EnsaioImpossivel, ensaiar } from "../ensaio";
@@ -39,7 +40,7 @@ export interface Carteira {
   linhas: LinhaDaCarteira[];
   total: number;
   contagem: Record<EstadoDoPlano, number>;
-  /** "7 de 50 planos podem estar velhos." */
+  /** "11 de 50 famílias pedem atenção." */
   resumo: string;
 }
 
@@ -79,21 +80,22 @@ export function avaliarFamilia(entrada: FamiliaNaCarteira, regras: readonly Regr
   let motivo: string;
   if (sinaisPendentes > 0) {
     estado = "pode-estar-velho";
-    motivo = `${plural(sinaisPendentes, "sinal ainda não conferido", "sinais ainda não conferidos")}: o ensaio pode não valer mais.`;
-    if (nGraves > 0) motivo += ` O último ensaio já acusa ${plural(nGraves, "problema grave", "problemas graves")}.`;
+    motivo = `${plural(sinaisPendentes, "mudança por conferir", "mudanças por conferir")}.`;
+    if (nGraves > 0) motivo += ` Já há ${plural(nGraves, "pendência grave", "pendências graves")}.`;
   } else if (impossivel) {
     estado = "quebrado";
-    motivo = `O ensaio não fecha: ${impossivel}`;
+    motivo = `Não deu para simular. ${impossivel}`;
   } else if (graves.length > 0) {
     estado = "quebrado";
     const resto = graves.length - 1;
-    motivo = `${curto(graves[0]!, familia)}${resto > 0 ? `, e mais ${plural(resto, "problema grave", "problemas graves")}` : ""}.`;
+    motivo = `${curto(graves[0]!, familia)}${resto > 0 ? `, e mais ${plural(resto, "pendência grave", "pendências graves")}` : ""}.`;
   } else {
     estado = "ok-ate-ultimo-evento";
+    const resto = atencao.length - 1;
     motivo =
       atencao.length > 0
-        ? `Nada grave até o último evento; ${plural(atencao.length, "ponto de atenção", "pontos de atenção")}: ${curto(atencao[0]!, familia)}.`
-        : "Nada grave no ensaio até o último evento confirmado.";
+        ? `Nada grave. ${curto(atencao[0]!, familia)}${resto > 0 ? `, e mais ${plural(resto, "ponto de atenção", "pontos de atenção")}` : ""}.`
+        : "Nenhuma pendência.";
   }
 
   return {
@@ -115,10 +117,11 @@ export function avaliarCarteira(entradas: readonly FamiliaNaCarteira[], regras: 
   const linhas = entradas.map((e) => avaliarFamilia(e, regras, data));
   const contagem: Record<EstadoDoPlano, number> = { "pode-estar-velho": 0, quebrado: 0, "ok-ate-ultimo-evento": 0 };
   for (const l of linhas) contagem[l.estado] += 1;
-  const velhos = contagem["pode-estar-velho"];
+  // O título conta quem pede atenção (mudança por conferir ou pendência grave), o mesmo número do filtro da tela.
+  const atencao = contagem["pode-estar-velho"] + contagem.quebrado;
   const resumo =
-    velhos === 0
-      ? `Nenhum dos ${linhas.length} planos tem sinal sem conferir.`
-      : `${velhos} de ${linhas.length} planos ${velhos === 1 ? "pode estar velho" : "podem estar velhos"}.`;
+    atencao === 0
+      ? `Nenhuma das ${linhas.length} famílias pede atenção.`
+      : `${atencao} de ${linhas.length} ${linhas.length === 1 ? "família" : "famílias"} ${atencao === 1 ? "pede" : "pedem"} atenção.`;
   return { linhas, total: linhas.length, contagem, resumo };
 }

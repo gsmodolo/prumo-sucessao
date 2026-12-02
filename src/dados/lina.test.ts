@@ -69,7 +69,7 @@ describe("a Lina explica a v1 × v2 da família Rivera", () => {
     expect(texto.pontos).toContainEqual({
       herdeiroId: "sofia",
       regra: "A-4",
-      texto: "Pendência nova: Sofia Rivera é menor de idade e não há tutor indicado. Pela regra A-4, o juiz nomeia um tutor, e o recebimento atrasa.",
+      texto: "Pendência nova: Sofia é menor de idade e não tem tutor indicado. O juiz nomeia um, e a parte de Sofia demora mais a sair.",
     });
   });
 });

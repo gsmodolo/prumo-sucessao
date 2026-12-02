@@ -26,7 +26,7 @@ describe("estado do plano na carteira (família Rivera)", () => {
       HOJE,
     );
     expect(linha.estado).toBe("pode-estar-velho");
-    expect(linha.motivo).toBe("1 sinal ainda não conferido: o ensaio pode não valer mais. O último ensaio já acusa 1 problema grave.");
+    expect(linha.motivo).toBe("1 mudança por conferir. Já há 1 pendência grave.");
   });
 
   it("confirmada a mudança da Ana, o ensaio acusa problemas graves e o plano fica quebrado", () => {
@@ -36,7 +36,7 @@ describe("estado do plano na carteira (família Rivera)", () => {
       HOJE,
     );
     expect(linha.estado).toBe("quebrado");
-    expect(linha.motivo).toBe("A união de Helena com Carlos não tem escritura, e mais 1 problema grave.");
+    expect(linha.motivo).toBe("A união de Helena com Carlos não tem escritura, e mais 1 pendência grave.");
   });
 
   it("com a versão 2 do plano, fica ok até o último evento confirmado", () => {
@@ -47,16 +47,17 @@ describe("estado do plano na carteira (família Rivera)", () => {
     );
     expect(linha.estado).toBe("ok-ate-ultimo-evento");
     expect(linha.ultimoEvento).toBe(HOJE);
+    expect(linha.motivo).toBe("Nenhuma pendência.");
   });
 });
 
 describe("resumo da carteira", () => {
-  it("conta quantos planos podem estar velhos entre todos", () => {
+  it("conta quantas famílias pedem atenção entre todas", () => {
     const velha = { familia: familiaRiveraCadastrada, plano: planoRiveraV1, planoDesde: dataPlanoRiveraV1, ultimoEvento: null, sinaisPendentes: 2 };
     const ok = { ...versao2(), planoDesde: HOJE, ultimoEvento: HOJE, sinaisPendentes: 0 };
     const c = avaliarCarteira([velha, ok, ok], regrasDemo, HOJE);
     expect(c.total).toBe(3);
     expect(c.contagem).toEqual({ "pode-estar-velho": 1, quebrado: 0, "ok-ate-ultimo-evento": 2 });
-    expect(c.resumo).toBe("1 de 3 planos pode estar velho.");
+    expect(c.resumo).toBe("1 de 3 famílias pede atenção.");
   });
 });

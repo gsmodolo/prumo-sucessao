@@ -1,5 +1,5 @@
 // A carteira da demo (FICTÍCIA) do começo ao fim da história. O resumo esperado é o literal da spec
-// ("7 de 50 planos podem estar velhos"), e a Rivera sai do grupo dos velhos quando a anotação é lida.
+// ("11 de 50 famílias pedem atenção": 7 com mudança por conferir e 4 com pendência grave), e a Rivera sai do grupo dos velhos quando a anotação é lida.
 import { describe, expect, it } from "vitest";
 import { dataPlanoRiveraV1, familiaRiveraCadastrada, planoRiveraV1, regrasDemo } from "../dados";
 import { type Historico, type Sinais, avaliarCarteira, iniciarHistorico, sinaisVazios } from "../dominio";
@@ -11,9 +11,9 @@ if (!inicio.ok) throw new Error("plano v1 inválido");
 const historico: Historico = inicio.historico;
 
 describe("carteira da demo", () => {
-  it("abre com 7 de 50 planos que podem estar velhos, a Rivera entre eles", () => {
+  it("abre com 11 de 50 famílias pedindo atenção, 7 delas com mudança por conferir, a Rivera entre elas", () => {
     const c = avaliarCarteira(entradasDaCarteira(historico, sinaisVazios), regrasDemo, HOJE);
-    expect(c.resumo).toBe("7 de 50 planos podem estar velhos.");
+    expect(c.resumo).toBe("11 de 50 famílias pedem atenção.");
     expect(c.contagem).toEqual({ "pode-estar-velho": 7, quebrado: 4, "ok-ate-ultimo-evento": 39 });
     expect(c.linhas.find((l) => l.familiaId === "rivera")?.estado).toBe("pode-estar-velho");
     expect(new Set(c.linhas.map((l) => l.familiaId)).size).toBe(50);

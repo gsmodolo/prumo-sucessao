@@ -20,7 +20,9 @@ export function checar(familia: Familia, plano: Plano | null, regras: readonly R
   const partilha = regrasVigentes(regras, data).find(
     (r) => r.pais === familia.titular.residencia && r.efeito.tipo === "partilha-padrao",
   );
-  const nome = (id: string) => familia.pessoas.find((p) => p.id === id)?.nome ?? id;
+  // Na frase, as pessoas aparecem pelo primeiro nome, como o assessor fala delas.
+  const primeiro = (nome: string) => nome.trim().split(/\s+/)[0] ?? nome;
+  const nome = (id: string) => primeiro(familia.pessoas.find((p) => p.id === id)?.nome ?? id);
   const quebradas = new Map<string, Checagem>();
   const quebrar = (c: Omit<Checagem, "morremJunto" | "explicacao">, morto: string, explicar: () => string) => {
     const k = chave(c.tipo, c.herdeiroId);
@@ -30,7 +32,7 @@ export function checar(familia: Familia, plano: Plano | null, regras: readonly R
   };
 
   for (const morto of familia.pessoas) {
-    const se = `Se ${morto.nome} morrer no mesmo evento que ${familia.titular.nome}`;
+    const se = `Se ${nome(morto.id)} e ${primeiro(familia.titular.nome)} faltarem juntos`;
     let alertas: Alerta[];
     try {
       const futuro = semAPessoa(familia, plano, morto.id, partilha);
@@ -38,7 +40,7 @@ export function checar(familia: Familia, plano: Plano | null, regras: readonly R
     } catch (erro) {
       if (!(erro instanceof EnsaioImpossivel) || !partilha) throw erro;
       quebrar({ tipo: "morte-simultanea", herdeiroId: morto.id, gravidade: "alta", regra: citar(partilha) }, morto.id, () =>
-        `${se}, a parte de ${morto.nome} fica sem ninguém para receber pela regra ${partilha.id}, e vai à Justiça.`,
+        `${se}, ninguém fica para receber a parte de ${nome(morto.id)}. Ela vai à Justiça.`,
       );
       continue;
     }
@@ -47,8 +49,8 @@ export function checar(familia: Familia, plano: Plano | null, regras: readonly R
       if (!tipo || a.gravidade !== "alta" || hoje.has(chave(a.tipo, a.herdeiroId))) continue;
       quebrar({ tipo, herdeiroId: a.herdeiroId, gravidade: "alta", regra: a.regra }, morto.id, () =>
         tipo === "tutor-unico"
-          ? `${se}, ${nome(a.herdeiroId)}, menor de idade, fica sem nenhum tutor indicado. Pela regra ${a.regra.id}, o juiz nomeia um, e o recebimento atrasa.`
-          : `${se}, a parte de ${morto.nome} segue a partilha sem plano${partilha ? ` (regra ${partilha.id})` : ""}. ${a.explicacao}`,
+          ? `${se}, ${nome(a.herdeiroId)} fica sem tutor. O juiz escolhe um, e a parte de ${nome(a.herdeiroId)} demora a sair.`
+          : `${se}, a parte de ${nome(morto.id)} segue a partilha sem plano${partilha ? ` (regra ${partilha.id})` : ""}. ${a.explicacao}`,
       );
     }
   }

@@ -37,7 +37,7 @@ describe("checagens \"e se\"", () => {
       ["herdeiro-no-exterior", "y", "B-3", ["x"]],
       ["uniao-sem-escritura", "c", "A-5", ["x"]],
     ]);
-    expect(quebradas[0]!.explicacao).toMatch(/^Se Xavier morrer no mesmo evento que Teodoro, a parte de Xavier segue a partilha sem plano \(regra A-1\)\./);
+    expect(quebradas[0]!.explicacao).toMatch(/^Se Xavier e Teodoro faltarem juntos, a parte de Xavier segue a partilha sem plano \(regra A-1\)\. Yuri mora no país B/);
   });
 
   it("com representante para o Yuri e a escritura da Clara, nada quebra", () => {
@@ -50,5 +50,6 @@ describe("checagens \"e se\"", () => {
     const so: Familia = { ...familia, pessoas: [familia.pessoas[0]!], vinculos: [familia.vinculos[0]!] };
     const { quebradas } = checar(so, null, REGRAS, HOJE);
     expect(quebradas).toEqual([expect.objectContaining({ tipo: "morte-simultanea", herdeiroId: "x", regra: { id: "A-1", versao: 1 }, morremJunto: ["x"] })]);
+    expect(quebradas[0]!.explicacao).toBe("Se Xavier e Teodoro faltarem juntos, ninguém fica para receber a parte de Xavier. Ela vai à Justiça.");
   });
 });
