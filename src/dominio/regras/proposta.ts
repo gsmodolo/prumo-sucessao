@@ -66,6 +66,10 @@ export function proporRegras(
   const j = validarJurisdicao(entrada.sugestao);
   if (!j.ok) return { ok: false, erros: [...erros, ...j.erros] };
   if (j.jurisdicao.regras.length === 0) erros.push("a proposta não traz nenhuma regra");
+  // A lei colada vira regra de um país inventado: a LLM não pode promover nada a regra real, nem com fonte.
+  for (const r of j.jurisdicao.regras) {
+    if (r.ficticia !== true) erros.push(`a regra ${r.id} precisa ser FICTÍCIA: a demonstração não afirma regra de país real`);
+  }
   erros.push(...conflitos(j.jurisdicao.regras, regrasAtuais));
   if (erros.length > 0) return { ok: false, erros };
   return {

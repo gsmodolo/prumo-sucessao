@@ -35,6 +35,20 @@ function pendente(): PropostaDeRegra {
 }
 
 describe("proposta de regra", () => {
+  it("regra que a LLM marca como real é recusada, mesmo com fonte: toda regra proposta é FICTÍCIA", () => {
+    const real = { ...representanteC, ficticia: false, fonte: { artigo: "Art. 1º", link: "https://exemplo.gov/lei" } };
+    const r = proporRegras({ id: "lei-1", textoDaLei: LEI, sugestao: { ...sugestao, regras: [real] }, origem: "llm", data: DATA }, regrasDemo);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erros).toContain("a regra C-1 precisa ser FICTÍCIA: a demonstração não afirma regra de país real");
+    // Sem o campo, o validador já recusa.
+    const { ficticia: _, ...semCampo } = representanteC;
+    expect(proporRegras({ id: "lei-1", textoDaLei: LEI, sugestao: { ...sugestao, regras: [semCampo] }, origem: "llm", data: DATA }, regrasDemo).ok).toBe(false);
+  });
+
+  it("toda regra de uma proposta aceita sai com o rótulo FICTÍCIA", () => {
+    expect(pendente().regras.every((r) => r.ficticia === true)).toBe(true);
+  });
+
   it("uma sugestão bem formada vira proposta pendente, com o texto da lei ao lado", () => {
     const p = pendente();
     expect(p.estado).toBe("pendente");
