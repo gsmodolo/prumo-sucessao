@@ -21,7 +21,7 @@ import {
 import { emitirParecerDemo, escolherSaida, executar, executarSaidaDemo, nomeNoCaso } from "./casoDemo";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
 import { dataPorExtenso } from "./formato";
-import { NOME_DA_DECISAO, dinheiro, justificativaDoParecer, pagoComoSimulado, somarEmCentavos } from "./formatoCartorio";
+import { NOME_DA_DECISAO, dinheiro, justificativaDoParecer, pagoComoSimulado, partesParadas, prazoDaSimulacao, somarEmCentavos } from "./formatoCartorio";
 import "./decisao.css";
 
 const nomeDe = nomeNoCaso;
@@ -238,6 +238,10 @@ function SaidaDoCaso({
   // Compara com a simulação guardada na abertura, nunca com a mesma conta refeita agora (que não teria como diferir).
   const selo = executado ? pagoComoSimulado(executado.distribuicao, ensaioNaAbertura) : null;
   const podeExecutar = caso.estado === "em-decisao";
+  // O calendário é simulado: o prazo e os documentos que faltavam saem da simulação guardada (ou da paga, que é a mesma conta).
+  const simulacao = executado ? (ensaioNaAbertura ?? executado.distribuicao) : null;
+  const relogio = simulacao && prazoDaSimulacao(simulacao, nomeDe);
+  const paradas = simulacao ? partesParadas(simulacao, nomeDe) : [];
 
   return (
     <section className="caso__secao decisao__secao" aria-labelledby="caso-saida">
@@ -257,6 +261,14 @@ function SaidaDoCaso({
             ? `Pago exatamente como na simulação do ${caso.planoVersao === null ? "cenário sem plano" : `plano versão ${caso.planoVersao}`} na data do óbito, parcela por parcela.`
             : "O que foi pago difere da simulação."}
         </p>
+      )}
+      {relogio && (
+        <div className="saida__relogio">
+          <p>{relogio}</p>
+          {paradas.map((t) => (
+            <p key={t}>{t}</p>
+          ))}
+        </div>
       )}
 
       <div className="rolavel">
