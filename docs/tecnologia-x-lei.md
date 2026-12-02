@@ -25,6 +25,7 @@ Cada linha é uma invariante de [`dominio.md`](dominio.md), testada a cada envio
 | Adulterar um registro de auditoria quebra a cadeia (inv. 9). | 300 casos; SHA-256 com âncora fora da trilha. | Guarda da âncora em lugar independente (cartório, carimbo de tempo). |
 | País novo entra como dado, sem mudar código (inv. 11). | Teste com o país C só em JSON. | Alguém precisa escrever e aprovar a regra do país novo. |
 | Todo herdeiro recebe exatamente um aviso por caso (inv. 12). | 200 casos. | Achar e contatar o herdeiro de verdade. |
+| Sem provar quem é, o herdeiro não vê valor na página nem na ajuda (inv. 17). Provar não muda etapa, prazo nem pagamento. | 300 casos com a prova em qualquer ordem ([`propriedades.test.ts`](../src/dominio/cartorio/propriedades.test.ts)), mais teste da página e da ajuda. | Documento e biometria são simulados. A identidade libera a visão, não trava o pagamento: quem paga segue os pareceres. Uma versão real usaria certificado digital ou a identidade do governo. |
 
 A aba **Provas** da demo roda as três primeiras garantias no navegador de quem avalia: 1000 famílias novas a cada clique, com semente para reproduzir.
 

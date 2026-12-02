@@ -194,6 +194,7 @@ export default function Provas({ ativo }: { ativo: boolean }) {
           </dl>
         </section>
       )}
+      <p className="laudo">Isto não prova que a regra está certa. Quem escreve e aprova a regra é uma pessoa.</p>
       <p className="laudo">Famílias, pessoas e regras desta rodada são FICTÍCIAS.</p>
       <details className="recolhido laudo provas__tecnico">
         <summary>Detalhe técnico</summary>

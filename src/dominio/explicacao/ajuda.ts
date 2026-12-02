@@ -164,7 +164,7 @@ function daPessoa(c: ContextoDaAjuda, pessoaId: string | null): Corpo {
   if (c.papel === "confirmador" || c.papel === "analista") return { texto: "Esta conta não mostra o que cada um recebe." };
   if (c.papel === "herdeiro") {
     const p = c.partes[0];
-    if (!p) return { texto: c.temSimulacao ? "Nada cabe a você neste inventário." : "Ainda não há aviso para você.", ir: "parte" };
+    if (!p) return { texto: c.temSimulacao ? "Nada cabe a você neste inventário." : "A sua parte aparece depois do aviso e de você provar quem é.", ir: "parte" };
     const corpo = `Pelo plano, a sua parte é de ${reais(p.valor)}. Num inventário de verdade, chega ${prazoECusto(p)}. ${p.pendencias.join(" ")}`.trim();
     return { texto: pessoaId !== p.pessoaId ? `Aqui eu mostro só a sua parte. ${corpo}` : corpo, regras: emVigor(c, p.regras), ir: "parte" };
   }

@@ -91,6 +91,7 @@ export function abrirCaso(p: AberturaDeCaso): ResultadoCaso {
     execucao: null,
     herdeiros,
     avisos: herdeiros.map((h) => ({ herdeiroId: h, canal: p.canal, data: p.data })),
+    identificados: [],
     regra: citacao,
     confirmacoesExigidas: efeito.confirmacoesExigidas,
     prazoContestacaoDias: efeito.prazoContestacaoDias,
@@ -140,10 +141,21 @@ function aposProva(caso: Caso, data: string, prova: EventoCaso): ResultadoCaso {
 export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
   if (cmd.data < caso.abertoEm) return recusa("A data é anterior à abertura do inventário.");
   if (caso.estado === "revogado") return recusa("O inventário foi revogado.");
-  if (caso.estado === "executado") return recusa("O inventário já foi pago.");
   if (caso.estado === "negado") return recusa("O inventário foi negado no parecer.");
   const de = caso.estado;
   const semMudanca: ResultadoCaso = { ok: true, caso, eventos: [] };
+
+  // Antes da recusa do pago: quem só abre o aviso depois do pagamento ainda precisa ver o que recebeu.
+  if (cmd.tipo === "identificar") {
+    if (!caso.avisos.some((a) => a.herdeiroId === cmd.por)) return recusa("Esta pessoa não recebeu aviso deste inventário.");
+    if (caso.identificados.includes(cmd.por)) return semMudanca;
+    return {
+      ok: true,
+      caso: { ...caso, identificados: [...caso.identificados, cmd.por] },
+      eventos: [{ tipo: "HerdeiroIdentificado", data: cmd.data, de, para: de, por: cmd.por }],
+    };
+  }
+  if (caso.estado === "executado") return recusa("O inventário já foi pago.");
 
   if (cmd.tipo === "versionar-plano") {
     return recusa(

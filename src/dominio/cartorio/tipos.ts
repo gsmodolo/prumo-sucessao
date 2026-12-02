@@ -103,6 +103,8 @@ export interface Caso {
   /** Quem o ensaio alcança: cada um recebe exatamente um aviso (invariante 12). */
   herdeiros: string[];
   avisos: Aviso[];
+  /** Os avisados que provaram quem são: só eles veem a própria parte (invariante 17). Não trava pagamento. */
+  identificados: string[];
   /** A regra de verificação do país do titular, citada com versão. */
   regra: Citacao;
   confirmacoesExigidas: number;
@@ -124,6 +126,8 @@ export type Comando =
   | { tipo: "enviar-documento"; documento: string; por: string; data: string }
   | { tipo: "biometria"; por: string; data: string }
   | { tipo: "confirmar"; por: string; data: string }
+  /** O herdeiro avisado prova quem é. Libera a visão da parte dele, e nada mais. */
+  | { tipo: "identificar"; por: string; data: string }
   | { tipo: "pedir-documento"; documento: string; por: string; data: string }
   | { tipo: "contestar"; motivo: string; por: string; data: string; fundamento?: Fundamento }
   | { tipo: "decidir-contestacao"; contestacao: number; procedente: boolean; por: string; data: string }
@@ -141,6 +145,7 @@ interface Base {
 export type EventoCaso =
   | (Base & { tipo: "CasoAberto"; por: string; regra: Citacao })
   | (Base & { tipo: "HerdeiroAvisado"; herdeiroId: string; canal: Canal })
+  | (Base & { tipo: "HerdeiroIdentificado"; por: string })
   | (Base & { tipo: "DocumentoRecebido"; por: string; documento: string })
   | (Base & { tipo: "BiometriaConfirmada"; por: string })
   | (Base & { tipo: "ConfirmacaoRecebida"; por: string })

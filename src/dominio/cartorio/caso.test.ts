@@ -236,3 +236,33 @@ describe("caso sucessório: contestação, prazo e revogação", () => {
     expect(transicionar(casoAberto(), { ...certidao, data: "2026-12-01" }).ok).toBe(false);
   });
 });
+
+describe("caso sucessório: o herdeiro prova quem é (invariante 17)", () => {
+  const identifica = (por: string, data = "2026-12-03"): Comando => ({ tipo: "identificar", por, data });
+
+  it("registra a identidade de quem foi avisado, sem mudar a etapa", () => {
+    const r = transicionar(casoAberto(), identifica("ana"));
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.caso.identificados).toEqual(["ana"]);
+    expect(r.caso.estado).toBe("aberto");
+    expect(r.eventos).toEqual([{ tipo: "HerdeiroIdentificado", data: "2026-12-03", de: "aberto", para: "aberto", por: "ana" }]);
+  });
+
+  it("provar duas vezes não muda nada", () => {
+    const caso = aplicar(casoAberto(), identifica("ana"));
+    expect(transicionar(caso, identifica("ana", "2026-12-04"))).toEqual({ ok: true, caso, eventos: [] });
+  });
+
+  it("recusa quem não recebeu aviso", () => {
+    expect(transicionar(casoAberto(), identifica("renato")).ok).toBe(false);
+    expect(transicionar(casoAberto(), identifica("analista")).ok).toBe(false);
+  });
+
+  it("vale depois do pagamento, e não com o inventário revogado ou negado", () => {
+    const caso = emContestacao();
+    const pago = transicionar({ ...caso, estado: "executado" }, identifica("ana"));
+    expect(pago).toMatchObject({ ok: true, caso: { estado: "executado", identificados: ["ana"] } });
+    expect(transicionar({ ...caso, estado: "revogado" }, identifica("ana")).ok).toBe(false);
+    expect(transicionar({ ...caso, estado: "negado" }, identifica("ana")).ok).toBe(false);
+  });
+});

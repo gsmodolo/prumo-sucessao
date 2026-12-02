@@ -81,7 +81,7 @@ describe("a ajuda responde pela pessoa, com a conta do motor", () => {
     // A conta dela nem conhece o id de outra pessoa: a pergunta chega sem ninguém, e a resposta diz que é a parte dela.
     expect(responder(pedido({ tema: "pessoa" }), ctx("herdeiro")).texto).toBe(`Aqui eu mostro só a sua parte. ${r.texto}`);
     expect(responder(sugestoesDaAjuda(ctx("herdeiro"), "parte")[0]!.pedido, ctx("herdeiro")).texto).toBe(r.texto);
-    expect(responder(pedido({ tema: "pessoa" }), ctx("herdeiro", { ensaio: null })).texto).toBe("Ainda não há aviso para você.");
+    expect(responder(pedido({ tema: "pessoa" }), ctx("herdeiro", { ensaio: null })).texto).toBe("A sua parte aparece depois do aviso e de você provar quem é.");
   });
 });
 

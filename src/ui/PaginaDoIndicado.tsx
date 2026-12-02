@@ -3,7 +3,7 @@
 import { familiaRivera } from "../dados";
 import type { Regra } from "../dominio";
 import { executar, nomeNoCaso, useCasoDemo } from "./casoDemo";
-import { ensaioDoCaso } from "./ensaioDoCaso";
+import { ensaioDoCaso, instrucoesDoCaso } from "./ensaioDoCaso";
 import { Trilho } from "./Cartorio";
 import { andamentoParaOHerdeiro, faltaParaOHerdeiro, NOME_DO_CANAL, quandoParaOHerdeiro } from "./formatoCartorio";
 import { dataPorExtenso, faixaDeReais, reais } from "./formato";
@@ -33,6 +33,8 @@ export function PaginaDoIndicado({ herdeiroId, regras }: { herdeiroId: string; r
               Entrar como Renata, a assessora
             </a>
           </section>
+        ) : !caso.identificados.includes(herdeiroId) ? (
+          <SoOAviso herdeiroId={herdeiroId} titular={titular} encerrado={caso.estado === "revogado" || caso.estado === "negado"} />
         ) : (
           <Conteudo herdeiroId={herdeiroId} titular={titular} regras={regras} />
         )}
@@ -42,6 +44,42 @@ export function PaginaDoIndicado({ herdeiroId, regras }: { herdeiroId: string; r
         <p>Esta página nunca pede senha nem dados bancários. Pessoas, países e regras são fictícios.</p>
       </footer>
     </>
+  );
+}
+
+/** Antes de provar quem é, a pessoa vê só o aviso: nada de valor, prazo, andamento ou contestação (invariante 17). */
+function SoOAviso({ herdeiroId, titular, encerrado }: { herdeiroId: string; titular: string; encerrado: boolean }) {
+  const nome = nomeNoCaso(herdeiroId);
+  return (
+    <section className="indicado__abertura" aria-labelledby="indicado-titulo">
+      <img className="indicado__lina" src={lina} alt="A Lina, mascote da Glina, acenando" width={110} height={137} />
+      <div>
+        <h1 id="indicado-titulo" className="indicado__titulo">
+          {nome}, este aviso é para você.
+        </h1>
+        {encerrado ? (
+          <p className="caso__apoio">Este inventário foi encerrado.</p>
+        ) : (
+          <>
+            <p className="caso__apoio">
+              O cartório recebeu a notícia do falecimento de {titular}. Você pode estar entre os herdeiros.
+            </p>
+            <p className="indicado__lina-fala">
+              <b>Lina:</b> você não precisa decidir nada agora. Antes de mostrar qualquer valor, precisamos saber que é você.
+            </p>
+            <div className="alavancas" role="group" aria-label="Simular">
+              <span className="alavancas__rotulo" aria-hidden="true">
+                Simular
+              </span>
+              <button type="button" className="alavanca alavanca--forte" onClick={() => executar({ tipo: "identificar", por: herdeiroId, data: "" })}>
+                {nome} prova quem é
+              </button>
+            </div>
+            <p className="secao__nota">Documento e biometria são simulados.</p>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -56,6 +94,8 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
   // Depois de pago, o prazo da simulação não pode parecer o desta página: é o de um inventário de verdade.
   const pago = caso.estado === "executado";
   const falta = r && faltaParaOHerdeiro(r, pago);
+  const instrucoes = instrucoesDoCaso(caso);
+  const primeiro = titular.split(" ")[0];
 
   return (
     <>
@@ -96,6 +136,19 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
             </div>
           </dl>
           {falta && <p className="falta">{falta}</p>}
+        </section>
+      )}
+
+      {instrucoes.length > 0 && (
+        <section className="caso__secao" aria-labelledby="indicado-escrito">
+          <div className="secao__topo">
+            <h2 id="indicado-escrito">O que {primeiro} deixou escrito</h2>
+          </div>
+          <ul className="indicado__escrito">
+            {instrucoes.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
         </section>
       )}
 

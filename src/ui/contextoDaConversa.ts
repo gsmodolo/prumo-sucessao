@@ -62,13 +62,13 @@ export function lerContexto(r: RotaComConta, regras: readonly Regra[]): Contexto
   }
   if (r.tela === "indicado") {
     const caso = casoAgora()?.caso;
-    const avisado = caso?.avisos.some((a) => a.herdeiroId === r.herdeiroId) ?? false;
+    const identificado = caso?.identificados.includes(r.herdeiroId) ?? false;
     return contextoDaAjuda({
       ...base,
       papel: "herdeiro",
       herdeiroId: r.herdeiroId,
       familia: familiaRivera,
-      ensaio: caso && avisado ? ensaioDoCaso(caso, regras) : null,
+      ensaio: caso && identificado ? ensaioDoCaso(caso, regras) : null,
       data: caso?.abertoEm ?? base.data,
     });
   }
