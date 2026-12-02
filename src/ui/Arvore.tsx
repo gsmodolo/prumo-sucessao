@@ -1,8 +1,9 @@
 // A família desenhada como árvore genealógica: placas com nome e idade, o casal no alto, os filhos embaixo
 // e os netos sob o pai ou a mãe. União sem escritura em tracejado, com o nome do problema escrito na linha.
-// Quem mora em outro país leva o país na placa. O desenho é decorativo para leitor de tela: a lista escondida diz o mesmo.
+// "Outra pessoa" fica ao lado do casal, sem linha: não descende do titular. Quem mora em outro país leva o país na
+// placa. O desenho é decorativo para leitor de tela: a lista escondida diz o mesmo.
 import type { Familia, Pessoa } from "../dominio";
-import { idadeEm, nomeNaFamilia, vinculoPorExtenso } from "./formato";
+import { idadePorExtenso, nomeNaFamilia, vinculoPorExtenso } from "./formato";
 
 const LARG = 172;
 const ALT = 58;
@@ -11,6 +12,7 @@ const LINHA = 118;
 const TOPO = 20;
 const MARGEM = 12;
 const VAO_UNIAO = 128; // espaço entre as placas do casal, para a linha da união e o seu rótulo
+const VAO_OUTROS = 24; // afasta "Outra pessoa" do casal
 
 interface No {
   pessoa: Pessoa;
@@ -19,22 +21,25 @@ interface No {
   titular?: boolean;
 }
 
+const moraEm = (p: Pessoa) => (p.residencia === "" ? "" : `, mora no país ${p.residencia}`);
+
 export function Arvore({ familia, data }: { familia: Familia; data: string }) {
   const { titular, vinculos } = familia;
   const pessoa = (id: string) => familia.pessoas.find((p) => p.id === id);
   const parceiroV = vinculos.find((v) => v.tipo === "conjuge" || v.tipo === "companheiro");
   const semEscritura = parceiroV?.tipo === "companheiro" && !parceiroV.comEscritura;
-  const filhosV = vinculos.filter((v) => v.tipo === "filho" || v.tipo === "outro");
+  const filhosV = vinculos.filter((v) => v.tipo === "filho");
+  const outros = vinculos.filter((v) => v.tipo === "outro").map((v) => pessoa(v.pessoaId)).filter((p): p is Pessoa => Boolean(p));
   const netosV = vinculos.filter((v): v is Extract<typeof v, { tipo: "neto" }> => v.tipo === "neto");
   const netosDe = (id: string) => netosV.filter((n) => n.filhoDe === id);
 
   const unidades = filhosV.map((f) => Math.max(1, netosDe(f.pessoaId).length));
   const total = Math.max(2, unidades.reduce((s, u) => s + u, 0));
-  const largura = Math.max(total * COL, LARG * 2 + VAO_UNIAO) + MARGEM * 2;
-  const meio = largura / 2;
+  const tronco = Math.max(total * COL, LARG * 2 + VAO_UNIAO) + MARGEM * 2;
+  const meio = tronco / 2;
   const inicio = meio - (total * COL) / 2; // a linha dos filhos fica centrada sob o casal
   const temNetos = netosV.length > 0;
-  const altura = TOPO + LINHA * (temNetos ? 2 : 1) + ALT + MARGEM;
+  const altura = TOPO + LINHA * (temNetos ? 2 : filhosV.length > 0 ? 1 : 0) + ALT + MARGEM;
 
   const nos: No[] = [];
   const parceiro = parceiroV && pessoa(parceiroV.pessoaId);
@@ -42,6 +47,9 @@ export function Arvore({ familia, data }: { familia: Familia; data: string }) {
   const xParceiro = meio + (LARG + VAO_UNIAO) / 2;
   nos.push({ pessoa: titular, x: xTitular, y: TOPO, titular: true });
   if (parceiro) nos.push({ pessoa: parceiro, x: xParceiro, y: TOPO });
+  const ladoDireito = (parceiro ? xParceiro : xTitular) + COL + VAO_OUTROS;
+  outros.forEach((p, i) => nos.push({ pessoa: p, x: ladoDireito + i * COL, y: TOPO }));
+  const largura = outros.length > 0 ? Math.max(tronco, ladoDireito + (outros.length - 1) * COL + LARG / 2 + MARGEM) : tronco;
 
   const yFilhos = TOPO + LINHA;
   const yNetos = TOPO + LINHA * 2;
@@ -109,8 +117,8 @@ export function Arvore({ familia, data }: { familia: Familia; data: string }) {
             );
           })}
           {nos.map(({ pessoa: p, x, y, titular: ehTitular }) => {
-            const fora = p.residencia !== titular.residencia;
-            const idade = idadeEm(p.nascimento, data);
+            const fora = p.residencia !== "" && titular.residencia !== "" && p.residencia !== titular.residencia;
+            const idade = idadePorExtenso(p.nascimento, data);
             return (
               <g key={p.id} className={ehTitular ? "placa placa--titular" : "placa"}>
                 <rect x={x - LARG / 2} y={y} width={LARG} height={ALT} rx={6} />
@@ -118,8 +126,8 @@ export function Arvore({ familia, data }: { familia: Familia; data: string }) {
                   {p.nome}
                 </text>
                 <text x={x - LARG / 2 + 14} y={y + 43} className="placa__dados">
-                  {ehTitular ? `Titular, ${idade} anos` : `${idade} anos`}
-                  {fora && <tspan className="placa__fora">{`, mora no país ${p.residencia}`}</tspan>}
+                  {ehTitular ? `Titular, ${idade}` : `${idade.charAt(0).toUpperCase()}${idade.slice(1)}`}
+                  {fora && <tspan className="placa__fora">{`, ${/^\d/.test(idade) ? "mora no país" : "país"} ${p.residencia}`}</tspan>}
                 </text>
               </g>
             );
@@ -128,12 +136,12 @@ export function Arvore({ familia, data }: { familia: Familia; data: string }) {
       </div>
       <ul className="so-leitor">
         <li>
-          {titular.nome}, titular, {idadeEm(titular.nascimento, data)} anos, mora no país {titular.residencia}.
+          {titular.nome}, titular, {idadePorExtenso(titular.nascimento, data)}{moraEm(titular)}.
         </li>
         {familia.pessoas.map((p) => (
           <li key={p.id}>
             {p.nome}, {vinculoPorExtenso(vinculos.find((v) => v.pessoaId === p.id), (id) => nomeNaFamilia(familia, id), p.genero).replace(/^./, (c) => c.toLowerCase())},{" "}
-            {idadeEm(p.nascimento, data)} anos, mora no país {p.residencia}.
+            {idadePorExtenso(p.nascimento, data)}{moraEm(p)}.
           </li>
         ))}
       </ul>

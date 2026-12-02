@@ -1,6 +1,6 @@
 // O formulário do cadastro de família nova, como a tela o guarda (texto em cada campo), e a conversão para o
 // rascunho que o motor confere (`cadastrarFamilia`). Aqui não se valida nada: quem recusa é o motor.
-import type { Bem, Pessoa, RascunhoDeFamilia, Recusa, TipoBem, TipoDeVinculo } from "../dominio";
+import type { Bem, Familia, Pessoa, RascunhoDeFamilia, RascunhoDeTexto, Recusa, TipoBem, TipoDeVinculo, Vinculo } from "../dominio";
 
 export interface PessoaNoFormulario {
   id: string;
@@ -16,7 +16,8 @@ export interface PessoaNoFormulario {
 export interface BemNoFormulario {
   id: string;
   descricao: string;
-  tipo: TipoBem;
+  /** Vazio: o texto não disse, e a pessoa ainda não escolheu (o motor recusa). */
+  tipo: TipoBem | "";
   pais: string;
   /** Como a pessoa digitou: "1.200.000" ou "450000,50". */
   valor: string;
@@ -100,7 +101,7 @@ export function paraRascunho(f: FormularioDeFamilia, id: string): RascunhoDeFami
       (b): Bem => ({
         id: b.id,
         descricao: b.descricao,
-        tipo: b.tipo,
+        tipo: b.tipo as TipoBem,
         pais: b.pais,
         valor: lerValor(b.valor),
         ...(b.tipo === "previdencia" && b.designado ? { beneficiarioDesignado: b.designado } : {}),
@@ -109,8 +110,11 @@ export function paraRascunho(f: FormularioDeFamilia, id: string): RascunhoDeFami
   };
 }
 
-/** O contrário, para o botão "Preencher com exemplo". */
-export function doRascunho(r: Omit<RascunhoDeFamilia, "id">): FormularioDeFamilia {
+/**
+ * O contrário, para o botão "Preencher com exemplo" e para o texto lido, que tem lacunas. Vínculo sem gênero fica por
+ * escolher: gênero ausente nunca vira masculino.
+ */
+export function doRascunho(r: RascunhoDeTexto): FormularioDeFamilia {
   return {
     nome: r.nome,
     titular: { nome: r.titular.nome, nascimento: dataParaDigitar(r.titular.nascimento), residencia: r.titular.residencia },
@@ -119,7 +123,7 @@ export function doRascunho(r: Omit<RascunhoDeFamilia, "id">): FormularioDeFamili
       nome: p.nome,
       nascimento: dataParaDigitar(p.nascimento),
       residencia: p.residencia,
-      vinculo: `${p.vinculo}:${p.vinculo === "outro" ? "" : (p.genero ?? "masculino")}`,
+      vinculo: p.vinculo === "outro" ? "outro:" : p.vinculo && p.genero ? `${p.vinculo}:${p.genero}` : "",
       comEscritura: Boolean(p.comEscritura),
       filhoDe: p.filhoDe ?? "",
     })),
@@ -128,10 +132,38 @@ export function doRascunho(r: Omit<RascunhoDeFamilia, "id">): FormularioDeFamili
       descricao: b.descricao,
       tipo: b.tipo,
       pais: b.pais,
-      valor: b.valor.toLocaleString("pt-BR"),
+      valor: b.valor === null ? "" : b.valor.toLocaleString("pt-BR"),
       designado: b.beneficiarioDesignado ?? "",
     })),
   };
+}
+
+/** Alguém já escreveu alguma coisa? Trocar o formulário por uma leitura nova pede confirmação. */
+export function temAlgoEscrito(f: FormularioDeFamilia): boolean {
+  const textos = [f.nome, f.titular.nome, f.titular.nascimento, ...f.pessoas.flatMap((p) => [p.nome, p.nascimento, p.vinculo]), ...f.bens.flatMap((b) => [b.descricao, b.valor])];
+  return textos.some((t) => t.trim() !== "");
+}
+
+/**
+ * A família do formulário para a árvore, mesmo incompleta: só quem já tem lugar no desenho. Quem tem nome e ainda não
+ * tem vínculo (ou é neto sem o filho de quem vem) volta em `semLugar`, pelo nome.
+ */
+export function paraDesenhar(f: FormularioDeFamilia): { familia: Familia; semLugar: string[] } {
+  const r = paraRascunho(f, "");
+  const filhos = new Set(r.pessoas.filter((p) => p.vinculo === "filho").map((p) => p.id));
+  const casal = r.pessoas.find((p) => p.vinculo === "conjuge" || p.vinculo === "companheiro");
+  const vinculos: Vinculo[] = [];
+  const semLugar: string[] = [];
+  for (const p of r.pessoas) {
+    if (p.vinculo === "filho" || p.vinculo === "outro") vinculos.push({ pessoaId: p.id, tipo: p.vinculo });
+    else if (p === casal && p.vinculo === "conjuge") vinculos.push({ pessoaId: p.id, tipo: "conjuge" });
+    else if (p === casal) vinculos.push({ pessoaId: p.id, tipo: "companheiro", comEscritura: Boolean(p.comEscritura) });
+    else if (p.vinculo === "neto" && p.filhoDe && filhos.has(p.filhoDe)) vinculos.push({ pessoaId: p.id, tipo: "neto", filhoDe: p.filhoDe });
+    else if (p.nome.trim() !== "") semLugar.push(p.nome.trim());
+  }
+  const nomeada = <T extends Pessoa>(p: T): Pessoa => ({ id: p.id, nome: p.nome.trim() || "Sem nome", nascimento: p.nascimento, residencia: p.residencia, ...(p.genero ? { genero: p.genero } : {}) });
+  const noDesenho = new Set(vinculos.map((v) => v.pessoaId));
+  return { familia: { id: "", nome: r.nome, titular: nomeada(r.titular), pessoas: r.pessoas.filter((p) => noDesenho.has(p.id)).map(nomeada), vinculos, bens: [] }, semLugar };
 }
 
 /** O passo onde cada recusa aparece: 1 (família e pessoas) ou 2 (bens). */

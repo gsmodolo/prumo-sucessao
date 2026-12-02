@@ -42,11 +42,11 @@ const NOME_DO_BEM: Record<TipoBem, string> = {
   imovel: "imóvel",
 };
 
-const aparar = (s: string) => s.trim().replace(/\s+/g, " ");
+export const aparar = (s: string) => s.trim().replace(/\s+/g, " ");
 const primeiroNome = (nome: string) => aparar(nome).split(" ")[0] ?? "";
 
 /** Data ISO que existe no calendário (sem relógio: só a aritmética do calendário). */
-function dataQueExiste(iso: string): boolean {
+export function dataQueExiste(iso: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!m) return false;
   const [ano, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])];
@@ -81,7 +81,8 @@ export function cadastrarFamilia(rascunho: RascunhoDeFamilia, regras: readonly R
     else if (anosEntre(p.nascimento, data) > IDADE_MAXIMA) {
       recusar(`${campo}.nascimento`, `Por esta data, ${primeiroNome(p.nome ?? "") || "esta pessoa"} teria mais de ${IDADE_MAXIMA} anos.`);
     }
-    if (!temRegra(p.residencia)) recusar(`${campo}.residencia`, `Ainda não há regras do país ${p.residencia || "escolhido"}.`);
+    if (!p.residencia) recusar(`${campo}.residencia`, "Escolha o país.");
+    else if (!temRegra(p.residencia)) recusar(`${campo}.residencia`, `Ainda não há regras do país ${p.residencia}.`);
   };
 
   if (aparar(rascunho.nome ?? "") === "") recusar("nome", "Falta o sobrenome da família.");
@@ -155,8 +156,9 @@ export function cadastrarFamilia(rascunho: RascunhoDeFamilia, regras: readonly R
         (r) => r.efeito.tiposDeBem.includes(b.tipo) && r.efeito.comBeneficiarioDesignado === comDesignado,
       ),
     );
-    if (TIPOS_DE_BEM.includes(b.tipo) && !temPrazo) {
-      recusar(`${campo}.pais`, `O país ${b.pais || "escolhido"} ainda não tem regra para receber ${NOME_DO_BEM[b.tipo]}.`);
+    if (!b.pais) recusar(`${campo}.pais`, "Escolha o país.");
+    else if (TIPOS_DE_BEM.includes(b.tipo) && !temPrazo) {
+      recusar(`${campo}.pais`, `O país ${b.pais} ainda não tem regra para receber ${NOME_DO_BEM[b.tipo]}.`);
     }
   });
 

@@ -57,3 +57,5 @@ export type { Historico, Mudanca, ResultadoVersionar, VersaoDoPlano } from "./ve
 export { iniciarHistorico, validarPlano, versionar } from "./versionar";
 export type { PessoaNoRascunho, RascunhoDeFamilia, Recusa, ResultadoCadastro, TipoDeVinculo } from "./cadastrar";
 export { TIPOS_DE_VINCULO, cadastrarFamilia } from "./cadastrar";
+export type { BemNoTexto, CampoAConferir, ForaDoRascunho, LeituraConferida, PessoaNoTexto, RascunhoDeTexto } from "./rascunhoDeTexto";
+export { conferirRascunho, dadoPessoalNoTexto } from "./rascunhoDeTexto";

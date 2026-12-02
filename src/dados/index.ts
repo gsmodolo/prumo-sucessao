@@ -17,3 +17,4 @@ export { correcaoRivera } from "./rivera-correcao";
 export { anotacaoReuniaoRivera, familiaRiveraCadastrada } from "./rivera-sinais";
 export { sugestaoLeiC, textoLeiC } from "./lei-c";
 export { exemploDeFamiliaNova } from "./nova-familia";
+export { leituraDeFamilia, textoDeFamilia } from "./familia-de-texto";
