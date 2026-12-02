@@ -42,7 +42,7 @@
   align-self: end;
 }
 .carteira__lista {
-  margin-top: 52px;
+  margin-top: var(--espaco-secao);
 }
 .carteira .carteira__tabela {
   border-top: 1.5px solid var(--tinta);
@@ -161,10 +161,10 @@ a.carteira__familia {
     color: var(--tinta-2);
   }
   .carteira .carteira__tabela td:nth-child(4)::before {
-    content: "Último evento confirmado ";
+    content: "Última mudança em ";
   }
   .carteira .carteira__tabela td.carteira__sem-evento::before {
-    content: "Último evento confirmado: ";
+    content: "Última mudança: ";
   }
   .carteira .carteira__tabela td:nth-child(5) {
     text-align: right;

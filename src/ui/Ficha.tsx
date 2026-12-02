@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import type { Familia, Plano } from "../dominio";
 import { Arvore } from "./Arvore";
 import { IconeRisco } from "./Icones";
-import { nomeNaFamilia, reais } from "./formato";
+import { nomeNaFamilia, primeiroNome, reais } from "./formato";
 
 export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano | null; data: string }) {
   const nomeDe = (id: string) => nomeNaFamilia(familia, id);
@@ -44,7 +44,7 @@ export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano
                 <tr key={b.id}>
                   <th scope="row">
                     {b.descricao}
-                    {b.beneficiarioDesignado && <span className="tabela__nota">Beneficiário designado: {nomeDe(b.beneficiarioDesignado)}</span>}
+                    {b.beneficiarioDesignado && <span className="tabela__nota">Vai direto para {primeiroNome(nomeDe(b.beneficiarioDesignado))}</span>}
                   </th>
                   <td>{b.pais}</td>
                   <td className="num">{reais(b.valor)}</td>
@@ -68,7 +68,7 @@ export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano
             {plano && <p className="secao__nota">Versão {plano.versao}</p>}
           </div>
           {!plano ? (
-            <p className="vazio">Ainda não há plano. O ensaio usa a partilha padrão do país {familia.titular.residencia}.</p>
+            <p className="vazio">Sem plano, vale a regra do país {familia.titular.residencia}.</p>
           ) : (
             <>
               <table className="tabela">
@@ -97,33 +97,32 @@ export function Ficha({ familia, plano, data }: { familia: Familia; plano: Plano
                 </tbody>
               </table>
               <p className="tabela__rodape">
-                Percentuais sobre os bens sem beneficiário designado.
+                Sobre os bens que não vão direto a alguém.
                 {familia.bens
                   .filter((b) => b.beneficiarioDesignado)
                   .map((b) => (
                     <Fragment key={b.id}>
                       {" "}
-                      {nomeDe(b.beneficiarioDesignado!)} também recebe {b.descricao.toLowerCase()} ({reais(b.valor)}) por designação
-                      direta, fora desta conta.
+                      {primeiroNome(nomeDe(b.beneficiarioDesignado!))} recebe também a {b.descricao.toLowerCase()}, {reais(b.valor)}.
                     </Fragment>
                   ))}
               </p>
 
               <dl className="dados">
                 <div>
-                  <dt>Tutores, em ordem</dt>
+                  <dt>Tutores</dt>
                   <dd>
-                    {plano.tutores.length === 0 ? "Nenhum" : plano.tutores.map(nomeDe).join(", depois ")}
+                    {plano.tutores.length === 0 ? "Nenhum indicado" : plano.tutores.map(nomeDe).join(", depois ")}
                     {plano.tutores.length === 1 && (
                       <span className="estado estado--media">
-                        <IconeRisco /> Sem reserva
+                        <IconeRisco /> Falta um reserva
                       </span>
                     )}
                   </dd>
                 </div>
                 <div>
-                  <dt>Representante no exterior</dt>
-                  <dd>{plano.representantes.length === 0 ? "Nenhum" : plano.representantes.map((r) => `${r.nome} (país ${r.pais})`).join(", ")}</dd>
+                  <dt>Representante em outro país</dt>
+                  <dd>{plano.representantes.length === 0 ? "Nenhum" : plano.representantes.map((r) => `${r.nome}, no país ${r.pais}`).join("; ")}</dd>
                 </div>
                 {plano.instrucoes.length > 0 && (
                   <div>

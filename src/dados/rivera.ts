@@ -6,12 +6,12 @@ import type { Familia, Plano } from "../dominio";
 export const familiaRivera: Familia = {
   id: "rivera",
   nome: "Rivera",
-  titular: { id: "carlos", nome: "Carlos Rivera", nascimento: "1957-03-12", residencia: "A" },
+  titular: { id: "carlos", nome: "Carlos Rivera", nascimento: "1957-03-12", residencia: "A", genero: "masculino" },
   pessoas: [
-    { id: "helena", nome: "Helena Duarte", nascimento: "1962-08-25", residencia: "A" },
-    { id: "ana", nome: "Ana Rivera", nascimento: "1990-04-17", residencia: "B" },
-    { id: "bruno", nome: "Bruno Rivera", nascimento: "1987-11-03", residencia: "A" },
-    { id: "sofia", nome: "Sofia Rivera", nascimento: "2018-06-02", residencia: "A" },
+    { id: "helena", nome: "Helena Duarte", nascimento: "1962-08-25", residencia: "A", genero: "feminino" },
+    { id: "ana", nome: "Ana Rivera", nascimento: "1990-04-17", residencia: "B", genero: "feminino" },
+    { id: "bruno", nome: "Bruno Rivera", nascimento: "1987-11-03", residencia: "A", genero: "masculino" },
+    { id: "sofia", nome: "Sofia Rivera", nascimento: "2018-06-02", residencia: "A", genero: "feminino" },
   ],
   vinculos: [
     { pessoaId: "helena", tipo: "companheiro", comEscritura: false },

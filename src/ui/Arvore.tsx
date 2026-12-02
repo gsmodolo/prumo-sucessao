@@ -132,7 +132,7 @@ export function Arvore({ familia, data }: { familia: Familia; data: string }) {
         </li>
         {familia.pessoas.map((p) => (
           <li key={p.id}>
-            {p.nome}: {vinculoPorExtenso(vinculos.find((v) => v.pessoaId === p.id), (id) => nomeNaFamilia(familia, id))},{" "}
+            {p.nome}, {vinculoPorExtenso(vinculos.find((v) => v.pessoaId === p.id), (id) => nomeNaFamilia(familia, id), p.genero).replace(/^./, (c) => c.toLowerCase())},{" "}
             {idadeEm(p.nascimento, data)} anos, mora no país {p.residencia}.
           </li>
         ))}

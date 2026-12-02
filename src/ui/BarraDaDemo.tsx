@@ -35,7 +35,7 @@ export function BarraDaDemo({ papel }: { papel: Papel }) {
           <ul>
             {PAPEIS.map((p) => (
               <li key={p.id}>
-                <a className="demo__papel" href={p.href} aria-label={`${p.rotulo}: ${p.quem}`} aria-current={p.id === papel ? "page" : undefined}>
+                <a className="demo__papel" href={p.href} aria-label={`${p.rotulo}, ${p.quem}`} aria-current={p.id === papel ? "page" : undefined}>
                   {p.rotulo}
                 </a>
               </li>

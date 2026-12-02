@@ -401,7 +401,7 @@ function Avisos({ caso, familia }: { caso: Caso; familia: Familia }) {
             {caso.avisos.map((a) => (
               <tr key={a.herdeiroId}>
                 <th scope="row">{nomeDe(a.herdeiroId)}</th>
-                <td>{vinculoPorExtenso(familia.vinculos.find((v) => v.pessoaId === a.herdeiroId), nomeDe)}</td>
+                <td>{vinculoPorExtenso(familia.vinculos.find((v) => v.pessoaId === a.herdeiroId), nomeDe, familia.pessoas.find((p) => p.id === a.herdeiroId)?.genero)}</td>
                 <td>
                   <span className="num">{dataPorExtenso(a.data)}</span>, {NOME_DO_CANAL[a.canal]}
                 </td>

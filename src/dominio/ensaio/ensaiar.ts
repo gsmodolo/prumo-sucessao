@@ -24,6 +24,9 @@ function idade(nascimento: string, data: string): number {
   return data.slice(5) < nascimento.slice(5) ? anos - 1 : anos;
 }
 
+/** Na frase, a pessoa aparece pelo primeiro nome, como o assessor fala dela. */
+const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? nome;
+
 export class EnsaioImpossivel extends Error {
   override name = "EnsaioImpossivel";
 }
@@ -78,7 +81,7 @@ export function ensaiar(familia: Familia, plano: Plano | null, regras: readonly 
   const parcelasPorPessoa = new Map<string, Parcela[]>();
   for (const d of destinos) {
     const pessoa = familia.pessoas.find((p) => p.id === d.pessoaId)!;
-    const nome = pessoa.nome;
+    const nome = primeiroNome(pessoa.nome);
     const prazoBase = regraDePrazo(d.bem, doPais);
     const valor = d.valor;
     let prazo = prazoBase.efeito.prazoMeses;
@@ -104,7 +107,7 @@ export function ensaiar(familia: Familia, plano: Plano | null, regras: readonly 
           gravidade: "alta",
           herdeiroId: d.pessoaId,
           regra: citar(r),
-          explicacao: `${nome} mora no país ${pais} e não tem representante local constituído. Pela regra ${r.id}, a parte que vem de fora fica parada até um representante ser nomeado.`,
+          explicacao: `${nome} mora no país ${pais} e não tem representante local. Sem ele, essa parte da herança fica parada.`,
         });
       }
     }
@@ -121,7 +124,7 @@ export function ensaiar(familia: Familia, plano: Plano | null, regras: readonly 
           gravidade: "alta",
           herdeiroId: d.pessoaId,
           regra: citar(r),
-          explicacao: `A união de ${nome} com ${familia.titular.nome} não tem escritura. Pela regra ${r.id}, a parte do inventário só sai depois do reconhecimento judicial da união.`,
+          explicacao: `A união de ${nome} com ${primeiroNome(familia.titular.nome)} não tem escritura. ${nome} só recebe a parte do inventário depois que a Justiça reconhecer a união.`,
         });
       }
     }
@@ -135,18 +138,19 @@ export function ensaiar(familia: Familia, plano: Plano | null, regras: readonly 
           gravidade: "alta",
           herdeiroId: d.pessoaId,
           regra: citar(r),
-          explicacao: `${nome} é menor de idade e não há tutor indicado. Pela regra ${r.id}, o juiz nomeia um tutor, e o recebimento atrasa.`,
+          explicacao: `${nome} é menor de idade e não tem tutor indicado. O juiz nomeia um, e a parte de ${nome} demora mais a sair.`,
         });
         continue;
       }
       regrasDaParcela.push(citar(r));
       if (tutores.length === 1) {
+        const tutor = primeiroNome(familia.pessoas.find((p) => p.id === tutores[0])?.nome ?? tutores[0]!);
         alertar({
           tipo: "tutor-reserva-ausente",
           gravidade: "media",
           herdeiroId: d.pessoaId,
           regra: citar(r),
-          explicacao: `${nome} é menor de idade e o plano indica um só tutor, sem reserva. Se esse tutor faltar, a regra ${r.id} manda o juiz nomear outro, e o recebimento atrasa.`,
+          explicacao: `${nome} tem ${idade(pessoa.nascimento, data)} anos e um só tutor, ${tutor}. Se ${tutor} faltar, o juiz escolhe outro e a parte de ${nome} demora a sair.`,
         });
       }
     }

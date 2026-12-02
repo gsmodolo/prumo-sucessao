@@ -32,6 +32,8 @@
 
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif;
   --largura: 1120px;
+  --espaco-secao: 72px; /* respiro entre seções da página (filete escuro em cima) */
+  --texto-max: 65ch; /* largura máxima de parágrafo */
   --margem: 32px;
   --mov: 520ms cubic-bezier(0.2, 0.7, 0.2, 1);
   --r-controle: 6px; /* raio só de controle clicável */
@@ -338,7 +340,8 @@ input {
   white-space: nowrap;
 }
 .veredito__atencao {
-  margin-top: 10px;
+  max-width: var(--texto-max);
+  margin-top: 14px;
   font-size: 19px;
   line-height: 1.4;
   color: var(--tinta-2);
@@ -347,8 +350,8 @@ input {
   display: flex;
   gap: 12px;
   max-width: 36em;
-  margin-top: 18px;
-  padding-top: 14px;
+  margin-top: 24px;
+  padding-top: 16px;
   border-top: 1px solid var(--linha);
   font-size: 15px;
   color: var(--tinta-2);
@@ -363,7 +366,7 @@ input {
 
 /* Régua do tempo: uma raia por herdeiro, grade a cada 6 meses, o fio de prumo no último mês */
 .regua {
-  margin-top: 52px;
+  margin-top: var(--espaco-secao);
 }
 .regua__quadro {
   border-top: 1.5px solid var(--tinta);
@@ -645,7 +648,7 @@ a.estado:hover .estado__regra {
 
 /* Pendências */
 .pendencias {
-  margin-top: 56px;
+  margin-top: var(--espaco-secao);
 }
 .pendencias__lista {
   border-top: 1.5px solid var(--tinta);
@@ -670,7 +673,7 @@ a.estado:hover .estado__regra {
   font-weight: 650;
 }
 .pendencia__corpo > p {
-  max-width: 68ch;
+  max-width: var(--texto-max);
   margin-top: 3px;
   color: var(--tinta-2);
 }
@@ -847,8 +850,8 @@ a.estado:hover .estado__regra {
 .ficha__colunas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 48px 56px;
-  margin-top: 48px;
+  gap: var(--espaco-secao) 72px;
+  margin-top: var(--espaco-secao);
 }
 .arvore {
   border-top: 1.5px solid var(--tinta);
@@ -931,7 +934,7 @@ a.estado:hover .estado__regra {
 /* Rodapé de laudo: com que data, plano e regras o ensaio foi feito. */
 .laudo {
   max-width: 88ch;
-  margin-top: 40px;
+  margin-top: 56px;
   font-size: 13.5px;
   color: var(--tinta-2);
 }
@@ -1013,6 +1016,11 @@ a.estado:hover .estado__regra {
 @media (max-width: 640px) {
   :root {
     --margem: 16px;
+    --espaco-secao: 48px;
+  }
+  /* No celular, o cabeçalho mostra só titular, patrimônio e plano: o resto está na aba Família. */
+  .mastro__dado--extra {
+    display: none;
   }
   .mastro__titulo {
     margin-top: 20px;
@@ -1564,6 +1572,11 @@ a.estado:hover .estado__regra {
   .demo__reiniciar {
     order: 1;
     margin-left: auto;
+  }
+  /* Os cinco papéis quebram em duas linhas, em vez de esconder o último atrás de uma rolagem */
+  .demo__papeis ul {
+    flex-wrap: wrap;
+    overflow-x: visible;
   }
   .demo__papel {
     padding: 0 10px;

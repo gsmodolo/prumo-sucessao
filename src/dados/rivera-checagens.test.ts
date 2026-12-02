@@ -22,8 +22,9 @@ describe("checagens \"e se\" da família Rivera", () => {
     expect(quebradas).toEqual([
       expect.objectContaining({ tipo: "tutor-unico", herdeiroId: "sofia", morremJunto: ["bruno"], regra: { id: "A-4", versao: 1 } }),
     ]);
-    expect(quebradas[0]!.explicacao).toContain("Bruno Rivera");
-    expect(quebradas[0]!.explicacao).toContain("Sofia Rivera");
+    expect(quebradas[0]!.explicacao).toBe(
+      "Se Bruno e Carlos faltarem juntos, Sofia fica sem tutor. O juiz escolhe um, e a parte de Sofia demora a sair.",
+    );
   });
 
   it("na v2, com a Helena de reserva, nenhuma checagem quebra", () => {

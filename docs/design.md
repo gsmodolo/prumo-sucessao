@@ -26,7 +26,7 @@ O **assessor de investimentos**, no computador, muitas vezes **durante a reuniã
 
 ## Regras fixas
 - **Governança da Glina:** nada pode parecer consultoria ou corretora. Nenhum selo "recomendado" nem ranking de produto. A Lina explica e nunca recomenda.
-- **Estado = cor + ícone + texto**, nunca só cor: "ok até o último evento", "pode estar velho", "quebrado". O sistema nunca diz "plano em dia".
+- **Estado = cor + ícone + texto**, nunca só cor: na carteira, "Ok até a última mudança", "A rever", "Pendência grave". O sistema nunca diz "plano em dia".
 - **FICTÍCIO** visível em toda tela. Um **seletor de papel** com 1 clique, um "reiniciar demo" e nenhum login.
 - **Acessibilidade:** contraste AA, navegação por teclado, foco visível e alvos de toque ≥ 44 px. Funciona no celular, porque o avaliador pode abrir por lá.
 - **Performance:** a primeira tela abre rápido. As imagens da Lina são reduzidas (WebP de ~400 px). Os PNGs originais têm mais de 1 MB cada.
@@ -36,13 +36,13 @@ O **assessor de investimentos**, no computador, muitas vezes **durante a reuniã
 
 **Conceito.** O prumo é o instrumento que mede a vertical. A tela é um instrumento de precisão de private bank: sóbria, exata e com **uma única ousadia**, que é a régua do tempo com o **fio de prumo**.
 
-- **Cabeçalho do cliente** em petróleo profundo (`#0d2e37`). Tem marca, trilha e o selo "Dados FICTÍCIOS" numa linha; embaixo vêm o nome da família em 34 px e os dados em lista (Titular, Residência, Patrimônio, Herdeiros no plano, Plano, Data-base). As abas são "orelhas" que se fundem com a página branca.
+- **Cabeçalho do cliente** em petróleo profundo (`#0d2e37`). Tem marca, trilha e o selo "Dados FICTÍCIOS" numa linha; embaixo vêm o nome da família em 34 px e os dados em lista (Titular, Residência, Patrimônio, Herdeiros, Plano, Última mudança; no celular, só Titular, Patrimônio e Plano). As abas são "orelhas" que se fundem com a página branca.
 - **Página branca, sem caixas.** As seções se separam por espaço e por um filete escuro de 1,5 px no topo (como tabela de relatório financeiro). Borda e cantos arredondados só em controles clicáveis.
 - **Ensaio, de cima para baixo:**
-  1. **Resposta em uma frase** (28 px, peso normal; os números em seminegrito, como num relatório), à esquerda: "Se Carlos faltasse hoje, **R$ 2,7 milhões** chegariam a **4 pessoas** em até **36 meses**, com custo de…". Embaixo, quem atrasa e quem fica em risco; depois, separada por um filete e marcada com o mesmo tracejado do outro cenário na régua, **a diferença que o plano faz** ("Sem o plano, a família pagaria de R$ 6 mil a R$ 13 mil a mais… e Sofia ficaria de fora."). Os textos saem de `veredito()` e `comparar()` em `formato.ts`, que têm teste.
+  1. **Resposta em uma frase** (28 px, peso normal; os números em seminegrito, como num relatório), à esquerda: "Se Carlos faltasse hoje, **R$ 2,7 milhões** chegariam a **4 pessoas** em até **3 anos**." Embaixo, quem atrasa e por quê ("Helena recebe com atraso, e Sofia tem um só tutor."); depois, separada por um filete e marcada com o mesmo tracejado do outro cenário na régua, **a diferença que o plano faz** ("Sem plano, custaria de R$ 6 mil a R$ 13 mil a mais, e Sofia ficaria de fora."). O custo fica no cartão do cenário. Os textos saem de `veredito()` e `comparar()` em `formato.ts`, que têm teste.
   2. **Cenários** à direita, como dois cartões de opção (rádio), cada um com o próprio resumo (prazo final e custo). A comparação fica à vista; nunca usar `<select>` para ela.
   3. **Régua do tempo:** três colunas (quem, tempo, "valor e custo" empilhados à direita), para a régua ficar com a maior largura; uma raia por herdeiro; grade a cada 6 meses; marcas por ano; barras de faixa (mín. a máx.) com o rótulo acima. O **fio de prumo** (linha vertical cheia, com o peso laranja no topo) marca o mês em que o último termina de receber. Se o outro cenário termina em outro mês, ele aparece tracejado. Trocar de cenário **anima** barras e fio (520 ms; desligado com `prefers-reduced-motion`): é o momento do vídeo, quando o fio anda para a esquerda.
-  4. **Pendências** em lista de relatório: estado (ícone + palavra colorida) numa coluna, título "Nome: regra" e a explicação visível, botão "Ler regra X" que abre a citação.
+  4. **Pendências** em lista de relatório: estado (ícone + palavra colorida) numa coluna, o primeiro nome da pessoa como título e a explicação visível, botão "Ver regra X" que abre a citação.
   5. **As partes conversam:** passar o mouse (ou o foco) numa pendência acende a raia da pessoa na régua com a cor do estado; o estado na raia é um link para a pendência.
 - **Cor só onde há atenção.** O normal é petróleo (`#1a5563`). O atraso é vermelho tijolo (`#9c2f1d` no texto, `#b6432c` na barra). O risco é âmbar (`#7f5200` no texto, `#b07a12` na barra). Nada de pílula colorida: o estado é sempre ícone + palavra na cor.
 - **Laranja (`#e08a4c`) só no peso do prumo:** na marca e no topo do fio. É o mesmo laranja dos óculos da Lina.
@@ -52,11 +52,44 @@ O **assessor de investimentos**, no computador, muitas vezes **durante a reuniã
 - **A Lina** não aparece na tela do assessor. Ela entra só nas telas para a família (explicação do ensaio, aviso ao herdeiro, parecer), em tamanho pequeno. As poses estão em `Docs/Arquivos Brutos/mascote-lina/`, com proporções e cores mantidas. Os PNGs têm um brilho escuro em volta: recortar antes de usar.
 - **Marca (refeita em 01/12; o time também se chama Prumo):** o prumo de verdade, com fio fino, tampa estreita, corpo reto, **sulco** e cone com a ponta no eixo, ao lado do nome "Prumo" desenhado em traço único (sem fonte). O sulco evita a leitura de ponta de lápis, e o fio fino evita a de desentupidor. **Um único laranja:** em qualquer peça, só o peso é laranja. A versão escura vem primeiro, porque o laranja sobre o branco dá 2,7:1 e sobre o petróleo dá 5,4:1. Serve aos dois sentidos do nome: o fio do pedreiro e o prumo de sonda do marinheiro ("sondar o fundo antes de passar"). Arquivos, favicon, avatar e capa ficam em `docs/marca/`, e o gerador `gera_marca.py` é a fonte: nunca edite o SVG à mão. Nada de travessa em T, que lia como cruz ou espada.
 - **Carimbo de demonstração:** "Demonstração, dados FICTÍCIOS" com borda tracejada e cantos retos, como o "cópia sem valor" de cartório. Não é pílula.
-- **Remissão a regra:** "§ Ler a regra A-5", um link de texto sublinhado com alvo de 44 px. Nunca botão com contorno repetido em cada linha. Na tabela de parcelas, o id da regra aparece visível e uma legenda abaixo dá o título (sem `title` nem `abbr`, que não funcionam no toque).
+- **Remissão a regra:** "§ Ver regra A-5", um link de texto sublinhado com alvo de 44 px. Nunca botão com contorno repetido em cada linha. Na tabela de parcelas, o id da regra aparece visível e uma legenda abaixo dá o título (sem `title` nem `abbr`, que não funcionam no toque).
 - **Rodapé de laudo** ao fim do ensaio: data, plano e regras usadas (com versão) e "FICTÍCIAS". É o rastro que a auditoria pede.
 - **Celular:** a resposta em uma frase vem antes dos cenários; os dados do cabeçalho ficam em duas colunas; todo alvo de toque tem pelo menos 44 px; nada rola na horizontal.
 - **Tokens a mais (30/11, auditoria):** `--linha-controle` (borda de controle clicável), `--sobre-escuro*` (texto no cabeçalho), `--r-controle` 6 px (só em controle) e `--r-marca` 2 px (barras). A barra de risco é `#b07a12`, porque o `#c8922b` não chegava a 3:1. Animação só na régua (faixas e fio); hover sem transição.
 - **Tela nova:** reaproveitar os tokens e as classes de `src/ui/estilo.css` (`.secao__topo`, `.estado`, `.tabela`, `.botao-texto`, `.cenario`). Não criar uma paleta paralela.
+
+## Voz (02/12: o P1 reprovou os textos por "esquisitos", sem cara de site bom e humano)
+Vale para **todo texto de tela**. O código e o `dominio.md` mantêm os nomes do domínio; só a tela muda.
+
+**Quem fala:** um colega experiente de private bank, falando com o assessor na mesa ao lado, que vai virar a tela para o cliente. Direto, específico e calmo. Fala de pessoas e de dinheiro, nunca do sistema.
+
+1. **O fato, não o mecanismo.** A tela nunca explica como o Prumo funciona por dentro. "Não deu para simular: falta o percentual de um bem", nunca "O motor recusou este ensaio". "Inventário aberto em 12/03/2026. A família fica como estava nessa data."
+2. **Palavra do assessor.** Um nome só por conceito, o do glossário abaixo. Teste: um assessor diria essa palavra numa reunião com o cliente? Id de regra não vai no meio da frase: fica no botão "Ver regra A-5", na tabela de parcelas e no laudo.
+3. **Curto.** Uma ideia por frase, até ~15 palavras. Ajuda de uma linha, em cinza, embaixo do controle; o resto abre ao toque. Título é substantivo ("Pendências", "Quem recebe"); botão é verbo ("Confirmar mudança").
+4. **Pessoas primeiro, pelo primeiro nome** nas frases ("Ana recebe em 8 meses"); nome completo só onde a pessoa é identificada (placa da árvore, raia da régua, tabela). A morte se diz com respeito e sem rodeio: "Se Carlos faltasse hoje", "Se Bruno e Carlos faltarem juntos". O vínculo usa o gênero do cadastro ("Filha", "Neta, filha de Bruno", "Companheira, sem escritura").
+5. **Evitar nos textos:** travessão decorativo; dois-pontos em cadeia ou "Título: subtítulo" em frase; tríade retórica ("quem recebe, quando e quanto custa"); "não é X, é Y"; slogan ("o histórico só cresce"); pergunta retórica (exceção: a aba "E se fosse hoje?", que é a assinatura); exclamação; adjetivo vazio (simples, poderoso, inteligente, completo, robusto); "Aqui você pode", "Vamos", "Olá"; emoji; parênteses explicativos em toda frase; a tela falando da demonstração fora do carimbo FICTÍCIO e da faixa "Ver como".
+6. **Número e data à moda do Brasil:** "R$ 2,7 milhões", "R$ 151 mil", "R$ 126,8 milhões", "02/12/2026". Nunca centavos fora do cartório, nunca "R$ 151.200". Prazo: ano inteiro vira ano ("em até 3 anos"); o resto fica em meses ("18 a 36 meses"). Tudo isso sai de `formato.ts` (`reais`, `faixaDeReais`, `prazoPorExtenso`, `dataPorExtenso`): não formate à mão.
+7. **Vazio e erro dizem o que há ou o que fazer:** "Nenhuma pendência. Todos recebem no prazo." / "Falta o país de residência da Ana."
+8. **Teste final:** leia em voz alta. Se um assessor não falaria assim com o cliente, reescreva. Corte metade das palavras; se o sentido fica, corte de vez.
+
+### Glossário de tela (conceito → palavra na tela)
+| Conceito (domínio) | Na tela | Nunca na tela |
+|---|---|---|
+| Ensaio | aba **"E se fosse hoje?"**; no texto, **simulação** ("Simulação de 02/12/2026") | ensaio, motor, ensaiar |
+| Ficha da família | aba **Família** | ficha, Família e plano |
+| Versões do plano | aba **Plano**; "versão 1", "versão 2" por extenso | v1, v2 (fora de tabela estreita), Corrigir |
+| Herdeiro / beneficiário | **herdeiro**; bem com beneficiário designado: "vai direto para Helena" | beneficiário designado, indicado, beneficiário 2 |
+| Alerta | **pendência**; a grave é "pendência grave" | alerta, problema, quebrado, item |
+| Gravidade de um herdeiro | **Atrasa** · **Em risco** · **No prazo** | Prazo normal |
+| Estado do plano (carteira) | **A rever** (mudança por conferir) · **Pendência grave** · **Ok até a última mudança** | pode estar velho, quebrado, em dia |
+| Sinal, suspeita, evento de vida | **mudança**: "por conferir" (suspeita aberta) ou confirmada; aba **Mudanças** | sinal, suspeita, evento |
+| Último evento confirmado | **Última mudança** | último evento confirmado |
+| Checagem "e se" | **"Se alguém faltar junto com Carlos"**; cada futuro é um **caso** | futuro, quebra, morrer junto |
+| Caso sucessório | **inventário** (aberto, em andamento, pago); a aba continua **Cartório** | caso sucessório, caso |
+| Confirmador | **pessoa de confiança** | confirmador |
+| Saída executada | **pago** ("Pago em 02/01/2027"; "por portabilidade" só na tabela de saída) | executado |
+| Data-base | não aparece; a data fica no laudo ("Simulação de 02/12/2026") | data-base |
+| Partilha padrão | **regra do país A** ("Sem plano, vale a regra do país A") | partilha padrão |
 
 ## Como verificar
 Para cada tela nova, use o Chrome DevTools MCP:

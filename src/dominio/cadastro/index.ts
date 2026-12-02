@@ -9,6 +9,8 @@ export interface Pessoa {
   nascimento: string;
   /** Código do país onde a pessoa mora (A, B, C…). */
   residencia: string;
+  /** Só para a tela escrever o vínculo ("Filha", "Neta"). O motor não lê; sem ele, a forma fica neutra. */
+  genero?: "feminino" | "masculino";
 }
 
 /** Vínculo de uma pessoa com o titular. */
