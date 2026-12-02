@@ -17,7 +17,7 @@ export const PAPEIS: { id: Papel; rotulo: string; href: string; quem: string }[]
   { id: "titular", rotulo: "Titular", href: "#/titular", quem: "Carlos vê a própria herança" },
   { id: "herdeiro", rotulo: "Herdeiro", href: "#/indicado/ana", quem: "Ana recebe o aviso" },
   { id: "confirmador", rotulo: "Pessoa de confiança", href: "#/confirmador", quem: "confirma o falecimento" },
-  { id: "analista", rotulo: "Analista do cartório", href: "#/analista", quem: "decide o inventário" },
+  { id: "analista", rotulo: "Analista", href: "#/analista", quem: "decide o inventário no cartório" },
 ];
 
 /** A rota do endereço, ou null quando o hash é só uma âncora dentro da página (a tela fica onde está). */
