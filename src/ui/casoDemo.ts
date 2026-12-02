@@ -115,7 +115,7 @@ function aplicar(r: ResultadoCaso): void {
     publicar({ ...atual, retorno: { tipo: "recusa", texto: r.motivo } });
     return;
   }
-  const retorno = r.eventos.length === 0 ? { tipo: "nada-mudou" as const, texto: "Nada mudou: o caso já tinha esse registro, e cada pessoa conta uma vez." } : null;
+  const retorno = r.eventos.length === 0 ? { tipo: "nada-mudou" as const, texto: "Nada mudou. Cada pessoa conta uma vez." } : null;
   publicar({
     ...atual,
     caso: r.caso,

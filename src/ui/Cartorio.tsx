@@ -1,41 +1,57 @@
-// Cartório digital, na tela do assessor: o caso sucessório da família Rivera (FICTÍCIA).
-// A tela não decide nada: mostra o caso que o motor devolveu. As "alavancas" tracejadas simulam o que as
-// outras pessoas fariam (confirmar, contestar, passar o prazo); o motor aceita ou recusa, e diz por quê.
-import { useId, useState } from "react";
+// Cartório digital, na tela do assessor: o inventário da família Rivera (FICTÍCIA). No código e no domínio, é o
+// "caso sucessório"; na tela, "inventário" (glossário de docs/design.md). A tela não decide nada: mostra o caso que
+// o motor devolveu. As alavancas tracejadas simulam o que as outras pessoas fariam; o motor aceita ou recusa.
+import { type ReactNode, useId, useState } from "react";
 import { cartorioRivera } from "../dados";
 import type { Caso, Comando, EstadoCaso, EventoCaso, Familia, Plano, Regra } from "../dominio";
 import { abrirCasoDemo, adiantarDias, executar, nomeNoCaso, reiniciarCaso, useCasoDemo } from "./casoDemo";
-import { DecisaoDoCaso } from "./Decisao";
+import { Alavancas, DecisaoDoCaso } from "./Decisao";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
-import { dataLonga, diasEntre, eventoPorExtenso, faltasDoCaso, NOME_DO_CANAL, NOME_DO_ESTADO, resumoDoCaso } from "./formatoCartorio";
-import { dataPorExtenso, vinculoPorExtenso } from "./formato";
+import { diasEntre, ENTRADA_NA_ETAPA, eventoPorExtenso, faltasDoCaso, NOME_DO_CANAL, NOME_DO_ESTADO, resumoDoCaso } from "./formatoCartorio";
+import { dataPorExtenso, juntar, vinculoPorExtenso } from "./formato";
 
 const nomeDe = nomeNoCaso;
 const ETAPAS: EstadoCaso[] = ["aberto", "em-verificacao", "em-contestacao", "em-decisao", "executado"];
 /** Estados em que o caso acabou sem execução: o trilho fica tracejado. */
 const INTERROMPIDO: Partial<Record<EstadoCaso, string>> = { revogado: "Revogado", negado: "Negado" };
+/** Depois da verificação: o que já passou se recolhe, para a etapa atual ficar à vista. */
+const DEPOIS_DA_VERIFICACAO: EstadoCaso[] = ["em-contestacao", "em-decisao", "executado", "negado"];
+const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** Mostra o conteúdo inteiro ou, recolhido, atrás de um "Ver ..." que abre ao toque. */
+function Recolhivel({ recolhido, resumo, children }: { recolhido: boolean; resumo: string; children: ReactNode }) {
+  if (!recolhido) return <>{children}</>;
+  return (
+    <details className="recolhido">
+      <summary>{resumo}</summary>
+      {children}
+    </details>
+  );
+}
 
 export function Cartorio({ familia, plano, regras, data }: { familia: Familia; plano: Plano; regras: Regra[]; data: string }) {
   const demo = useCasoDemo();
   const [erroAbertura, setErroAbertura] = useState<string | null>(null);
+  const titular = nomeDe(familia.titular.id);
 
   if (!demo) {
     return (
       <section className="caso-vazio" aria-labelledby="caso-titulo">
         <h2 id="caso-titulo" className="caso__frase">
-          Não há caso sucessório aberto para a família {familia.nome}.
+          Nenhum inventário aberto para a família {familia.nome}.
         </h2>
-        <p className="caso__apoio">
-          Quando o titular falta, alguém da família pede a abertura. Cada herdeiro recebe um aviso, o óbito passa por verificação e
-          abre-se um prazo de contestação, tudo pela regra do país do titular.
-        </p>
-        <button
-          type="button"
-          className="alavanca alavanca--forte"
-          onClick={() => setErroAbertura(abrirCasoDemo(familia, plano, regras, data))}
-        >
-          Simular: óbito de {nomeDe(familia.titular.id)}; {nomeDe(cartorioRivera.solicitanteId)} pede a abertura
-        </button>
+        <p className="caso__apoio">Se {titular} faltar, a família abre o inventário por aqui.</p>
+        <Alavancas
+          principal={
+            <button
+              type="button"
+              className="alavanca alavanca--forte"
+              onClick={() => setErroAbertura(abrirCasoDemo(familia, plano, regras, data))}
+            >
+              {nomeDe(cartorioRivera.solicitanteId)} abre o inventário de {titular}
+            </button>
+          }
+        />
         {erroAbertura && (
           <p className="caso__retorno caso__retorno--recusa" role="status">
             {erroAbertura}
@@ -54,7 +70,7 @@ export function Cartorio({ familia, plano, regras, data }: { familia: Familia; p
       <section className="caso__topo" aria-labelledby="caso-titulo">
         <div>
           <p className="caso__estado">
-            Caso sucessório, {NOME_DO_ESTADO[caso.estado].toLowerCase()}
+            Inventário de {titular}, aberto em {dataPorExtenso(caso.abertoEm)}
           </p>
           <h2 id="caso-titulo" className="caso__frase">
             {resumoDoCaso(caso, nomeDe, dia)}
@@ -63,20 +79,20 @@ export function Cartorio({ familia, plano, regras, data }: { familia: Familia; p
             {retorno && (
               <>
                 {retorno.tipo === "recusa" ? <IconeAtencao /> : <IconeOk />}
-                {retorno.tipo === "recusa" ? `Recusado pelo motor: ${retorno.texto}` : retorno.texto}
+                {retorno.tipo === "recusa" ? `Recusado. ${retorno.texto}` : retorno.texto}
               </>
             )}
           </p>
         </div>
         <div className="caso__dia">
           <p>
-            Dia simulado do caso
+            Hoje na simulação
             <strong>
-              <time dateTime={dia}>{dataLonga(dia)}</time>
+              <time dateTime={dia}>{dataPorExtenso(dia)}</time>
             </strong>
           </p>
           <button type="button" className="alavanca" onClick={reiniciarCaso}>
-            Simular: reiniciar o caso
+            Recomeçar o inventário
           </button>
         </div>
       </section>
@@ -91,20 +107,22 @@ export function Cartorio({ familia, plano, regras, data }: { familia: Familia; p
           <Contestacao caso={caso} dia={dia} />
           <Avisos caso={caso} familia={familia} />
         </div>
-        <Registro eventos={eventos} />
+        <Registro eventos={eventos} recolhido={naDecisao} />
       </div>
 
       <p className="laudo">
-        Caso aberto em {dataPorExtenso(caso.abertoEm)} sobre o plano{" "}
-        {caso.planoVersao === null ? "padrão (sem plano)" : `versão ${caso.planoVersao}, travado enquanto o caso existir`}, pela regra{" "}
-        {caso.regra.id} versão {caso.regra.versao} (FICTÍCIA). Quem pede, quem confirma, quem decide e quem executa são pessoas
-        diferentes.
+        Aberto em {dataPorExtenso(caso.abertoEm)}.{" "}
+        {caso.planoVersao === null
+          ? `Sem plano, vale a regra do país ${familia.titular.residencia}.`
+          : `Plano versão ${caso.planoVersao}, travado até o fim do inventário.`}{" "}
+        Regra {caso.regra.id}, versão {caso.regra.versao}
+        {regra?.ficticia === false ? "" : ", FICTÍCIA"}.
       </p>
     </div>
   );
 }
 
-/** Os quatro estados do caso, com o peso do prumo pendurado no estado atual. Também aparece na página do herdeiro. */
+/** As cinco etapas do inventário, com o peso do prumo pendurado no estado atual. Também aparece na página do herdeiro. */
 export function Trilho({ caso, eventos }: { caso: Caso; eventos: EventoCaso[] }) {
   const atual = caso.estado === "pendente" ? "em-verificacao" : caso.estado;
   const posicao = ETAPAS.indexOf(atual as EstadoCaso);
@@ -119,7 +137,7 @@ export function Trilho({ caso, eventos }: { caso: Caso; eventos: EventoCaso[] })
     return "";
   };
   return (
-    <ol className={`trilho${revogado ? " trilho--revogado" : ""}`} aria-label="Andamento do caso">
+    <ol className={`trilho${revogado ? " trilho--revogado" : ""}`} aria-label="Andamento do inventário">
       {ETAPAS.map((e, i) => {
         const feito = !revogado && i < posicao;
         const aqui = !revogado && i === posicao;
@@ -132,9 +150,9 @@ export function Trilho({ caso, eventos }: { caso: Caso; eventos: EventoCaso[] })
             {aqui && <Peso />}
             <span className="trilho__marco" aria-hidden="true" />
             <span className="trilho__nome">
-              {aqui && caso.estado === "pendente" ? "Pendente" : NOME_DO_ESTADO[e]}
+              {aqui && caso.estado === "pendente" ? NOME_DO_ESTADO.pendente : NOME_DO_ESTADO[e]}
               {feito && <span className="so-leitor"> (concluído)</span>}
-              {aqui && <span className="so-leitor"> (estado atual)</span>}
+              {aqui && <span className="so-leitor"> (etapa atual)</span>}
             </span>
             <span className="trilho__data num">{legenda(e, i)}</span>
           </li>
@@ -156,10 +174,10 @@ const Peso = () => (
   </svg>
 );
 
-function Alavanca({ cmd, children }: { cmd: Comando; children: string }) {
+function Alavanca({ cmd, forte = false, children }: { cmd: Comando; forte?: boolean; children: string }) {
   return (
-    <button type="button" className="alavanca" onClick={() => executar(cmd)}>
-      Simular: {children}
+    <button type="button" className={`alavanca${forte ? " alavanca--forte" : ""}`} onClick={() => executar(cmd)}>
+      {children}
     </button>
   );
 }
@@ -171,13 +189,11 @@ function Item({
   titulo,
   detalhe,
   rotuloOk = "Feito",
-  children,
 }: {
   ok: boolean;
   titulo: string;
   detalhe: string;
   rotuloOk?: string;
-  children?: React.ReactNode;
 }) {
   return (
     <li className="pendencia pendencia--caso">
@@ -188,96 +204,109 @@ function Item({
       <div className="pendencia__corpo">
         <h3>{titulo}</h3>
         <p>{detalhe}</p>
-        {children && <div className="alavancas">{children}</div>}
       </div>
     </li>
   );
+}
+
+/** Os casos-limite de revogação e de plano travado: o cartório recusa e diz por quê. */
+function casosDeRevogacao(caso: Caso): ReactNode[] {
+  return [
+    <Alavanca key="vivo" cmd={{ tipo: "revogar", motivo: "O titular está vivo", por: caso.titularId, data: SEM_DATA }}>
+      {`${nomeDe(caso.titularId)} aparece vivo e revoga`}
+    </Alavanca>,
+    <Alavanca key="ana" cmd={{ tipo: "revogar", motivo: "Quero desfazer o inventário", por: "ana", data: SEM_DATA }}>
+      Ana tenta revogar
+    </Alavanca>,
+    <Alavanca key="plano" cmd={{ tipo: "versionar-plano", versao: (caso.planoVersao ?? 0) + 1, por: "assessor", data: SEM_DATA }}>
+      Assessor tenta mudar o plano
+    </Alavanca>,
+  ];
 }
 
 function Verificacao({ caso, regra }: { caso: Caso; regra: Regra | undefined }) {
   const [aberta, setAberta] = useState(false);
   const id = useId();
   const emVerificacao = ["aberto", "em-verificacao", "pendente"].includes(caso.estado);
+  const concluida = DEPOIS_DA_VERIFICACAO.includes(caso.estado);
   const solicitante = nomeDe(caso.solicitanteId);
   const confirmaram = caso.confirmacoes.map((c) => c.pessoaId);
-  const faltas = faltasDoCaso(caso, nomeDe);
+  const faltam = caso.confirmadores.filter((p) => !confirmaram.includes(p));
+  const confirmados = caso.confirmadores.filter((p) => confirmaram.includes(p));
   const procuracao = "Procuração da Ana para o representante no país B";
+  const pedidaProcuracao = caso.documentosPedidos.includes(procuracao);
+  const docsFaltando = caso.documentosExigidos.filter((d) => !caso.documentosRecebidos.includes(d));
+
+  // A ação seguinte da história fica à vista (a primeira em destaque); as recusas do cartório, nos casos-limite.
+  const proximas: { cmd: Comando; texto: string }[] = [
+    ...docsFaltando.map((d) => ({ cmd: { tipo: "enviar-documento", documento: d, por: caso.solicitanteId, data: SEM_DATA } as Comando, texto: `${solicitante} envia a ${minuscula(d)}` })),
+    ...(caso.biometria ? [] : [{ cmd: { tipo: "biometria", por: caso.solicitanteId, data: SEM_DATA } as Comando, texto: `${solicitante} faz a biometria` }]),
+    ...faltam.map((p) => ({ cmd: { tipo: "confirmar", por: p, data: SEM_DATA } as Comando, texto: `${nomeDe(p)} confirma` })),
+    ...(pedidaProcuracao ? [{ cmd: { tipo: "enviar-documento", documento: procuracao, por: "ana", data: SEM_DATA } as Comando, texto: "Ana envia a procuração" }] : []),
+  ];
+  const principal = proximas.map((p, i) => (
+    <Alavanca key={p.texto} forte={i === 0} cmd={p.cmd}>
+      {p.texto}
+    </Alavanca>
+  ));
+
+  const lista = (
+    <ul className="pendencias__lista">
+      {caso.documentosExigidos.map((d) => {
+        const ok = caso.documentosRecebidos.includes(d);
+        return <Item key={d} ok={ok} titulo={d} detalhe={ok ? "Recebida." : `${solicitante} envia pela página do inventário.`} />;
+      })}
+      <Item
+        ok={caso.biometria}
+        titulo={`Biometria de ${solicitante}`}
+        detalhe={caso.biometria ? "Conferida." : `${solicitante} confirma a própria identidade.`}
+      />
+      <Item
+        ok={confirmaram.length >= caso.confirmacoesExigidas}
+        titulo={`${Math.min(confirmaram.length, caso.confirmacoesExigidas)} de ${caso.confirmacoesExigidas} confirmações`}
+        detalhe={
+          `${juntar(caso.confirmadores.map(nomeDe))} podem confirmar. Bastam ${caso.confirmacoesExigidas}.` +
+          (confirmados.length > 0 ? ` ${juntar(confirmados.map(nomeDe))} já ${confirmados.length === 1 ? "confirmou" : "confirmaram"}.` : "")
+        }
+      />
+      {caso.documentosPedidos.length > 0 && (
+        <Item
+          ok={false}
+          titulo="Pedido do analista"
+          detalhe={`Falta ${juntar(caso.documentosPedidos.map((d) => `a ${minuscula(d)}`))}.`}
+        />
+      )}
+    </ul>
+  );
+
   return (
     <section className="caso__secao" aria-labelledby="caso-verificacao">
       <div className="secao__topo">
         <h2 id="caso-verificacao">Verificação do óbito</h2>
         <p className="secao__nota">
-          {faltas.length === 0 ? "Concluída" : `${caso.confirmacoes.length} de ${caso.confirmacoesExigidas} confirmações`}
+          {faltasDoCaso(caso, nomeDe).length === 0 ? "Concluída" : `${caso.confirmacoes.length} de ${caso.confirmacoesExigidas} confirmações`}
         </p>
       </div>
-      <ul className="pendencias__lista">
-        {caso.documentosExigidos.map((d) => {
-          const ok = caso.documentosRecebidos.includes(d);
-          return (
-            <Item key={d} ok={ok} titulo={d} detalhe={ok ? "Recebida e anexada ao caso." : `${solicitante} envia pela página do caso.`}>
-              {!ok && emVerificacao && (
-                <Alavanca cmd={{ tipo: "enviar-documento", documento: d, por: caso.solicitanteId, data: SEM_DATA }}>
-                  {`${solicitante} envia a ${d.toLowerCase()}`}
-                </Alavanca>
-              )}
-            </Item>
-          );
-        })}
-        <Item
-          ok={caso.biometria}
-          titulo={`Biometria de ${solicitante}`}
-          detalhe={caso.biometria ? "Conferida (simulada)." : "Quem pede a abertura confirma a própria identidade."}
-        >
-          {!caso.biometria && emVerificacao && (
-            <Alavanca cmd={{ tipo: "biometria", por: caso.solicitanteId, data: SEM_DATA }}>{`biometria de ${solicitante}`}</Alavanca>
+      <Recolhivel recolhido={concluida} resumo="Ver documentos e confirmações">
+        {lista}
+      </Recolhivel>
+      {emVerificacao && (
+        <Alavancas principal={principal}>
+          {confirmados.map((p) => (
+            <Alavanca key={p} cmd={{ tipo: "confirmar", por: p, data: SEM_DATA }}>
+              {`${nomeDe(p)} confirma de novo`}
+            </Alavanca>
+          ))}
+          <Alavanca cmd={{ tipo: "confirmar", por: caso.solicitanteId, data: SEM_DATA }}>{`${solicitante} tenta confirmar`}</Alavanca>
+          {/* A procuração só faz sentido quando a Ana mora no país B (mudança confirmada na aba Mudanças). */}
+          {caso.jurisdicoes.includes("B") && !pedidaProcuracao && !caso.documentosRecebidos.includes(procuracao) && (
+            <Alavanca cmd={{ tipo: "pedir-documento", documento: procuracao, por: caso.analistaId, data: SEM_DATA }}>
+              Analista pede a procuração da Ana
+            </Alavanca>
           )}
-        </Item>
-        <Item
-          ok={confirmaram.length >= caso.confirmacoesExigidas}
-          titulo={`Confirmações: ${Math.min(confirmaram.length, caso.confirmacoesExigidas)} de ${caso.confirmacoesExigidas}`}
-          detalhe={`Pessoas de confiança indicadas: ${caso.confirmadores
-            .map((p) => `${nomeDe(p)}${confirmaram.includes(p) ? " (confirmou)" : ""}`)
-            .join(", ")}. A mesma pessoa conta uma vez.`}
-        >
-          {emVerificacao && (
-            <>
-              {caso.confirmadores.map((p) => (
-                <Alavanca key={p} cmd={{ tipo: "confirmar", por: p, data: SEM_DATA }}>
-                  {`${nomeDe(p)} confirma${confirmaram.includes(p) ? " de novo" : ""}`}
-                </Alavanca>
-              ))}
-              <Alavanca cmd={{ tipo: "confirmar", por: caso.solicitanteId, data: SEM_DATA }}>{`${solicitante} tenta confirmar`}</Alavanca>
-            </>
-          )}
-        </Item>
-        {(caso.documentosPedidos.length > 0 || emVerificacao) && (
-          <Item
-            ok={caso.documentosPedidos.length === 0}
-            rotuloOk="Nenhum"
-            titulo="Pedidos do analista"
-            detalhe={
-              caso.documentosPedidos.length > 0
-                ? `Pendente: ${caso.documentosPedidos.join("; ")}.`
-                : "Nenhum documento extra pedido até agora."
-            }
-          >
-            {/* A procuração só faz sentido quando a Ana mora no país B (evento confirmado na aba Sinais). */}
-            {emVerificacao &&
-              caso.jurisdicoes.includes("B") &&
-              (caso.documentosPedidos.includes(procuracao) ? (
-                <Alavanca cmd={{ tipo: "enviar-documento", documento: procuracao, por: "ana", data: SEM_DATA }}>
-                  Ana envia a procuração
-                </Alavanca>
-              ) : (
-                !caso.documentosRecebidos.includes(procuracao) && (
-                  <Alavanca cmd={{ tipo: "pedir-documento", documento: procuracao, por: caso.analistaId, data: SEM_DATA }}>
-                    o analista pede a procuração da Ana
-                  </Alavanca>
-                )
-              ))}
-          </Item>
-        )}
-      </ul>
+          {casosDeRevogacao(caso)}
+        </Alavancas>
+      )}
       {regra && (
         <>
           <button
@@ -290,12 +319,12 @@ function Verificacao({ caso, regra }: { caso: Caso; regra: Regra | undefined }) 
             <span className="botao-regra__sinal" aria-hidden="true">
               §
             </span>
-            {aberta ? "Fechar a regra" : `Ler a regra ${regra.id}`}
+            {aberta ? `Fechar regra ${regra.id}` : `Ver regra ${regra.id}`}
           </button>
           <blockquote id={id} hidden={!aberta} className="citacao">
             <p className="citacao__fonte">
               Regra {regra.id}, versão {regra.versao}, país {regra.pais}
-              {regra.ficticia ? " (FICTÍCIA)" : ""}
+              {regra.ficticia ? ", FICTÍCIA" : ""}
             </p>
             <p>{regra.texto}</p>
           </blockquote>
@@ -309,68 +338,67 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
   const prazo = caso.prazoContestacaoAte;
   const aberta = caso.contestacoes.find((c) => c.decisao === "aberta");
   const noPrazo = caso.estado === "em-contestacao";
-  const encerrado = ["em-decisao", "executado", "negado", "revogado"].includes(caso.estado);
+  const correndo = noPrazo && !aberta && prazo !== null && dia <= prazo;
+  const n = caso.contestacoes.length;
   let situacao: string;
-  if (!prazo) situacao = `Abre quando a verificação terminar: ${caso.prazoContestacaoDias} dias para qualquer interessado contestar.`;
-  else if (noPrazo && !aberta) {
+  if (!prazo) situacao = `Depois da verificação, qualquer interessado tem ${caso.prazoContestacaoDias} dias para contestar.`;
+  else if (aberta) situacao = `O prazo fica parado até o analista decidir a contestação de ${nomeDe(aberta.pessoaId)}.`;
+  else if (noPrazo) {
     const faltam = diasEntre(dia, prazo);
     situacao =
-      faltam >= 0
-        ? `Até ${dataLonga(prazo)}: ${faltam === 0 ? "último dia" : `faltam ${faltam} dias`}.`
-        : `O prazo acabou em ${dataLonga(prazo)}; o caso pode seguir para decisão.`;
-  } else if (aberta) situacao = `Suspenso: ${nomeDe(aberta.pessoaId)} contestou ("${aberta.motivo}"). O prazo não se encerra até o analista decidir.`;
-  else situacao = `Prazo até ${dataLonga(prazo)}.`;
+      faltam > 0
+        ? `Prazo até ${dataPorExtenso(prazo)}. ${faltam === 1 ? "Falta 1 dia." : `Faltam ${faltam} dias.`}`
+        : faltam === 0
+          ? "Hoje é o último dia para contestar."
+          : `O prazo acabou em ${dataPorExtenso(prazo)}.`;
+  } else situacao = `Prazo encerrado em ${dataPorExtenso(prazo)}.`;
+
+  const principal: ReactNode = aberta ? (
+    <>
+      <Alavanca forte cmd={{ tipo: "decidir-contestacao", contestacao: aberta.numero, procedente: false, por: caso.analistaId, data: SEM_DATA }}>
+        Analista nega a contestação
+      </Alavanca>
+      <Alavanca cmd={{ tipo: "decidir-contestacao", contestacao: aberta.numero, procedente: true, por: caso.analistaId, data: SEM_DATA }}>
+        Analista aceita a contestação
+      </Alavanca>
+    </>
+  ) : correndo ? (
+    <button type="button" className="alavanca alavanca--forte" onClick={() => adiantarDias(caso.prazoContestacaoDias + 1)}>
+      Passar {caso.prazoContestacaoDias + 1} dias
+    </button>
+  ) : (
+    <Alavanca forte cmd={{ tipo: "encerrar-prazo", data: SEM_DATA }}>
+      Encerrar o prazo
+    </Alavanca>
+  );
 
   return (
     <section className="caso__secao" aria-labelledby="caso-contestacao">
       <div className="secao__topo">
-        <h2 id="caso-contestacao">Contestação e revogação</h2>
-        <p className="secao__nota">{caso.contestacoes.length === 0 ? "Nenhuma contestação" : `${caso.contestacoes.length} contestação(ões)`}</p>
+        <h2 id="caso-contestacao">Contestações</h2>
+        <p className="secao__nota">{n === 0 ? "Nenhuma" : n === 1 ? "1 contestação" : `${n} contestações`}</p>
       </div>
       <p className="caso__texto">{situacao}</p>
-      {caso.contestacoes.length > 0 && (
+      {n > 0 && (
         <ul className="caso__contestacoes">
           {caso.contestacoes.map((c) => (
             <li key={c.numero}>
-              <span className="num">{dataPorExtenso(c.data)}</span> {nomeDe(c.pessoaId)}: "{c.motivo}".{" "}
+              <span className="num">{dataPorExtenso(c.data)}</span>, {nomeDe(c.pessoaId)} contestou: "{c.motivo}".{" "}
               <b>{c.decisao === "aberta" ? "Com o analista" : c.decisao === "procedente" ? "Aceita" : "Negada"}</b>
             </li>
           ))}
         </ul>
       )}
-      {!encerrado && (
-        <div className="alavancas">
-          {noPrazo && !aberta && (
+      {noPrazo && (
+        <Alavancas principal={principal}>
+          {correndo && (
             <Alavanca cmd={{ tipo: "contestar", motivo: "Quero conferir a certidão de óbito", por: "ana", data: SEM_DATA }}>
               Ana contesta
             </Alavanca>
           )}
-          {noPrazo && (
-            <>
-              <button type="button" className="alavanca" onClick={() => adiantarDias(caso.prazoContestacaoDias + 1)}>
-                Simular: passar {caso.prazoContestacaoDias + 1} dias
-              </button>
-              <Alavanca cmd={{ tipo: "encerrar-prazo", data: SEM_DATA }}>encerrar o prazo</Alavanca>
-            </>
-          )}
-          {aberta && (
-            <>
-              <Alavanca cmd={{ tipo: "decidir-contestacao", contestacao: aberta.numero, procedente: false, por: caso.analistaId, data: SEM_DATA }}>
-                o analista nega a contestação
-              </Alavanca>
-              <Alavanca cmd={{ tipo: "decidir-contestacao", contestacao: aberta.numero, procedente: true, por: caso.analistaId, data: SEM_DATA }}>
-                o analista aceita a contestação
-              </Alavanca>
-            </>
-          )}
-          <Alavanca cmd={{ tipo: "revogar", motivo: "O titular está vivo", por: caso.titularId, data: SEM_DATA }}>
-            {`${nomeDe(caso.titularId)} aparece vivo e revoga`}
-          </Alavanca>
-          <Alavanca cmd={{ tipo: "revogar", motivo: "Quero desfazer o caso", por: "ana", data: SEM_DATA }}>Ana tenta revogar</Alavanca>
-          <Alavanca cmd={{ tipo: "versionar-plano", versao: (caso.planoVersao ?? 0) + 1, por: "assessor", data: SEM_DATA }}>
-            o assessor tenta corrigir o plano
-          </Alavanca>
-        </div>
+          {correndo && <Alavanca cmd={{ tipo: "encerrar-prazo", data: SEM_DATA }}>Encerrar o prazo antes da hora</Alavanca>}
+          {casosDeRevogacao(caso)}
+        </Alavancas>
       )}
     </section>
   );
@@ -380,9 +408,9 @@ function Avisos({ caso, familia }: { caso: Caso; familia: Familia }) {
   return (
     <section className="caso__secao" aria-labelledby="caso-avisos">
       <div className="secao__topo">
-        <h2 id="caso-avisos">Herdeiros avisados</h2>
+        <h2 id="caso-avisos">Avisos</h2>
         <p className="secao__nota">
-          {caso.avisos.length} de {caso.herdeiros.length}, um aviso por pessoa
+          {caso.avisos.length} de {caso.herdeiros.length} herdeiros
         </p>
       </div>
       <div className="rolavel">
@@ -391,7 +419,7 @@ function Avisos({ caso, familia }: { caso: Caso; familia: Familia }) {
             <tr>
               <th scope="col">Herdeiro</th>
               <th scope="col">Vínculo</th>
-              <th scope="col">Aviso</th>
+              <th scope="col">Avisado em</th>
               <th scope="col">
                 <span className="so-leitor">Página do herdeiro</span>
               </th>
@@ -419,28 +447,26 @@ function Avisos({ caso, familia }: { caso: Caso; familia: Familia }) {
   );
 }
 
-function Registro({ eventos }: { eventos: EventoCaso[] }) {
+function Registro({ eventos, recolhido }: { eventos: EventoCaso[]; recolhido: boolean }) {
   return (
     <section className="caso__secao caso__registro" aria-labelledby="caso-registro">
       <div className="secao__topo">
-        <h2 id="caso-registro">Registro do caso</h2>
-        <p className="secao__nota">{eventos.length} eventos</p>
+        <h2 id="caso-registro">Histórico do inventário</h2>
+        <p className="secao__nota">{eventos.length === 1 ? "1 registro" : `${eventos.length} registros`}</p>
       </div>
-      <ol className="registro">
-        {eventos.map((e, i) => (
-          <li key={i} className="registro__item">
-            <span className="registro__data num">{dataPorExtenso(e.data)}</span>
-            <span>
-              {eventoPorExtenso(e, nomeDe)}
-              {e.de !== null && e.de !== e.para && (
-                <span className="registro__mudanca">
-                  Estado: {NOME_DO_ESTADO[e.para].toLowerCase()}
-                </span>
-              )}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <Recolhivel recolhido={recolhido} resumo="Ver o histórico">
+        <ol className="registro">
+          {eventos.map((e, i) => (
+            <li key={i} className="registro__item">
+              <span className="registro__data num">{dataPorExtenso(e.data)}</span>
+              <span>
+                {eventoPorExtenso(e, nomeDe)}
+                {e.de !== null && e.de !== e.para && <span className="registro__mudanca">{ENTRADA_NA_ETAPA[e.para]}</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Recolhivel>
     </section>
   );
 }
