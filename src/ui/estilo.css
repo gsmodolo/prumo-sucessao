@@ -523,6 +523,13 @@ input {
   text-decoration: none;
   color: var(--tinta-2);
 }
+/* No toque, o nome da raia e o estado que leva à pendência têm alvo de 44 px (como a carteira). */
+@media (pointer: coarse) {
+  .raia__nome,
+  a.estado {
+    min-height: 44px;
+  }
+}
 .raia__vinculo {
   font-size: 13px;
   color: var(--tinta-2);
