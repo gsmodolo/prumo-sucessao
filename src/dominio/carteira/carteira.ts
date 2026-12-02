@@ -8,17 +8,21 @@ import type { Familia, Plano } from "../cadastro";
 import { type Alerta, EnsaioImpossivel, ensaiar } from "../ensaio";
 import type { Regra } from "../regras";
 
-export type EstadoDoPlano = "pode-estar-velho" | "quebrado" | "ok-ate-ultimo-evento";
+/** `sem-plano`: a família foi cadastrada e ainda não tem plano; o ensaio usa a regra do país do titular. */
+export type EstadoDoPlano = "sem-plano" | "pode-estar-velho" | "quebrado" | "ok-ate-ultimo-evento";
 
 export interface FamiliaNaCarteira {
   familia: Familia;
-  plano: Plano;
-  /** Data ISO da versão vigente do plano. */
-  planoDesde: string;
+  /** null: a família ainda não tem plano. */
+  plano: Plano | null;
+  /** Data ISO da versão vigente do plano; null sem plano. */
+  planoDesde: string | null;
   /** Data ISO do último evento de vida confirmado; null se nenhum desde o plano. */
   ultimoEvento: string | null;
   /** Sinais que chegaram e ninguém conferiu, mais as suspeitas ainda abertas. */
   sinaisPendentes: number;
+  /** Data ISO em que o assessor cadastrou a família na carteira (só nas cadastradas pela tela). */
+  cadastradaEm?: string;
 }
 
 export interface LinhaDaCarteira {
@@ -31,9 +35,10 @@ export interface LinhaDaCarteira {
   alertasGraves: number;
   pontosDeAtencao: number;
   sinaisPendentes: number;
-  planoVersao: number;
-  planoDesde: string;
+  planoVersao: number | null;
+  planoDesde: string | null;
   ultimoEvento: string | null;
+  cadastradaEm: string | null;
 }
 
 export interface Carteira {
@@ -82,6 +87,10 @@ export function avaliarFamilia(entrada: FamiliaNaCarteira, regras: readonly Regr
     estado = "pode-estar-velho";
     motivo = `${plural(sinaisPendentes, "mudança por conferir", "mudanças por conferir")}.`;
     if (nGraves > 0) motivo += ` Já há ${plural(nGraves, "pendência grave", "pendências graves")}.`;
+  } else if (!plano && !impossivel) {
+    estado = "sem-plano";
+    motivo = `Sem plano. Vale a regra do país ${familia.titular.residencia}.`;
+    if (graves.length > 0) motivo += ` Já há ${plural(graves.length, "pendência grave", "pendências graves")}.`;
   } else if (impossivel) {
     estado = "quebrado";
     motivo = `Não deu para simular. ${impossivel}`;
@@ -107,18 +116,19 @@ export function avaliarFamilia(entrada: FamiliaNaCarteira, regras: readonly Regr
     alertasGraves: nGraves,
     pontosDeAtencao: atencao.length,
     sinaisPendentes,
-    planoVersao: plano.versao,
+    planoVersao: plano?.versao ?? null,
     planoDesde: entrada.planoDesde,
     ultimoEvento: entrada.ultimoEvento,
+    cadastradaEm: entrada.cadastradaEm ?? null,
   };
 }
 
 export function avaliarCarteira(entradas: readonly FamiliaNaCarteira[], regras: readonly Regra[], data: string): Carteira {
   const linhas = entradas.map((e) => avaliarFamilia(e, regras, data));
-  const contagem: Record<EstadoDoPlano, number> = { "pode-estar-velho": 0, quebrado: 0, "ok-ate-ultimo-evento": 0 };
+  const contagem: Record<EstadoDoPlano, number> = { "sem-plano": 0, "pode-estar-velho": 0, quebrado: 0, "ok-ate-ultimo-evento": 0 };
   for (const l of linhas) contagem[l.estado] += 1;
-  // O título conta quem pede atenção (mudança por conferir ou pendência grave), o mesmo número do filtro da tela.
-  const atencao = contagem["pode-estar-velho"] + contagem.quebrado;
+  // O título conta quem pede atenção (sem plano, mudança por conferir ou pendência grave), o mesmo número do filtro da tela.
+  const atencao = linhas.length - contagem["ok-ate-ultimo-evento"];
   const resumo =
     atencao === 0
       ? `Nenhuma das ${linhas.length} famílias pede atenção.`

@@ -31,6 +31,12 @@ describe("validador de regra", () => {
     if (!r.ok) expect(r.erros.join(" ")).toMatch(/efeito/);
   });
 
+  it("recusa, sem quebrar, um tipo de efeito que nem texto é (contraexemplo do fast-check, CI de 02/12)", () => {
+    const r = validarRegra({ ...representanteB, efeito: { tipo: { toString: 0 } } });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erros.join(" ")).toMatch(/efeito.tipo desconhecido/);
+  });
+
   it("recusa faixa com mínimo maior que o máximo", () => {
     const efeito = { ...representanteB.efeito, prazoExtraMeses: { min: 6, max: 3 } };
     expect(validarRegra({ ...representanteB, efeito }).ok).toBe(false);

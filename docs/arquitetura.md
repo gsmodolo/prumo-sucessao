@@ -25,7 +25,7 @@ flowchart LR
 ## Contextos e interfaces (o desenho exato sai do TDD de cada fatia)
 | Contexto | Interface pública prevista | Invariantes | Depende de |
 |---|---|---|---|
-| cadastro | versionar o plano: (plano, mudança) → nova versão ou recusa | 1, 5, 10 | nada |
+| cadastro | `cadastrarFamilia(rascunho, regras, data)` → família ou recusas; versionar o plano: (plano, mudança) → nova versão ou recusa | 1, 5, 10, 14 | regras |
 | regras | validar uma regra ou proposta (JSON) | 7, 11 | nada |
 | ensaio | `ensaiar(família, plano, regras, data)` → recebimentos e alertas | 7 | cadastro, regras |
 | sinais | confirmar ou descartar uma suspeita; a porta `ExtratorDeSuspeitas` | 2 | cadastro |
@@ -57,7 +57,8 @@ Também roda no CI: `npm run licencas`, que falha com qualquer dependência fora
 ## Estado comum da demo (fatia 9; base da fatia 12)
 - **Uma fonte só:** `src/ui/estadoDaDemo.ts` (`useEstadoDaDemo`, chamado no `Raiz`) guarda as leis propostas e devolve as **regras em vigor** (`aplicarPropostas(regrasDemo, propostas)`); o `Raiz` as passa por parâmetro à carteira, à ficha (`App`) e à página do herdeiro. Nenhuma tela importa `regrasDemo`. As famílias da carteira vêm de `lerEntradasDaCarteira()` (`src/ui/carteiraDemo.ts`), relidas a cada troca de tela: é ali que entram as famílias cadastradas.
 - **Armazenamento:** `src/adaptadores/armazenamento.ts` (`ler`, `lerConferido`, `gravar`, todos com um `Guarda` injetável para teste e try/catch). Chaves `prumo:<nome>:v<n>`; dado que não passa na conferência volta ao seed. As leis ficam em `prumo:leis:v1` (`src/adaptadores/leis.ts`), refeitas pelo motor ao carregar.
-- **"Reiniciar demo"** apaga toda chave `prumo:` (menos o segredo do cartório): leis e o que vier depois com o mesmo prefixo.
+- **"Reiniciar demo"** apaga toda chave `prumo:` (menos o segredo do cartório): leis, famílias cadastradas e o que vier depois com o mesmo prefixo.
+- **Famílias cadastradas (fatia 12):** `src/adaptadores/familias.ts`, chave `prumo:familias:v1`. Guarda só o rascunho, a data do cadastro, o plano da versão 1 e as correções; ao carregar, cada família passa de novo por `cadastrarFamilia`, `iniciarHistorico` e `versionar` (a adulterada fica de fora, as outras ficam). `lerEntradasDaCarteira(regras)` as acrescenta à carteira. Rotas: `#/nova-familia` (cadastro em 3 passos, `NovaFamilia.tsx`) e `#/familia/<código>` (`FichaCadastrada.tsx`: "E se fosse hoje?", Família e Plano; mudanças, cartório e auditoria seguem só na Rivera). O cabeçalho da ficha é o mesmo componente nas duas (`CabecalhoDaFamilia.tsx`). Recarregar numa âncora da carteira (`#familia-holanda`) abre a carteira (`rotaDaAncora`).
 
 ## Execução e deploy
 - **Navegador:** o estado fica em memória, salvo em `localStorage` por um adaptador. "Reiniciar demo" recarrega o seed.

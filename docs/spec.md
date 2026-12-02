@@ -25,7 +25,7 @@
   - os papéis do cartório: confirmadores, analista e estrutura.
 
 ## 3. O que o sistema faz (escopo)
-1. **Carteira.** A lista de famílias do assessor, cada uma com o estado do plano e a frase "último evento confirmado em [data]". O sistema nunca diz "plano em dia".
+1. **Carteira.** A lista de famílias do assessor, cada uma com o estado do plano e a frase "último evento confirmado em [data]". O sistema nunca diz "plano em dia". O assessor cadastra uma **família nova** em 3 passos (pessoas, bens, plano opcional); ela entra "sem plano", com "Cadastro em [data]", e já abre na simulação.
 2. **Ficha da família.** Pessoas, vínculos (inclusive união com ou sem escritura), bens com o país de cada um e o plano versionado: beneficiários com %, instruções, tutores em ordem.
 3. **Ensaio "e se fosse hoje?".** O motor de regras roda **sem LLM**, pela função `ensaiar(família, plano, regras, data)`. Para cada herdeiro, ele mostra:
    - o que a pessoa recebe;
@@ -73,7 +73,7 @@
 ## 6. Rastreabilidade (D-6 "Esperado" → função → teste → evidência)
 | Esperado D-6 | Função | Teste | Evidência |
 |---|---|---|---|
-| Cadastro de beneficiários, %, instruções, histórico | Ficha + plano versionado | soma ≠ 100% é recusada; beneficiário duplicado é recusado; versão nova preserva a anterior | Tela da ficha, histórico |
+| Cadastro de beneficiários, %, instruções, histórico | Ficha + plano versionado; cadastro de família nova (`cadastrarFamilia`) | soma ≠ 100% é recusada; beneficiário duplicado é recusado; versão nova preserva a anterior; `cadastro/cadastrar.test.ts` (cada recusa com campo e motivo); `cadastro/cadastrar.propriedades.test.ts` (inv. 14: família aceita sempre se ensaia, sem plano e com plano válido, 1000 casos cada); `adaptadores/familias.test.ts` (recarregar mantém família e versões; reiniciar apaga) | Tela da ficha, histórico; `docs/prints/fatia-12-cadastro-recusa-desktop.webp`, `docs/prints/fatia-12-carteira-sem-plano-desktop.webp`, `docs/prints/fatia-12-ensaio-familia-nova-desktop.webp` |
 | Comunicação do evento, beneficiário que não sabia | Caso → aviso ao herdeiro (canal: assessor, e-mail ou app simulados) + página de entrada sem conta | Todo herdeiro do plano recebe exatamente 1 aviso | Tela "você foi indicado" |
 | Verificação: documentos, biometria simulada, 2 de 3, contestação | Estados do caso | **A mesma pessoa conta 1**; confirmações simultâneas → 1 decisão; contestação × revogação concorrentes → estado consistente | Testes de propriedade |
 | Máquina de jurisdições + parecer com justificativa | Regras como dado (A, B, C) + parecer citando regra e versão | Cada parecer cita uma regra existente; país C entra **sem mudar código** | Tela do parecer, regras em JSON |

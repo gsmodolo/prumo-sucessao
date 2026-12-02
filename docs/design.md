@@ -81,7 +81,7 @@ Vale para **todo texto de tela**. O código e o `dominio.md` mantêm os nomes do
 | Herdeiro / beneficiário | **herdeiro**; bem com beneficiário designado: "vai direto para Helena" | beneficiário designado, indicado, beneficiário 2 |
 | Alerta | **pendência**; a grave é "pendência grave" | alerta, problema, quebrado, item |
 | Gravidade de um herdeiro | **Atrasa** · **Em risco** · **No prazo** | Prazo normal |
-| Estado do plano (carteira) | **A rever** (mudança por conferir) · **Pendência grave** · **Ok até a última mudança** | pode estar velho, quebrado, em dia |
+| Estado do plano (carteira) | **Sem plano** (família cadastrada, plano ainda não feito; ícone tracejado) · **A rever** (mudança por conferir) · **Pendência grave** · **Ok até a última mudança** | pode estar velho, quebrado, em dia |
 | Sinal, suspeita, evento de vida | **mudança**: "por conferir" (suspeita aberta) ou confirmada; aba **Mudanças** | sinal, suspeita, evento |
 | Último evento confirmado | **Última mudança** | último evento confirmado |
 | Checagem "e se" | **"Se alguém faltar junto com Carlos"**; cada futuro é um **caso** | futuro, quebra, morrer junto |

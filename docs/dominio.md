@@ -24,7 +24,8 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Sinal** | Algo que pode indicar mudança de vida. Fonte: `suitability`, `reunião`, `cliente`, `lei` |
 | **Suspeita** | Um evento de vida **possível**, extraído de um sinal, com o trecho de origem. Nunca altera nada sozinha |
 | **Evento de vida** | Uma suspeita **confirmada pelo assessor**. Dispara um novo ensaio. Gera "último evento confirmado em [data]" |
-| **Carteira** | As famílias de um assessor, cada uma com o estado do plano: `ok-até-último-evento` · `pode-estar-velho` · `quebrado` |
+| **Carteira** | As famílias de um assessor, cada uma com o estado do plano: `sem-plano` · `ok-até-último-evento` · `pode-estar-velho` · `quebrado` |
+| **Cadastro de família** | O rascunho que o assessor preenche (titular, pessoas com o vínculo, bens). `cadastrarFamilia` o aceita como **Família** ou o recusa com **recusas**, cada uma com o campo e o motivo |
 | **Caso sucessório** | A execução no cartório depois do óbito (simulado) |
 | **Confirmador** | Uma das pessoas de confiança indicadas, que confirma o óbito. **A mesma pessoa conta 1**; quem pediu a abertura não confirma |
 | **Contestação** | Uma objeção feita dentro do prazo da regra. Suspende o caso |
@@ -92,6 +93,10 @@ Precisões (fatia 9, `src/dominio/regras/proposta.ts` e `src/dominio/carteira/ca
 - **Regras em vigor** = as de partida + as das propostas aprovadas, na ordem (`aplicarPropostas`). Pendente e recusada não contam.
 - **Reensaiar a carteira** (`reensaiarCarteira`): uma família mudou quando muda o que alguém recebe, quando, quanto custa ou alguma pendência. A lista de regras vigentes do ensaio não conta, porque ela muda para todos quando entra uma lei.
 
+Precisões (fatia 12, `src/dominio/cadastro/cadastrar.ts`):
+- **O cadastro recusa o que o motor não sabe ensaiar**, olhando só as regras em vigor na data: pessoa que mora em país sem regra; titular em país sem `partilha-padrao`; bem em país sem `prazo-de-recebimento` para o tipo dele (previdência com designação precisa também da regra sem designação, porque a designação cai se a pessoa faltar); nenhum cônjuge, companheiro ou filho; mais de um cônjuge ou companheiro; neto sem um filho cadastrado de quem venha; designação fora da família, do titular ou em bem que não é previdência; ids repetidos; nome ou descrição vazios; data que não existe ou no futuro; valor ≤ 0; nenhum bem.
+- **Família cadastrada nasce sem plano.** Na carteira, o estado é `sem-plano` (pede atenção) e a última mudança é a data do cadastro. O plano nasce como versão 1 (`iniciarHistorico`) e depois só cresce (`versionar`).
+
 ## Eventos
 `PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `DocumentoRecebido` · `BiometriaConfirmada` · `ConfirmaçãoRecebida` · `DocumentoPedido` · `VerificacaoConcluida` · `ContestaçãoAberta` · `ContestacaoDecidida` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`
 
@@ -109,3 +114,4 @@ Precisões (fatia 9, `src/dominio/regras/proposta.ts` e `src/dominio/carteira/ca
 11. Uma jurisdição nova entra como dado (regras aprovadas), sem mudar código.
 12. Todo herdeiro do plano recebe exatamente um aviso por caso.
 13. Nenhuma transferência acontece fora das regras.
+14. Toda família aceita pelo cadastro pode ser ensaiada: sem plano, e com qualquer plano válido (invariante 1), `ensaiar` e `checar` não lançam erro.
