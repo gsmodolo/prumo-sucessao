@@ -3,7 +3,7 @@
 // no mês em que o último termina de receber) e as pendências, cada uma citando a regra.
 // Os textos de explicação vêm do motor; aqui só se arruma, se desenha e se escreve faixa.
 import { type CSSProperties, Fragment, type JSX, type ReactNode, useId, useMemo, useState } from "react";
-import type { Alerta, Citacao, Ensaio, Familia, Recebimento, Regra } from "../dominio";
+import type { Alerta, Checagem, Checagens, Citacao, Ensaio, Familia, Recebimento, Regra } from "../dominio";
 import { IconeAtencao, IconeOk, IconeRisco, IconeSeta } from "./Icones";
 import {
   agruparPorPrazo,
@@ -21,7 +21,7 @@ import {
 } from "./formato";
 
 export type Modo = Ensaio["modo"];
-type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
+type Resultado = { ok: true; ensaio: Ensaio; checagens: Checagens } | { ok: false; motivo: string };
 type Estado = "ok" | Alerta["gravidade"];
 
 const mesma = (a: Citacao, b: Citacao) => a.id === b.id && a.versao === b.versao;
@@ -71,6 +71,7 @@ export function EnsaioDaFamilia({ resultados, modo, aoTrocarModo, familia, plano
             destaque={destaque}
           />
           <Pendencias ensaio={resultado.ensaio} familia={familia} regraDe={regraDe} aoDestacar={setDestaque} />
+          <MorteSimultanea checagens={resultado.checagens} familia={familia} regraDe={regraDe} aoDestacar={setDestaque} />
           <Laudo ensaio={resultado.ensaio} data={data} planoVersao={planoVersao} regraDe={regraDe} />
         </>
       ) : (
@@ -416,7 +417,10 @@ const regrasDasParcelas = (r: Recebimento): Citacao[] =>
     .filter((c, i, todas) => todas.findIndex((x) => mesma(x, c)) === i)
     .sort((a, b) => a.id.localeCompare(b.id, "pt-BR", { numeric: true }));
 
-const idDaPendencia = (a: Alerta) => `pendencia-${a.tipo}-${a.herdeiroId}`;
+/** Um alerta do ensaio de hoje ou uma checagem "e se" que quebrou: a tela mostra os dois do mesmo jeito. */
+type Item = Pick<Alerta, "gravidade" | "herdeiroId" | "regra" | "explicacao"> & { tipo: string };
+
+const idDaPendencia = (a: Item) => `pendencia-${a.tipo}-${a.herdeiroId}`;
 
 function Pendencias({
   ensaio,
@@ -467,9 +471,12 @@ function Pendencia({
   regra,
   documentos,
   aoDestacar,
+  titulo,
 }: {
-  alerta: Alerta;
+  alerta: Item;
   nome: string;
+  /** Quando a pendência é de um futuro, e não de hoje, o título diz qual é o futuro. */
+  titulo?: string;
   regra: Regra | undefined;
   documentos: string[];
   aoDestacar: (herdeiroId: string | null) => void;
@@ -494,7 +501,7 @@ function Pendencia({
       </span>
       <div className="pendencia__corpo">
         <h3>
-          {nome}: {regra?.titulo ?? `regra ${alerta.regra.id} (texto indisponível)`}
+          {titulo ?? nome}: {regra?.titulo ?? `regra ${alerta.regra.id} (texto indisponível)`}
         </h3>
         <p>{alerta.explicacao}</p>
         {documentos.length > 0 && (
@@ -537,6 +544,64 @@ function Pendencia({
     </li>
   );
 }
+
+/**
+ * As checagens "e se": o motor refaz o ensaio em cada futuro em que o titular morre no mesmo evento que outra
+ * pessoa da família. Só o que quebra aparece, como pendência citando a regra; se nada quebra, uma linha diz quantos
+ * futuros foram conferidos.
+ */
+function MorteSimultanea({
+  checagens: { futuros, quebradas },
+  familia,
+  regraDe,
+  aoDestacar,
+}: {
+  checagens: Checagens;
+  familia: Familia;
+  regraDe: (c: Citacao) => Regra | undefined;
+  aoDestacar: (herdeiroId: string | null) => void;
+}) {
+  if (futuros === 0) return null;
+  const quebram = new Set(quebradas.flatMap((q: Checagem) => q.morremJunto)).size;
+  const titular = familia.titular.nome;
+  return (
+    <section className="pendencias" aria-labelledby="titulo-e-se">
+      <div className="secao__topo">
+        <h2 id="titulo-e-se">E se alguém morrer junto?</h2>
+        <p className="secao__nota">
+          {quebram === 0
+            ? `${futuros} ${futuros === 1 ? "futuro conferido" : "futuros conferidos"}`
+            : `${quebram} de ${futuros} futuros ${quebram === 1 ? "quebra" : "quebram"} o plano`}
+        </p>
+      </div>
+      {quebradas.length === 0 ? (
+        <p className="vazio">
+          <IconeOk />
+          <span className="vazio__texto">
+            O motor refez o ensaio com {titular} morrendo no mesmo evento que cada pessoa da família, uma de cada vez. Nenhum
+            desses futuros cria atraso novo.
+          </span>
+        </p>
+      ) : (
+        <ol className="pendencias__lista">
+          {quebradas.map((q) => (
+            <Pendencia
+              key={`${q.tipo}-${q.herdeiroId}`}
+              alerta={{ ...q, tipo: `e-se-${q.tipo}` }}
+              nome={nomeNaFamilia(familia, q.herdeiroId)}
+              regra={regraDe(q.regra)}
+              documentos={[]}
+              aoDestacar={aoDestacar}
+              titulo={`Se ${ouEntre(q.morremJunto.map((id) => nomeNaFamilia(familia, id)))} morrer junto`}
+            />
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+const ouEntre = (nomes: string[]) => (nomes.length > 1 ? `${nomes.slice(0, -1).join(", ")} ou ${nomes.at(-1)}` : (nomes[0] ?? ""));
 
 /** O rodapé de laudo: com que data, plano e regras este ensaio foi calculado. É o que a auditoria pede. */
 function Laudo({

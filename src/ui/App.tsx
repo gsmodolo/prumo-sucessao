@@ -6,12 +6,16 @@ import { hoje } from "../adaptadores/relogio";
 import { carregarSinais, guardarSinais } from "../adaptadores/sinais";
 import { anotacaoReuniaoRivera, dataPlanoRiveraV1, familiaRiveraCadastrada, planoRiveraV1, regrasDemo } from "../dados";
 import {
+  type Checagens,
   type Ensaio,
   EnsaioImpossivel,
+  type Familia,
+  type Plano,
   type Historico,
   type Mudanca,
   type Sinais as EstadoSinais,
   aplicarEventos,
+  checar,
   ensaiar,
   planoTravado,
   sinaisVazios,
@@ -32,11 +36,12 @@ import { dataPorExtenso, idadeEm, reais } from "./formato";
 // O fast-check e os geradores só baixam quando a aba Provas abre.
 const Provas = lazy(() => import("./Provas"));
 
-export type Resultado = { ok: true; ensaio: Ensaio } | { ok: false; motivo: string };
+export type Resultado = { ok: true; ensaio: Ensaio; checagens: Checagens } | { ok: false; motivo: string };
 
-function tentar(fazer: () => Ensaio): Resultado {
+/** O ensaio de hoje e, por trás, as checagens "e se" sobre os mesmos fatos, plano e regras. */
+function tentar(familia: Familia, plano: Plano | null, data: string): Resultado {
   try {
-    return { ok: true, ensaio: fazer() };
+    return { ok: true, ensaio: ensaiar(familia, plano, regrasDemo, data), checagens: checar(familia, plano, regrasDemo, data) };
   } catch (erro) {
     if (erro instanceof EnsaioImpossivel) return { ok: false, motivo: erro.message };
     throw erro;
@@ -110,8 +115,8 @@ export function App({ papel = "assessor", abaInicial = "ensaio", abas }: { papel
 
   const resultados = useMemo<Record<Modo, Resultado>>(
     () => ({
-      "com-plano": tentar(() => ensaiar(familia, plano, regrasDemo, data)),
-      "sem-plano": tentar(() => ensaiar(familia, null, regrasDemo, data)),
+      "com-plano": tentar(familia, plano, data),
+      "sem-plano": tentar(familia, null, data),
     }),
     [familia, plano, data],
   );

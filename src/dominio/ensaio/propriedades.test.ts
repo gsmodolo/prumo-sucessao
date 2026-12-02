@@ -1,7 +1,7 @@
-// Propriedades do ensaio (fast-check). numRuns: 200 em cada uma.
+// Propriedades do ensaio (fast-check). numRuns: 200 em cada uma, também nas checagens "e se".
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { type Bem, type Citacao, type Familia, type Plano, type Regra, type Vinculo, ensaiar } from "../index";
+import { type Bem, type Citacao, type Familia, type Plano, type Regra, type Vinculo, checar, ensaiar } from "../index";
 
 const NUM_RUNS = 200;
 const fic = { ficticia: true } as const;
@@ -148,6 +148,57 @@ describe("propriedades do ensaio", () => {
         const antes = structuredClone({ familia, plano, regras: REGRAS });
         const primeiro = ensaiar(familia, plano, REGRAS, data);
         expect(ensaiar(familia, plano, REGRAS, data)).toEqual(primeiro);
+        expect({ familia, plano, regras: REGRAS }).toEqual(antes);
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+});
+
+describe("propriedades das checagens \"e se\"", () => {
+  it("toda checagem quebrada cita uma regra que existe, na versão vigente na data-base (invariante 7)", () => {
+    fc.assert(
+      fc.property(casoArb, ({ familia, plano, data }) => {
+        for (const q of checar(familia, plano, REGRAS, data).quebradas) expect(q.regra.versao).toBe(vigenteNoOraculo(q.regra.id, data));
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  it("só aparece o que quebra num futuro e não já hoje: nenhuma checagem repete um alerta grave do ensaio de hoje", () => {
+    fc.assert(
+      fc.property(casoArb, ({ familia, plano, data }) => {
+        const graves = ensaiar(familia, plano, REGRAS, data).alertas.filter((a) => a.gravidade === "alta");
+        for (const q of checar(familia, plano, REGRAS, data).quebradas) {
+          expect(graves.some((a) => a.herdeiroId === q.herdeiroId && a.regra.id === q.regra.id)).toBe(false);
+        }
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  it("um futuro por pessoa da família, e cada quebra aponta quem morre junto, sem repetir", () => {
+    fc.assert(
+      fc.property(casoArb, ({ familia, plano, data }) => {
+        const r = checar(familia, plano, REGRAS, data);
+        const ids = familia.pessoas.map((p) => p.id);
+        expect(r.futuros).toBe(ids.length);
+        for (const q of r.quebradas) {
+          expect(q.morremJunto.length).toBeGreaterThan(0);
+          expect(new Set(q.morremJunto).size).toBe(q.morremJunto.length);
+          for (const m of q.morremJunto) expect(ids).toContain(m);
+          expect(ids).toContain(q.herdeiroId);
+        }
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  it("é determinístico e não altera a família, o plano nem as regras", () => {
+    fc.assert(
+      fc.property(casoArb, ({ familia, plano, data }) => {
+        const antes = structuredClone({ familia, plano, regras: REGRAS });
+        expect(checar(familia, plano, REGRAS, data)).toEqual(checar(familia, plano, REGRAS, data));
         expect({ familia, plano, regras: REGRAS }).toEqual(antes);
       }),
       { numRuns: NUM_RUNS },

@@ -1,6 +1,6 @@
 // O ensaio "e se fosse hoje?": aplica as regras vigentes à família e ao plano (ou à falta dele).
 // Função pura: o cartório chamará esta mesma função para executar (invariante 6).
-import type { Bem, Familia, Plano } from "../cadastro";
+import type { Bem, Familia, Plano, Vinculo } from "../cadastro";
 import { type Citacao, type Efeito, type Faixa, type Regra, regrasVigentes } from "../regras";
 import type { Alerta, Ensaio, Parcela, Recebimento } from "./tipos";
 
@@ -193,16 +193,23 @@ function destinar(
   }
   const partilha = doPais(familia.titular.residencia, "partilha-padrao")[0];
   if (!partilha) throw new EnsaioImpossivel(`O país ${familia.titular.residencia} não tem regra de partilha padrão vigente.`);
-  const conjuge = familia.vinculos.find((v) => v.tipo === "conjuge" || v.tipo === "companheiro");
-  const filhos = familia.vinculos.filter((v) => v.tipo === "filho");
-  if (!conjuge && filhos.length === 0) {
-    throw new EnsaioImpossivel("Sem plano, a regra padrão precisa de cônjuge, companheiro ou filho.");
-  }
-  const fracaoConjuge = !conjuge ? 0 : filhos.length === 0 ? 1 : partilha.efeito.fracaoConjuge;
-  const fracaoFilho = filhos.length === 0 ? 0 : (1 - fracaoConjuge) / filhos.length;
+  const partes = partilhar(familia.vinculos, partilha.efeito.fracaoConjuge);
+  if (partes.length === 0) throw new EnsaioImpossivel("Sem plano, a regra padrão precisa de cônjuge, companheiro ou filho.");
+  return partes.map((p) => ({ ...p, bem, porRegra: partilha }));
+}
+
+/**
+ * A partilha padrão entre os vínculos: o cônjuge ou companheiro fica com `fracaoConjuge` e os filhos dividem o resto
+ * em partes iguais; sem filhos, tudo vai ao cônjuge; sem cônjuge, tudo aos filhos. Sem nenhum dos dois, ninguém.
+ */
+export function partilhar(vinculos: readonly Vinculo[], fracaoConjuge: number): { pessoaId: string; fracao: number }[] {
+  const conjuge = vinculos.find((v) => v.tipo === "conjuge" || v.tipo === "companheiro");
+  const filhos = vinculos.filter((v) => v.tipo === "filho");
+  const doConjuge = !conjuge ? 0 : filhos.length === 0 ? 1 : fracaoConjuge;
+  const deCadaFilho = filhos.length === 0 ? 0 : (1 - doConjuge) / filhos.length;
   return [
-    ...(conjuge && fracaoConjuge > 0 ? [{ pessoaId: conjuge.pessoaId, bem, fracao: fracaoConjuge, porRegra: partilha }] : []),
-    ...(fracaoFilho > 0 ? filhos.map((f) => ({ pessoaId: f.pessoaId, bem, fracao: fracaoFilho, porRegra: partilha })) : []),
+    ...(conjuge && doConjuge > 0 ? [{ pessoaId: conjuge.pessoaId, fracao: doConjuge }] : []),
+    ...(deCadaFilho > 0 ? filhos.map((f) => ({ pessoaId: f.pessoaId, fracao: deCadaFilho })) : []),
   ];
 }
 

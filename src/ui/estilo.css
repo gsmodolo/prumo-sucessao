@@ -738,6 +738,14 @@ a.estado:hover .estado__regra {
   color: var(--tinta-2);
   border-top: 1.5px solid var(--tinta);
 }
+.vazio > svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 0.25em;
+}
+.vazio__texto {
+  max-width: 72ch;
+}
 .erro {
   margin-top: 32px;
   padding: 16px 18px;
