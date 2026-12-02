@@ -14,20 +14,17 @@ import {
   avaliarCarteira,
   reensaiarCarteira,
 } from "../dominio";
-import { AVISO_REINICIO } from "./BarraDaDemo";
 import { regrasAntesDe } from "./estadoDaDemo";
 import { dataPorExtenso, reais } from "./formato";
 import { avisoDaLei } from "./formatoLeis";
 import { Leis } from "./Leis";
 import { IconeAtencao, IconeOk, IconeRelogio, IconeSemPlano } from "./Icones";
 import { Marca } from "./Marca";
+import { MenuDaConta } from "./MenuDaConta";
 import { Rodape } from "./Rodape";
 import "./carteira.css";
 
 const ORDEM: EstadoDoPlano[] = ["sem-plano", "pode-estar-velho", "quebrado", "ok-ate-ultimo-evento"];
-
-/** A assessora dona da carteira (FICTÍCIA): a demo abre como num sistema já logado, sem tela de login. */
-export const ASSESSORA = "Renata Quintela";
 
 const ESTADO: Record<EstadoDoPlano, { rotulo: string; classe: string; Icone: () => React.JSX.Element }> = {
   "sem-plano": { rotulo: "Sem plano", classe: "estado--sem-plano", Icone: IconeSemPlano },
@@ -41,16 +38,6 @@ type Filtro = "atencao" | "todas";
 /** Números em seminegrito, como num relatório: "11 de 50 famílias pedem atenção." */
 const comNumeros = (frase: string) => frase.split(/(\d+)/).map((p, i) => (i % 2 ? <b key={i}>{p}</b> : p));
 
-function lerAvisoDeReinicio(): boolean {
-  try {
-    const havia = sessionStorage.getItem(AVISO_REINICIO) !== null;
-    sessionStorage.removeItem(AVISO_REINICIO);
-    return havia;
-  } catch {
-    return false;
-  }
-}
-
 export type AbaDaCarteira = "familias" | "leis";
 
 interface Props {
@@ -63,7 +50,6 @@ interface Props {
 
 export function Carteira({ aba = "familias", regras, entradas, propostas, aoMudarPropostas }: Props) {
   const data = useMemo(hoje, []);
-  const [reiniciada] = useState(lerAvisoDeReinicio);
   const [filtro, setFiltro] = useState<Filtro>("atencao");
 
   const carteira = useMemo(() => {
@@ -103,16 +89,11 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
               <span aria-current="page">Carteira</span>
             </nav>
             <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
+            <MenuDaConta papel="assessor" />
           </div>
 
           <h1 className="mastro__titulo">Carteira</h1>
-          <dl className="mastro__dados mastro__dados--fim">
-            <div>
-              <dt>Assessora</dt>
-              <dd>
-                {ASSESSORA} <span className="mastro__ficticio">FICTÍCIA</span>
-              </dd>
-            </div>
+          <dl className="mastro__dados">
             <div>
               <dt>Famílias</dt>
               <dd>{total}</dd>
@@ -148,11 +129,6 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
         </main>
       ) : (
       <main className="pagina carteira">
-        {reiniciada && (
-          <p className="carteira__aviso" role="status">
-            Demonstração reiniciada.
-          </p>
-        )}
         {ultimaLei && <AvisoDaLei lei={ultimaLei.lei} mudaram={ultimaLei.mudaram} />}
 
         <section className="carteira__topo" aria-labelledby="carteira-resumo">

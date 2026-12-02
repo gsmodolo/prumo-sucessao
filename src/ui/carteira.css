@@ -1,9 +1,6 @@
 /* Carteira: "quem precisa de atenção?". A resposta em uma frase, uma fileira com uma marca por família
    (a mesma grade da régua do tempo) e a tabela de relatório, filtrada no que pede atenção. */
 .mastro__titulo--fim,
-.mastro__dados--fim {
-  padding-bottom: 30px;
-}
 .carteira__aviso {
   margin-bottom: 28px;
   padding: 10px 14px;
@@ -57,13 +54,6 @@
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-}
-.mastro__ficticio {
-  margin-left: 4px;
-  padding: 1px 6px;
-  border: 1px dashed var(--sobre-escuro-3);
-  font-size: 12.5px;
-  font-weight: 650;
 }
 .carteira__lista {
   margin-top: var(--espaco-secao);

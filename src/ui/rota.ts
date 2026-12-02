@@ -1,10 +1,11 @@
-// O endereço (hash) decide o papel e a tela. Trocar de papel é seguir um link: 1 clique, sem login, e o
-// "voltar" do navegador funciona. Os links antigos das abas ("#cartorio") continuam abrindo a família.
+// O endereço (hash) decide a conta e a tela. Sem endereço, é a entrada. Entrar ou trocar de conta é seguir um
+// link: 1 clique, sem senha, e o "voltar" do navegador funciona. Os links antigos das abas ("#cartorio") continuam abrindo a família.
 
 export type Aba = "ensaio" | "sinais" | "familia" | "versoes" | "cartorio" | "auditoria" | "provas";
 export type Papel = "assessor" | "titular" | "herdeiro" | "confirmador" | "analista";
 
 export type Rota =
+  | { tela: "entrada" }
   | { papel: "assessor"; tela: "carteira" }
   | { papel: "assessor"; tela: "leis" }
   | { papel: "assessor"; tela: "nova-familia" }
@@ -14,14 +15,48 @@ export type Rota =
 
 const ABAS: Aba[] = ["ensaio", "sinais", "familia", "versoes", "cartorio", "auditoria", "provas"];
 
-/** Quem a demo deixa ser, e por onde cada um entra. A herdeira da história é a Ana (FICTÍCIA). */
-export const PAPEIS: { id: Papel; rotulo: string; href: string; quem: string }[] = [
-  { id: "assessor", rotulo: "Assessor", href: "#/carteira", quem: "a carteira de famílias" },
-  { id: "titular", rotulo: "Titular", href: "#/titular", quem: "Carlos vê a própria herança" },
-  { id: "herdeiro", rotulo: "Herdeiro", href: "#/indicado/ana", quem: "Ana recebe o aviso" },
-  { id: "confirmador", rotulo: "Pessoa de confiança", href: "#/confirmador", quem: "confirma o falecimento" },
-  { id: "analista", rotulo: "Analista", href: "#/analista", quem: "decide o inventário no cartório" },
+/** Uma conta da demonstração: quem entra, por onde entra e o que faz. Todas FICTÍCIAS e sem senha. */
+export interface Conta {
+  id: Papel;
+  nome: string;
+  /** Vazio quando o nome já diz o papel ("Analista do cartório"). */
+  papel: string;
+  faz: string;
+  href: string;
+}
+
+/**
+ * As contas, na ordem em que a herança acontece: quem planeja, quem confirma e decide, quem recebe. A tela de
+ * entrada pendura as pessoas nessa ordem no fio de prumo, e o menu da conta usa a mesma lista.
+ */
+export const MOMENTOS: { id: string; titulo: string; contas: Conta[] }[] = [
+  {
+    id: "plano",
+    titulo: "Enquanto Carlos planeja",
+    contas: [
+      { id: "assessor", nome: "Renata Quintela", papel: "Assessora", faz: "Cuida da carteira e vê quais famílias pedem atenção", href: "#/carteira" },
+      { id: "titular", nome: "Carlos Rivera", papel: "Titular", faz: "Acompanha o próprio plano", href: "#/titular" },
+    ],
+  },
+  {
+    id: "inventario",
+    titulo: "Quando Carlos faltar",
+    contas: [
+      { id: "confirmador", nome: "Marta Lins", papel: "Pessoa de confiança", faz: "Confirma o falecimento", href: "#/confirmador" },
+      { id: "analista", nome: "Analista do cartório", papel: "", faz: "Confere os documentos e decide", href: "#/analista" },
+    ],
+  },
+  {
+    id: "recebimento",
+    titulo: "Na hora de receber",
+    contas: [{ id: "herdeiro", nome: "Ana Rivera", papel: "Herdeira", faz: "Recebe o aviso e acompanha a parte dela", href: "#/indicado/ana" }],
+  },
 ];
+
+export const CONTAS: Conta[] = MOMENTOS.flatMap((m) => m.contas);
+
+/** A conta de um papel. */
+export const contaDe = (papel: Papel): Conta => CONTAS.find((c) => c.id === papel)!;
 
 /** A rota do endereço, ou null quando o hash é só uma âncora dentro da página (a tela fica onde está). */
 export function lerRota(hash: string): Rota | null {
@@ -38,8 +73,9 @@ export function lerRota(hash: string): Rota | null {
   if (h === "/familia") return { papel: "assessor", tela: "familia", aba: "ensaio" };
   const antiga = ABAS.find((a) => a === h);
   if (antiga) return { papel: "assessor", tela: "familia", aba: antiga };
+  if (h === "/carteira") return { papel: "assessor", tela: "carteira" };
   if (h !== "" && !h.startsWith("/")) return null;
-  return { papel: "assessor", tela: "carteira" };
+  return { tela: "entrada" };
 }
 
 /**

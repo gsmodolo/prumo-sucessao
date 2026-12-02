@@ -50,7 +50,7 @@
    - **no máximo uma execução**.
 8. **Auditoria.** Uma cadeia de registros com hash, com os campos: caso, ator, papel, ação, instante, estado anterior e novo, versão da regra. Os dados pessoais ficam fora do registro público.
 9. **Lina.** Explica o ensaio e o parecer em português simples. **Nunca recomenda** e nunca inventa regra: ela só lê o que o motor produziu.
-10. **Demo sem login.** Um seletor de papel com 1 clique (assessor, titular, herdeiro, confirmador, analista) e um botão "reiniciar demo".
+10. **Demo sem senha.** A entrada (`#/`) mostra cinco contas (assessora, titular, pessoa de confiança, analista, herdeira), na ordem em que a herança acontece; entrar é 1 clique, sem senha nem cadastro. O menu da conta, no cabeçalho, troca de conta, reinicia a demonstração e sai para a entrada. O link direto (`#/carteira`, `#/analista`) continua abrindo a tela.
 
 ## 4. Fora do escopo (citado como futuro, com rótulo)
 - CENSEC, Open Finance, SIRC: conectores reais com o governo ou com cartórios.
