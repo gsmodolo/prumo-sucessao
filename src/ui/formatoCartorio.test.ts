@@ -1,8 +1,8 @@
 // Textos do cartório: frases montadas só a partir do caso que o motor devolveu (sem recomendar nada).
 import { describe, expect, it } from "vitest";
-import { cartorioRivera, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { type Caso, type Comando, abrirCaso, ensaiar, emitirParecer, executarSaida, linguagemDeRecomendacao, transicionar, verificar } from "../dominio";
-import { andamentoParaOHerdeiro, pagoComoSimulado, dinheiro, eventoPorExtenso, faltasDoCaso, justificativaDoParecer, resumoDaCadeia, resumoDoCaso } from "./formatoCartorio";
+import { cartorioRivera, correcaoRivera, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
+import { type Caso, type Comando, abrirCaso, ensaiar, emitirParecer, executarSaida, iniciarHistorico, linguagemDeRecomendacao, transicionar, verificar, versionar } from "../dominio";
+import { andamentoParaOHerdeiro, faltaParaOHerdeiro, pagoComoSimulado, partesParadas, prazoDaSimulacao, quandoParaOHerdeiro, dinheiro, eventoPorExtenso, faltasDoCaso, justificativaDoParecer, resumoDaCadeia, resumoDoCaso } from "./formatoCartorio";
 
 const nomeDe = (id: string) =>
   ({ carlos: "Carlos", helena: "Helena", ana: "Ana", bruno: "Bruno", sofia: "Sofia", marta: "Marta", analista: "o analista" })[id] ?? id;
@@ -137,5 +137,57 @@ describe("selo do pagamento: compara com a simulação guardada na abertura, nã
 
   it("sem a simulação da abertura guardada, não afirma nada", () => {
     expect(pagoComoSimulado(ensaioNaAbertura, null)).toBeNull();
+  });
+});
+
+describe("relógio da demonstração: o pagamento segue a conta da simulação; o prazo é o de um inventário de verdade", () => {
+  // v1: Ana mora no país B sem representante (falta a procuração); v2: a correção da reunião, nada faltando.
+  const v1 = ensaiar(familiaRivera, planoRiveraV1, regrasDemo, "2026-12-02");
+  const h1 = iniciarHistorico(familiaRivera, planoRiveraV1, "2026-11-30");
+  if (!h1.ok) throw new Error(h1.motivos.join("; "));
+  const h2 = versionar(h1.historico, correcaoRivera, "2026-11-30");
+  if (!h2.ok) throw new Error(h2.motivos.join("; "));
+  const v2 = ensaiar(h2.historico[1]!.familia, h2.historico[1]!.plano, regrasDemo, "2026-12-02");
+  const recebe = (e: typeof v1, id: string) => e.recebimentos.find((r) => r.herdeiroId === id)!;
+
+  it("diz o prazo de quem recebe por último, tirado da simulação (não escrito na tela)", () => {
+    expect(prazoDaSimulacao(v2, nomeDe)).toBe("Na simulação, todos recebem em 6 a 12 meses, o prazo de um inventário de verdade. Aqui o tempo passa num toque.");
+    expect(prazoDaSimulacao(v1, nomeDe)).toBe("Na simulação, Helena recebe em 18 a 36 meses, o prazo de um inventário de verdade. Aqui o tempo passa num toque.");
+    const soAna = { ...v1, recebimentos: [recebe(v1, "ana"), recebe(v1, "bruno")] };
+    expect(prazoDaSimulacao(soAna, nomeDe)).toBe("Na simulação, Ana recebe em 9 a 18 meses, o prazo de um inventário de verdade. Aqui o tempo passa num toque.");
+    const empate = { ...v1, recebimentos: [recebe(v1, "bruno"), recebe(v1, "sofia"), recebe(v1, "ana")].map((r) => ({ ...r, parcelas: r.parcelas.map((p) => ({ ...p, prazoMeses: { min: 6, max: 18 } })), prazoMeses: { min: 6, max: 18 } })) };
+    expect(prazoDaSimulacao({ ...empate, recebimentos: [...empate.recebimentos, recebe(v2, "helena")] }, nomeDe)).toBe(
+      "Na simulação, Bruno, Sofia e Ana recebem em 6 a 18 meses, o prazo de um inventário de verdade. Aqui o tempo passa num toque.",
+    );
+    expect(prazoDaSimulacao({ ...v1, recebimentos: [] }, nomeDe)).toBeNull();
+  });
+
+  it("diz de quem a parte ficaria parada, e até chegar qual documento, só se a simulação diz que falta", () => {
+    expect(partesParadas(v1, nomeDe)).toEqual([
+      "A parte de Helena ficaria parada até chegar a escritura pública de união estável.",
+      "A parte de Ana ficaria parada até chegar a procuração para representante local no país B.",
+    ]);
+    expect(partesParadas(v2, nomeDe)).toEqual([]);
+  });
+
+  it("na página do herdeiro, antes de pagar nada muda; depois, o prazo vira o de um inventário de verdade", () => {
+    const ana = recebe(v1, "ana");
+    expect(quandoParaOHerdeiro(ana, false)).toEqual({ rotulo: "Quando", valor: "9 a 18 meses" });
+    expect(quandoParaOHerdeiro(ana, true)).toEqual({ rotulo: "Num inventário de verdade", valor: "9 a 18 meses" });
+    expect(faltaParaOHerdeiro(ana, false)).toBe("Falta a procuração para representante local no país B.");
+    expect(faltaParaOHerdeiro(ana, true)).toBe("Num inventário de verdade, sua parte ficaria parada até chegar a procuração para representante local no país B.");
+  });
+
+  it("herdeiro sem documento faltando: só o prazo muda de nome; nenhuma frase de falta", () => {
+    const bruno = recebe(v2, "bruno");
+    expect(quandoParaOHerdeiro(bruno, false)).toEqual({ rotulo: "Quando", valor: "6 a 12 meses" });
+    expect(quandoParaOHerdeiro(bruno, true)).toEqual({ rotulo: "Num inventário de verdade", valor: "6 a 12 meses" });
+    expect(faltaParaOHerdeiro(bruno, false)).toBeNull();
+    expect(faltaParaOHerdeiro(bruno, true)).toBeNull();
+  });
+
+  it("nenhuma frase nova recomenda investimento", () => {
+    const frases = [prazoDaSimulacao(v1, nomeDe)!, ...partesParadas(v1, nomeDe), faltaParaOHerdeiro(recebe(v1, "ana"), true)!];
+    for (const f of frases) expect(linguagemDeRecomendacao(f)).toEqual([]);
   });
 });

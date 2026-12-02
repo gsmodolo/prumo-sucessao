@@ -1,6 +1,6 @@
 // Textos do cartório: só descrevem o caso que o motor devolveu. Nada aqui decide nem recomenda.
-import { type Canal, type Caso, type Decisao, type Ensaio, type EstadoCaso, type EventoCaso, type Papel, type Regra, type Verificacao, parecerVigente } from "../dominio";
-import { dataPorExtenso, juntar, reais } from "./formato";
+import { type Canal, type Caso, type Decisao, type Ensaio, type EstadoCaso, type EventoCaso, type Papel, type Recebimento, type Regra, type Verificacao, parecerVigente } from "../dominio";
+import { dataPorExtenso, faixaDeMeses, juntar, prazoDaUltimaParte, reais } from "./formato";
 
 type NomeDe = (id: string) => string;
 
@@ -21,6 +21,49 @@ function mesmoConteudo(a: unknown, b: unknown): boolean {
 export function pagoComoSimulado(pago: Ensaio, simulacaoNaAbertura: Ensaio | null): "igual" | "difere" | null {
   if (!simulacaoNaAbertura) return null;
   return mesmoConteudo(pago, simulacaoNaAbertura) ? "igual" : "difere";
+}
+
+/*
+ * O relógio da demonstração. O cartório paga pela mesma conta da simulação, mas o calendário é simulado: o
+ * prazo que a simulação dá é o de um inventário de verdade, e aqui o dia anda num toque. Estas frases dizem
+ * isso ao lado do pagamento, com o prazo e os documentos tirados da simulação, nunca escritos à mão.
+ */
+
+/** Quem recebe por último na simulação, e em que faixa: o maior teto entre as últimas partes de cada herdeiro. */
+export function prazoDaSimulacao(ensaio: Ensaio, nomeDe: NomeDe): string | null {
+  const ultimas = ensaio.recebimentos.map((r) => ({ id: r.herdeiroId, faixa: prazoDaUltimaParte(r) }));
+  if (ultimas.length === 0) return null;
+  const teto = Math.max(...ultimas.map((u) => u.faixa.max));
+  const lentos = ultimas.filter((u) => u.faixa.max === teto);
+  // Todos os lentos terminaram de receber entre o maior piso e o teto.
+  const faixa = faixaDeMeses({ min: Math.max(...lentos.map((u) => u.faixa.min)), max: teto });
+  const quem =
+    lentos.length === 1
+      ? `${nomeDe(lentos[0]!.id)} recebe`
+      : lentos.length === ultimas.length
+        ? "todos recebem"
+        : `${juntar(lentos.map((u) => nomeDe(u.id)))} recebem`;
+  return `Na simulação, ${quem} em ${faixa}, o prazo de um inventário de verdade. Aqui o tempo passa num toque.`;
+}
+
+const documentos = (r: Recebimento) => juntar(r.documentosFaltando.map((d) => `a ${minuscula(d)}`));
+
+/** Uma frase por herdeiro a quem a simulação diz que falta documento: num inventário de verdade, a parte dele esperaria. */
+export function partesParadas(ensaio: Ensaio, nomeDe: NomeDe): string[] {
+  return ensaio.recebimentos
+    .filter((r) => r.documentosFaltando.length > 0)
+    .map((r) => `A parte de ${nomeDe(r.herdeiroId)} ficaria parada até chegar ${documentos(r)}.`);
+}
+
+/** O prazo na página do herdeiro. Depois de pago, ele deixa de ser "quando" e passa a ser o de um inventário de verdade. */
+export function quandoParaOHerdeiro(r: Recebimento, pago: boolean): { rotulo: string; valor: string } {
+  return { rotulo: pago ? "Num inventário de verdade" : "Quando", valor: faixaDeMeses(prazoDaUltimaParte(r)) };
+}
+
+/** O documento que falta ao herdeiro. Depois de pago, diz o que aconteceria num inventário de verdade. */
+export function faltaParaOHerdeiro(r: Recebimento, pago: boolean): string | null {
+  if (r.documentosFaltando.length === 0) return null;
+  return pago ? `Num inventário de verdade, sua parte ficaria parada até chegar ${documentos(r)}.` : `Falta ${documentos(r)}.`;
 }
 
 /** Dias corridos de `de` até `ate` (datas ISO). */

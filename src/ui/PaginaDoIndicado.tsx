@@ -6,8 +6,8 @@ import { dataPlanoRiveraV1, familiaRivera, familiaRiveraCadastrada, planoRiveraV
 import { EnsaioImpossivel, aplicarEventos, ensaiar, type Recebimento, type Regra } from "../dominio";
 import { executar, nomeNoCaso, useCasoDemo } from "./casoDemo";
 import { Trilho } from "./Cartorio";
-import { andamentoParaOHerdeiro, NOME_DO_CANAL } from "./formatoCartorio";
-import { dataPorExtenso, faixaDeMeses, faixaDeReais, juntar, prazoDaUltimaParte, reais } from "./formato";
+import { andamentoParaOHerdeiro, faltaParaOHerdeiro, NOME_DO_CANAL, quandoParaOHerdeiro } from "./formatoCartorio";
+import { dataPorExtenso, faixaDeReais, reais } from "./formato";
 import lina from "./imagens/lina-ola.png";
 import { Marca } from "./Marca";
 
@@ -65,8 +65,6 @@ export function PaginaDoIndicado({ herdeiroId, regras }: { herdeiroId: string; r
   );
 }
 
-const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-
 function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular: string; regras: readonly Regra[] }) {
   const { caso, eventos, dia } = useCasoDemo()!;
   const aviso = caso.avisos.find((a) => a.herdeiroId === herdeiroId)!;
@@ -75,6 +73,10 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
   const r = recebimentoDe(herdeiroId, caso.planoVersao, regras, caso.abertoEm);
   const prazo = caso.prazoContestacaoAte;
   const minhas = caso.contestacoes.filter((c) => c.pessoaId === herdeiroId);
+  // Depois de pago, o prazo da simulação não pode parecer o desta página: é o de um inventário de verdade.
+  const pago = caso.estado === "executado";
+  const quando = r && quandoParaOHerdeiro(r, pago);
+  const falta = r && faltaParaOHerdeiro(r, pago);
 
   return (
     <>
@@ -106,17 +108,15 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
               <dd className="num">{reais(r.valor)}</dd>
             </div>
             <div>
-              <dt>Quando</dt>
-              <dd className="num">{faixaDeMeses(prazoDaUltimaParte(r))}</dd>
+              <dt>{quando!.rotulo}</dt>
+              <dd className="num">{quando!.valor}</dd>
             </div>
             <div>
               <dt>Custo estimado</dt>
               <dd className="num">{faixaDeReais(r.custo)}</dd>
             </div>
           </dl>
-          {r.documentosFaltando.length > 0 && (
-            <p className="falta">Falta {juntar(r.documentosFaltando.map((d) => `a ${minuscula(d)}`))}.</p>
-          )}
+          {falta && <p className="falta">{falta}</p>}
         </section>
       )}
 

@@ -95,6 +95,17 @@
   margin-top: 16px;
   color: var(--atrasa);
 }
+/* O relógio da demonstração, logo abaixo do selo e alinhado ao texto dele (ícone de 16 px + 8 px) */
+.saida__relogio {
+  max-width: 72ch;
+  margin: -10px 0 16px;
+  padding-left: 24px;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.saida__relogio p + p {
+  margin-top: 4px;
+}
 
 /* Escolha: dois rádios lado a lado, alvo de 44 px, sem menu */
 .escolha {
