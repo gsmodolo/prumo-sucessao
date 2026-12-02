@@ -75,7 +75,6 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
   const minhas = caso.contestacoes.filter((c) => c.pessoaId === herdeiroId);
   // Depois de pago, o prazo da simulação não pode parecer o desta página: é o de um inventário de verdade.
   const pago = caso.estado === "executado";
-  const quando = r && quandoParaOHerdeiro(r, pago);
   const falta = r && faltaParaOHerdeiro(r, pago);
 
   return (
@@ -108,8 +107,8 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
               <dd className="num">{reais(r.valor)}</dd>
             </div>
             <div>
-              <dt>{quando!.rotulo}</dt>
-              <dd className="num">{quando!.valor}</dd>
+              <dt>{quandoParaOHerdeiro(r, pago).rotulo}</dt>
+              <dd className="num">{quandoParaOHerdeiro(r, pago).valor}</dd>
             </div>
             <div>
               <dt>Custo estimado</dt>
