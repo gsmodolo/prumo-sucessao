@@ -107,7 +107,7 @@ Vale para **todo texto de tela**. O código e o `dominio.md` mantêm os nomes do
 | Trilha de auditoria | **Auditoria do inventário**; **Registros**; botões em **Testar adulteração**; hashes em **Mostrar os hashes** | cadeia, trilha (como título), "cadeia íntegra" |
 | Âncora da auditoria | **ponto de controle** (guardado fora do sistema) | âncora |
 | Invariante (aba Provas) | **garantia**, pelo nome ("Paga o que foi simulado", "Um pagamento por inventário", "Nada é pago fora das regras"); o número da invariante só no "Detalhe técnico" | Invariante 6, quebrou |
-| Página do herdeiro | fala com "você": **O que você recebe**, **Andamento**, **Se você discordar**; o valor é o daquele herdeiro, nunca o total da família | o seu nome está entre, Em que pé está o caso |
+| Página do herdeiro | antes de provar quem é, só o aviso: "Ana, este aviso é para você." e **Simular** "Ana prova quem é"; depois, fala com "você": **O que você recebe**, **O que Carlos deixou escrito**, **Andamento**, **Se você discordar**; o valor é o daquele herdeiro, nunca o total da família | o seu nome está entre, Em que pé está o caso |
 | Prazo depois do pagamento (o calendário do cartório é simulado) | ao lado do selo: "Na simulação, todos recebem em 6 a 12 meses, o prazo de um inventário de verdade. Aqui o tempo passa num toque." e "A parte de Ana ficaria parada até chegar a procuração…"; na página do herdeiro, "Quando" vira **Num inventário de verdade**. Prazo e documento saem da simulação (`formatoCartorio.ts`). É a única frase fora do carimbo FICTÍCIO que fala do relógio da demonstração (exceção à regra 5, decidida pelo P1 em 02/12) | "Quando" ao lado de "Pago em", "Falta" depois de pago |
 
 ## Como verificar

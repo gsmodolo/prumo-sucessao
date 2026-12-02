@@ -40,6 +40,7 @@ const comando: fc.Arbitrary<Comando> = fc.oneof(
   { weight: 2, arbitrary: fc.record({ tipo: fc.constant("biometria" as const), por: ator("bruno"), data }) },
   { weight: 5, arbitrary: fc.record({ tipo: fc.constant("confirmar" as const), por: ator("helena", "ana", "marta"), data }) },
   { weight: 1, arbitrary: fc.record({ tipo: fc.constant("pedir-documento" as const), documento, por: ator("analista"), data }) },
+  { weight: 2, arbitrary: fc.record({ tipo: fc.constant("identificar" as const), por: ator("ana", "helena", "sofia"), data }) },
   { weight: 2, arbitrary: contestacao },
   {
     weight: 2,
@@ -107,6 +108,26 @@ const fase2 = fc.array(
 const comandos = fc.tuple(fase1, fase2).map(([a, b]) => [...a, ...b]);
 
 describe("propriedades do caso sucessório", () => {
+  it("provar quem é, em qualquer ordem, não muda etapa, provas, prazo nem contestação; só vale para quem foi avisado (invariante 17)", () => {
+    let comIdentidade = 0;
+    fc.assert(
+      fc.property(comandos, (cmds) => {
+        const com = rodar(cmds);
+        const sem = rodar(cmds.filter((c) => c.tipo !== "identificar"));
+        expect({ ...com.caso, identificados: [] }).toEqual(sem.caso);
+        expect(com.eventos.filter((e) => e.tipo !== "HerdeiroIdentificado")).toEqual(sem.eventos);
+        const quem = com.eventos.flatMap((e) => (e.tipo === "HerdeiroIdentificado" ? [e.por] : []));
+        const avisados = com.eventos.flatMap((e) => (e.tipo === "HerdeiroAvisado" ? [e.herdeiroId] : []));
+        expect(quem.every((q) => avisados.includes(q))).toBe(true);
+        expect(new Set(quem).size).toBe(quem.length);
+        expect(com.caso.identificados).toEqual(quem);
+        if (quem.length > 0) comIdentidade++;
+      }),
+      { numRuns: 300 },
+    );
+    expect(comIdentidade).toBeGreaterThan(0);
+  });
+
   it("a mesma pessoa confirmando várias vezes conta como uma (invariante 3)", () => {
     fc.assert(
       fc.property(comandos, (cmds) => {

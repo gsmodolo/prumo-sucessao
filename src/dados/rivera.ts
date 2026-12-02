@@ -39,5 +39,8 @@ export const planoRiveraV1: Plano = {
   ],
   tutores: ["bruno"],
   representantes: [],
-  instrucoes: ["Avisar os herdeiros primeiro pela assessoria, antes de qualquer outro canal."],
+  instrucoes: [
+    "Avisar os herdeiros primeiro pela assessoria, antes de qualquer outro canal.",
+    "Façam tudo com calma e juntos. A Renata conhece cada passo.",
+  ],
 };

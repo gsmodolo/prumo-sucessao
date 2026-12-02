@@ -1492,6 +1492,18 @@ select,
 .indicado__lina-fala b {
   font-weight: 650;
 }
+.indicado__escrito {
+  max-width: 64ch;
+  margin: 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--linha-forte);
+  list-style: none;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.indicado__escrito li + li {
+  margin-top: 6px;
+}
 .indicado__numeros {
   display: flex;
   flex-wrap: wrap;

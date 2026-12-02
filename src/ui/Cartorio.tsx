@@ -514,6 +514,7 @@ function Avisos({ caso, familia }: { caso: Caso; familia: Familia }) {
               <th scope="col">Herdeiro</th>
               <th scope="col">Vínculo</th>
               <th scope="col">Avisado em</th>
+              <th scope="col">Identidade</th>
               <th scope="col">
                 <span className="so-leitor">Página do herdeiro</span>
               </th>
@@ -527,9 +528,10 @@ function Avisos({ caso, familia }: { caso: Caso; familia: Familia }) {
                 <td>
                   <span className="num">{dataPorExtenso(a.data)}</span>, {NOME_DO_CANAL[a.canal]}
                 </td>
+                <td>{caso.identificados.includes(a.herdeiroId) ? "Provou quem é" : "Ainda não provou quem é"}</td>
                 <td>
                   <a className="link-texto" href={`#/indicado/${a.herdeiroId}`}>
-                    Ver o que {nomeDe(a.herdeiroId)} recebe
+                    Abrir a página de {nomeDe(a.herdeiroId)}
                   </a>
                 </td>
               </tr>

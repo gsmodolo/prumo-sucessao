@@ -106,7 +106,7 @@ Precisões (fatia 13, `src/dominio/cadastro/rascunhoDeTexto.ts`):
 - **Dado pessoal:** texto com CPF, e-mail ou telefone não sai do navegador (`dadoPessoalNoTexto`), e o servidor também recusa.
 
 ## Eventos
-`PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `DocumentoRecebido` · `BiometriaConfirmada` · `ConfirmaçãoRecebida` · `DocumentoPedido` · `VerificacaoConcluida` · `ContestaçãoAberta` · `ContestacaoDecidida` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`
+`PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `HerdeiroIdentificado` · `DocumentoRecebido` · `BiometriaConfirmada` · `ConfirmaçãoRecebida` · `DocumentoPedido` · `VerificacaoConcluida` · `ContestaçãoAberta` · `ContestacaoDecidida` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`
 
 ## Invariantes (viram testes)
 1. A soma dos % do plano é 100; não há beneficiário duplicado.
@@ -125,3 +125,4 @@ Precisões (fatia 13, `src/dominio/cadastro/rascunhoDeTexto.ts`):
 14. Toda família aceita pelo cadastro pode ser ensaiada: sem plano, e com qualquer plano válido (invariante 1), `ensaiar` e `checar` não lançam erro.
 15. O rascunho lido de um texto nunca entra sozinho na carteira, e todo nome, data e valor dele está no texto.
 16. A ajuda só diz texto do time ou do motor, e só do que o papel pode ver: a assessora e o titular, a família; a herdeira, a própria parte; a pessoa de confiança, o processo; o analista, processo e regras. Toda regra citada existe e está em vigor (inv. 7). Nenhuma IA escreve a resposta, e a ajuda não grava, confirma, aprova nem paga.
+17. Sem provar quem é, o herdeiro não vê valor na página nem na ajuda. Só quem foi avisado prova (`identificar` → `HerdeiroIdentificado`, uma vez por pessoa, sem mudar a etapa; vale até depois do pagamento, não no inventário revogado ou negado). A identidade libera a visão, não trava o pagamento: Operações paga conforme os pareceres.

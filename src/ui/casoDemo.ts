@@ -75,6 +75,7 @@ function valido(d: CasoDemo | null): CasoDemo | null {
     d.caso &&
     typeof d.caso.estado === "string" &&
     Array.isArray(d.caso.avisos) &&
+    Array.isArray(d.caso.identificados) &&
     Array.isArray(d.caso.jurisdicoes);
   return ok ? d : null;
 }

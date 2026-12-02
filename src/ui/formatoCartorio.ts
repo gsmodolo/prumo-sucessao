@@ -122,6 +122,7 @@ export const NOME_DO_PAPEL: Record<Papel, string> = {
 export const NOME_DA_ACAO: Record<EventoCaso["tipo"], string> = {
   CasoAberto: "Inventário aberto",
   HerdeiroAvisado: "Herdeiro avisado",
+  HerdeiroIdentificado: "Identidade do herdeiro conferida",
   DocumentoRecebido: "Documento recebido",
   BiometriaConfirmada: "Biometria conferida",
   ConfirmacaoRecebida: "Óbito confirmado",
@@ -246,6 +247,8 @@ export function eventoPorExtenso(e: EventoCaso, nomeDe: NomeDe): string {
       return `${nomeDe(e.por)} abriu o inventário`;
     case "HerdeiroAvisado":
       return `Aviso enviado a ${nomeDe(e.herdeiroId)} ${NOME_DO_CANAL[e.canal]}`;
+    case "HerdeiroIdentificado":
+      return `${nomeDe(e.por)} provou quem é`;
     case "DocumentoRecebido":
       return `${nomeDe(e.por)} enviou a ${minuscula(e.documento)}`;
     case "BiometriaConfirmada":
