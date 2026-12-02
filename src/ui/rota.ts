@@ -6,6 +6,7 @@ export type Papel = "assessor" | "titular" | "herdeiro" | "confirmador" | "anali
 
 export type Rota =
   | { papel: "assessor"; tela: "carteira" }
+  | { papel: "assessor"; tela: "leis" }
   | { papel: Exclude<Papel, "herdeiro">; tela: "familia"; aba: Aba; abas?: Aba[] }
   | { papel: "herdeiro"; tela: "indicado"; herdeiroId: string };
 
@@ -28,6 +29,7 @@ export function lerRota(hash: string): Rota | null {
   if (h === "/titular") return { papel: "titular", tela: "familia", aba: "ensaio", abas: ["ensaio", "familia", "versoes"] };
   if (h === "/confirmador") return { papel: "confirmador", tela: "familia", aba: "cartorio", abas: ["cartorio"] };
   if (h === "/analista") return { papel: "analista", tela: "familia", aba: "cartorio", abas: ["cartorio", "auditoria"] };
+  if (h === "/leis") return { papel: "assessor", tela: "leis" };
   if (h === "/familia") return { papel: "assessor", tela: "familia", aba: "ensaio" };
   const antiga = ABAS.find((a) => a === h);
   if (antiga) return { papel: "assessor", tela: "familia", aba: antiga };

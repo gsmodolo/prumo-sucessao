@@ -1582,3 +1582,19 @@ a.estado:hover .estado__regra {
     padding: 0 10px;
   }
 }
+
+/* Abas que são links (carteira: Famílias e Leis): o mesmo desenho das abas da família */
+a.abas__aba {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.abas__aba[aria-current="page"] {
+  background: var(--papel);
+  color: var(--tinta);
+  font-weight: 650;
+}
+.abas__aba[aria-current="page"]:focus-visible {
+  outline-color: var(--petroleo-700);
+  outline-offset: -5px;
+}

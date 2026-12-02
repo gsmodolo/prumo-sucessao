@@ -32,7 +32,7 @@ export function Cartorio({ familia, plano, regras, data }: { familia: Familia; p
         <button
           type="button"
           className="alavanca alavanca--forte"
-          onClick={() => setErroAbertura(abrirCasoDemo(familia, plano, data))}
+          onClick={() => setErroAbertura(abrirCasoDemo(familia, plano, regras, data))}
         >
           Simular: óbito de {nomeDe(familia.titular.id)}; {nomeDe(cartorioRivera.solicitanteId)} pede a abertura
         </button>

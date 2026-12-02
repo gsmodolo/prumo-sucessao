@@ -179,3 +179,27 @@ a.carteira__familia {
     white-space: normal;
   }
 }
+
+/* Lei nova aprovada: o aviso diz quem mudou, e a linha de cada uma ganha um filete na margem */
+.carteira__aviso--lei ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+.carteira__aviso--lei li + li {
+  margin-top: 2px;
+}
+.carteira__aviso--lei a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 650;
+  color: var(--petroleo-700);
+  text-underline-offset: 3px;
+}
+.carteira__linha--lei > th {
+  box-shadow: inset 3px 0 0 var(--petroleo-700);
+  padding-left: 12px;
+}
+.carteira__linha:target {
+  background: var(--petroleo-50);
+}

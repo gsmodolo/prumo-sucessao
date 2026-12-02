@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { CHAVE_SEGREDO_DO_CARTORIO, gravar, ler } from "../adaptadores/armazenamento";
 import { sha256 } from "../adaptadores/sha256";
-import { cartorioRivera, familiaRivera, regrasDemo } from "../dados";
+import { cartorioRivera, familiaRivera } from "../dados";
 import {
   type Caso,
   type Ancora,
@@ -14,6 +14,7 @@ import {
   type PedidoDeParecer,
   type Plano,
   type Registro,
+  type Regra,
   type ResultadoCaso,
   abrirCaso,
   anexar,
@@ -90,8 +91,8 @@ export function useCasoDemo(): CasoDemo | null {
 }
 
 /** Simula o óbito do titular na data de hoje e abre o caso sobre o plano vigente, que fica travado. */
-export function abrirCasoDemo(familia: Familia, plano: Plano, data: string): string | null {
-  const r = abrirCaso({ id: "rivera-1", familia, plano, regras: regrasDemo, data, ...cartorioRivera });
+export function abrirCasoDemo(familia: Familia, plano: Plano, regras: Regra[], data: string): string | null {
+  const r = abrirCaso({ id: "rivera-1", familia, plano, regras, data, ...cartorioRivera });
   if (!r.ok) return r.motivo;
   const cadeia = registrar([], r.caso, r.eventos);
   publicar({ caso: r.caso, eventos: r.eventos, cadeia, ancora: ancoraDe(cadeia), escolhas: [], dia: data, retorno: null });
@@ -129,8 +130,8 @@ export function executar(cmd: Comando): void {
   if (atual) aplicar(transicionar(atual.caso, { ...cmd, data: atual.dia }));
 }
 
-export function emitirParecerDemo(p: Omit<PedidoDeParecer, "data" | "por">): void {
-  if (atual) aplicar(emitirParecer(atual.caso, { ...p, por: atual.caso.analistaId, data: atual.dia }, regrasDemo));
+export function emitirParecerDemo(p: Omit<PedidoDeParecer, "data" | "por">, regras: readonly Regra[]): void {
+  if (atual) aplicar(emitirParecer(atual.caso, { ...p, por: atual.caso.analistaId, data: atual.dia }, regras));
 }
 
 /** Guarda a escolha de um herdeiro; a prévia e a execução usam a mesma conta do motor. */
@@ -140,8 +141,8 @@ export function escolherSaida(e: EscolhaDeSaida): void {
   publicar({ ...atual, escolhas, retorno: null });
 }
 
-export function executarSaidaDemo(familia: Familia, plano: Plano, por: string): void {
-  if (atual) aplicar(executarSaida(atual.caso, { por, data: atual.dia, escolhas: atual.escolhas }, { familia, plano, regras: regrasDemo }));
+export function executarSaidaDemo(familia: Familia, plano: Plano, regras: readonly Regra[], por: string): void {
+  if (atual) aplicar(executarSaida(atual.caso, { por, data: atual.dia, escolhas: atual.escolhas }, { familia, plano, regras }));
 }
 
 export type Adulteracao = "antedatar" | "antedatar-e-refazer-o-hash" | "antedatar-e-refazer-tudo" | "apagar-o-ultimo";

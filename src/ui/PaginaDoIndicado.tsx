@@ -2,8 +2,8 @@
 // O que a pessoa recebe vem do mesmo `ensaiar` que o assessor usa; o andamento vem do caso do motor.
 import { carregarHistorico } from "../adaptadores/historico";
 import { carregarSinais } from "../adaptadores/sinais";
-import { dataPlanoRiveraV1, familiaRivera, familiaRiveraCadastrada, planoRiveraV1, regrasDemo } from "../dados";
-import { EnsaioImpossivel, aplicarEventos, ensaiar, type Recebimento } from "../dominio";
+import { dataPlanoRiveraV1, familiaRivera, familiaRiveraCadastrada, planoRiveraV1 } from "../dados";
+import { EnsaioImpossivel, aplicarEventos, ensaiar, type Recebimento, type Regra } from "../dominio";
 import { executar, nomeNoCaso, useCasoDemo } from "./casoDemo";
 import { Trilho } from "./Cartorio";
 import { dataLonga, NOME_DO_CANAL, resumoDoCaso } from "./formatoCartorio";
@@ -12,20 +12,20 @@ import lina from "./imagens/lina-ola.png";
 import { Marca } from "./Marca";
 
 /** O que o herdeiro recebe pela versão do plano travada no caso (a mesma conta do ensaio do assessor). */
-function recebimentoDe(herdeiroId: string, planoVersao: number | null, data: string): Recebimento | undefined {
+function recebimentoDe(herdeiroId: string, planoVersao: number | null, regras: readonly Regra[], data: string): Recebimento | undefined {
   // A mesma família que o assessor vê: o cadastro mais os eventos de vida confirmados.
   const familia = aplicarEventos(familiaRiveraCadastrada, carregarSinais().eventos);
   const versao = carregarHistorico(familia, planoRiveraV1, dataPlanoRiveraV1).find((v) => v.plano.versao === planoVersao);
   if (!versao) return undefined;
   try {
-    return ensaiar(versao.familia, versao.plano, regrasDemo, data).recebimentos.find((r) => r.herdeiroId === herdeiroId);
+    return ensaiar(versao.familia, versao.plano, regras, data).recebimentos.find((r) => r.herdeiroId === herdeiroId);
   } catch (erro) {
     if (erro instanceof EnsaioImpossivel) return undefined;
     throw erro;
   }
 }
 
-export function PaginaDoIndicado({ herdeiroId }: { herdeiroId: string }) {
+export function PaginaDoIndicado({ herdeiroId, regras }: { herdeiroId: string; regras: readonly Regra[] }) {
   const demo = useCasoDemo();
   const caso = demo?.caso;
   const aviso = caso?.avisos.find((a) => a.herdeiroId === herdeiroId);
@@ -56,7 +56,7 @@ export function PaginaDoIndicado({ herdeiroId }: { herdeiroId: string }) {
             </a>
           </section>
         ) : (
-          <Conteudo herdeiroId={herdeiroId} titular={titular} />
+          <Conteudo herdeiroId={herdeiroId} titular={titular} regras={regras} />
         )}
       </main>
 
@@ -70,11 +70,11 @@ export function PaginaDoIndicado({ herdeiroId }: { herdeiroId: string }) {
   );
 }
 
-function Conteudo({ herdeiroId, titular }: { herdeiroId: string; titular: string }) {
+function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular: string; regras: readonly Regra[] }) {
   const { caso, eventos, dia } = useCasoDemo()!;
   const aviso = caso.avisos.find((a) => a.herdeiroId === herdeiroId)!;
   const nome = nomeNoCaso(herdeiroId);
-  const r = recebimentoDe(herdeiroId, caso.planoVersao, caso.abertoEm);
+  const r = recebimentoDe(herdeiroId, caso.planoVersao, regras, caso.abertoEm);
   const prazo = caso.prazoContestacaoAte;
   const minhas = caso.contestacoes.filter((c) => c.pessoaId === herdeiroId);
 
