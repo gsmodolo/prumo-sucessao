@@ -69,14 +69,21 @@
   color: var(--tinta-2);
 }
 .leis__decisao {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 10px;
   margin-top: 32px;
-  max-width: 46em;
+  max-width: 52em;
 }
 .leis__previa {
   font-size: 19px;
   line-height: 1.4;
+}
+.leis__muda {
+  min-width: 600px;
+}
+.leis__muda td.mudou {
+  font-weight: 650;
 }
 .leis__decisao .versoes__acoes {
   margin-top: 6px;
