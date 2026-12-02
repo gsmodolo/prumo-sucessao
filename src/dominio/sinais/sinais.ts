@@ -81,7 +81,7 @@ export function receberSinal(sinais: Sinais, sinal: SinalRecebido): ResultadoSin
       (x) => x.estado !== "descartada" && x.tipo === s.tipo && x.pessoaId === s.pessoaId && x.pais === pais,
     );
     if (igual) {
-      recusadas.push({ suspeita: s, motivo: `Já existe uma suspeita igual (${igual.estado === "aberta" ? "aberta" : "já confirmada"}).` });
+      recusadas.push({ suspeita: s, motivo: igual.estado === "aberta" ? "Essa mudança já está na lista para conferir." : "Essa mudança já foi confirmada." });
       continue;
     }
     criadas.push({
