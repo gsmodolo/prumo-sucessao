@@ -50,7 +50,7 @@ function efeito(v: unknown, erros: string[]): Efeito | undefined {
   const antes = erros.length;
   const documento = () => {
     if (!ehTexto(v.documento)) erros.push("efeito.documento é obrigatório");
-    return String(v.documento);
+    return ehTexto(v.documento) ? v.documento : "";
   };
   let e: Efeito | undefined;
   switch (v.tipo) {
@@ -118,7 +118,7 @@ function efeito(v: unknown, erros: string[]): Efeito | undefined {
       break;
     }
     default:
-      erros.push(`efeito.tipo desconhecido: ${String(v.tipo)}`);
+      erros.push(`efeito.tipo desconhecido: ${typeof v.tipo === "string" ? v.tipo : typeof v.tipo}`);
       return undefined;
   }
   return erros.length === antes ? e : undefined;
@@ -153,7 +153,8 @@ export function validarRegra(dado: unknown): ResultadoRegra {
     ficticia: ficticia as boolean,
     efeito: e,
   };
-  if (ehObjeto(fonte)) regra.fonte = { artigo: String(fonte.artigo), link: String(fonte.link) };
+  const texto_ = (x: unknown) => (typeof x === "string" ? x : "");
+  if (ehObjeto(fonte)) regra.fonte = { artigo: texto_(fonte.artigo), link: texto_(fonte.link) };
   return { ok: true, regra };
 }
 
@@ -173,7 +174,7 @@ export function validarJurisdicao(dado: unknown): ResultadoJurisdicao {
       erros.push(...r.erros.map((e) => `regras[${i}]: ${e}`));
       return;
     }
-    if (r.regra.pais !== pais) erros.push(`regras[${i}]: ${r.regra.id} é do país ${r.regra.pais}, não de ${String(pais)}`);
+    if (r.regra.pais !== pais) erros.push(`regras[${i}]: ${r.regra.id} é do país ${r.regra.pais}, não de ${typeof pais === "string" ? pais : typeof pais}`);
     const chave = `${r.regra.id}@${r.regra.versao}`;
     if (vistas.has(chave)) erros.push(`regras[${i}]: ${r.regra.id} versão ${r.regra.versao} repetida`);
     vistas.add(chave);
