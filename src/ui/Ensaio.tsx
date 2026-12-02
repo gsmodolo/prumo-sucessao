@@ -18,6 +18,7 @@ import {
   primeiroNome,
   reais,
   inicioDoPrazoFinal,
+  rotuloDoPrumo,
   lugarDosRotulos,
   ultimoMes,
   veredito,
@@ -230,8 +231,7 @@ function Regua({
                 <path d="M6 0v4" />
                 <path d="M6 4 11 9.5 6 18 1 9.5Z" />
               </svg>
-              {/* Na régua, a barra vermelha já mostra o atraso; o texto curto cabe no celular. */}
-              Todos recebem em até {prazoPorExtenso(prumo)}
+              {rotuloDoPrumo(ensaio)} {prazoPorExtenso(prumo)}
             </span>
           </span>
           <span className="num">Recebe</span>

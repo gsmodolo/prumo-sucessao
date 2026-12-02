@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { ensaiar } from "../dominio";
 import { familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { agruparPorPrazo, comparar, lugarDosRotulos, prazoDaUltimaParte, inicioDoPrazoFinal, faixaDeMeses, faixaDeReais, juntar, prazoPorExtenso, reais, veredito, vinculoPorExtenso } from "./formato";
+import { agruparPorPrazo, comparar, lugarDosRotulos, prazoDaUltimaParte, inicioDoPrazoFinal, rotuloDoPrumo,
+  faixaDeMeses, faixaDeReais, juntar, prazoPorExtenso, reais, veredito, vinculoPorExtenso } from "./formato";
 
 describe("faixas, nunca número exato", () => {
   it("o prazo sai como intervalo de meses", () => {
@@ -154,12 +155,15 @@ describe("prazo final do cenário", () => {
     const comPlano = ensaiar(familiaRivera, planoRiveraV1, regrasDemo, "2026-12-01");
     expect(veredito(comPlano, familiaRivera).atencao).toMatch(/com atraso/);
     expect(inicioDoPrazoFinal(comPlano)).toBe("Com o atraso, todos recebem em até");
+    // Na régua, a mesma ideia em texto curto, para caber no celular.
+    expect(rotuloDoPrumo(comPlano)).toBe("Com o atraso, até");
   });
 
   it("sem atraso, só o prazo", () => {
     const v2 = ensaiar(familiaRivera, planoRiveraV1, regrasDemo, "2026-12-01");
     const semAtraso = { ...v2, alertas: v2.alertas.filter((a) => a.gravidade !== "alta") };
     expect(inicioDoPrazoFinal(semAtraso)).toBe("Todos recebem em até");
+    expect(rotuloDoPrumo(semAtraso)).toBe("Todos recebem em até");
   });
 });
 
