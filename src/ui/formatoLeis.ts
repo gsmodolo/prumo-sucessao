@@ -23,7 +23,7 @@ export function fatosDaRegra(r: Regra): [string, string][] {
       case "exige-representante-local":
         return [
           ["Vale para", daqui],
-          ["Sem o documento, atrasa", faixaDeMeses(e.prazoExtraMeses)],
+          ["Sem representante, atrasa", faixaDeMeses(e.prazoExtraMeses)],
           ["Custo a mais", faixaDePercentual(e.custoExtraPercentual)],
           ["Documento", e.documento],
         ];

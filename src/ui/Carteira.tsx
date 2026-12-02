@@ -186,7 +186,7 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
             </thead>
             <tbody>
               {visiveis.map((l) => (
-                <Linha key={l.familiaId} linha={l} mudouPelaLei={mudouPelaLei.has(l.familiaId)} />
+                <Linha key={l.familiaId} linha={l} lei={ultimaLei && mudouPelaLei.has(l.familiaId) ? ultimaLei.lei.pais : null} />
               ))}
             </tbody>
           </table>
@@ -231,12 +231,12 @@ function AvisoDaLei({ lei, mudaram }: { lei: PropostaDeRegra; mudaram: FamiliaQu
   );
 }
 
-function Linha({ linha: l, mudouPelaLei }: { linha: LinhaDaCarteira; mudouPelaLei: boolean }) {
+/** `lei`: o país da última lei aprovada, quando ela mudou esta família. */
+function Linha({ linha: l, lei }: { linha: LinhaDaCarteira; lei: string | null }) {
   const { rotulo, classe, Icone } = ESTADO[l.estado];
   const abre = l.familiaId === "rivera";
-  const classes = ["carteira__linha", abre && "carteira__linha--abre", mudouPelaLei && "carteira__linha--lei"].filter(Boolean).join(" ");
   return (
-    <tr id={`familia-${l.familiaId}`} className={classes}>
+    <tr id={`familia-${l.familiaId}`} className={abre ? "carteira__linha carteira__linha--abre" : "carteira__linha"}>
       <th scope="row">
         {abre ? (
           <a className="carteira__familia" href="#/familia">
@@ -253,7 +253,10 @@ function Linha({ linha: l, mudouPelaLei }: { linha: LinhaDaCarteira; mudouPelaLe
           {rotulo}
         </span>
       </td>
-      <td className="carteira__motivo">{l.motivo}</td>
+      <td className="carteira__motivo">
+        {l.motivo}
+        {lei && <span className="tabela__nota">Mudou com a lei nova do país {lei}.</span>}
+      </td>
       <td className={l.ultimoEvento ? undefined : "carteira__sem-evento"}>
         {l.ultimoEvento ? (
           <>

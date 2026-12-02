@@ -180,7 +180,7 @@ a.carteira__familia {
   }
 }
 
-/* Lei nova aprovada: o aviso diz quem mudou, e a linha de cada uma ganha um filete na margem */
+/* Lei nova aprovada: o aviso diz quem mudou, com link para a linha de cada uma */
 .carteira__aviso--lei ul {
   margin: 6px 0 0;
   padding-left: 20px;
@@ -195,10 +195,6 @@ a.carteira__familia {
   font-weight: 650;
   color: var(--petroleo-700);
   text-underline-offset: 3px;
-}
-.carteira__linha--lei > th {
-  box-shadow: inset 3px 0 0 var(--petroleo-700);
-  padding-left: 12px;
 }
 .carteira__linha:target {
   background: var(--petroleo-50);

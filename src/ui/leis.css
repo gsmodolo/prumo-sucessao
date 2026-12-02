@@ -2,12 +2,13 @@
    Mesmo vocabulário das outras telas: filete escuro no topo das seções, ficha em lista, carimbo tracejado. */
 .leis {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--espaco-secao);
 }
 .leis .tabela {
   border-top: 1.5px solid var(--tinta);
 }
-.leis__paises {
+.leis__paises-secao {
   max-width: 640px;
 }
 .leis__entrada {
@@ -97,4 +98,8 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
+}
+.leis .tabela tbody th,
+.leis .tabela .estado {
+  white-space: nowrap;
 }

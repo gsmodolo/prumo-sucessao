@@ -21,7 +21,7 @@ describe("formato da tela de leis", () => {
     const [c1] = regrasC as [Regra];
     expect(fatosDaRegra(c1)).toEqual([
       ["Vale para", "quem mora no país C e herda bens de fora"],
-      ["Sem o documento, atrasa", "4 a 8 meses"],
+      ["Sem representante, atrasa", "4 a 8 meses"],
       ["Custo a mais", "1% a 3%"],
       ["Documento", "Procuração para representante local no país C"],
       ["Desde", "01/12/2026"],

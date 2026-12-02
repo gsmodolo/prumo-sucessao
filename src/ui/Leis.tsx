@@ -156,12 +156,12 @@ function Paises({ regras, entradas }: { regras: readonly Regra[]; entradas: read
   }, [regras, entradas]);
 
   return (
-    <section aria-labelledby="titulo-paises">
+    <section className="leis__paises-secao" aria-labelledby="titulo-paises">
       <div className="secao__topo">
         <h2 id="titulo-paises">Países</h2>
         <p className="secao__nota">Países e regras FICTÍCIOS</p>
       </div>
-      <table className="tabela leis__paises">
+      <table className="tabela">
         <thead>
           <tr>
             <th scope="col">País</th>
