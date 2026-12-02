@@ -186,7 +186,7 @@ function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas }
         </section>
 
         <section id="painel-cartorio" role="tabpanel" tabIndex={0} aria-labelledby="aba-cartorio" hidden={aba !== "cartorio"}>
-          <Cartorio familia={familia} plano={plano} regras={regras} data={data} />
+          <Cartorio familia={familia} plano={plano} regras={regras} data={data} papel={papel} />
         </section>
 
         <section id="painel-auditoria" role="tabpanel" tabIndex={0} aria-labelledby="aba-auditoria" hidden={aba !== "auditoria"}>
