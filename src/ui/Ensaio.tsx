@@ -38,7 +38,8 @@ interface Props {
   modo: Modo;
   aoTrocarModo: (m: Modo) => void;
   familia: Familia;
-  planoVersao: number;
+  /** null: a família ainda não tem plano, e só o cenário sem plano se escolhe. */
+  planoVersao: number | null;
   regras: readonly Regra[];
 }
 
@@ -98,12 +99,12 @@ function Cenarios({
   resultados: Record<Modo, Resultado>;
   modo: Modo;
   aoTrocar: (m: Modo) => void;
-  planoVersao: number;
+  planoVersao: number | null;
   pais: string;
 }) {
   const nome = useId();
   const opcoes: { id: Modo; titulo: string; detalhe: string }[] = [
-    { id: "com-plano", titulo: "Com o plano", detalhe: `Versão ${planoVersao}` },
+    { id: "com-plano", titulo: "Com o plano", detalhe: planoVersao === null ? "Nenhum ainda" : `Versão ${planoVersao}` },
     { id: "sem-plano", titulo: "Sem plano", detalhe: `Regra do país ${pais}` },
   ];
   return (
@@ -111,13 +112,23 @@ function Cenarios({
       <legend className="so-leitor">Cenário</legend>
       {opcoes.map((o) => {
         const r = resultados[o.id];
+        const semPlanoAinda = o.id === "com-plano" && planoVersao === null;
         return (
-          <label key={o.id} className="cenario">
-            <input type="radio" name={nome} value={o.id} checked={modo === o.id} onChange={() => aoTrocar(o.id)} />
+          <label key={o.id} className={semPlanoAinda ? "cenario cenario--vazio" : "cenario"}>
+            <input
+              type="radio"
+              name={nome}
+              value={o.id}
+              checked={modo === o.id}
+              disabled={semPlanoAinda}
+              onChange={() => aoTrocar(o.id)}
+            />
             <span className="cenario__titulo">{o.titulo}</span>
             <span className="cenario__detalhe">{o.detalhe}</span>
             <span className="cenario__numeros">
-              {r.ok ? (
+              {semPlanoAinda ? (
+                "Monte o plano na aba Plano."
+              ) : r.ok ? (
                 <>
                   Todos recebem em até <b>{prazoPorExtenso(ultimoMes(r.ensaio))}</b>
                   <br />
@@ -610,7 +621,7 @@ function Laudo({
 }: {
   ensaio: Ensaio;
   data: string;
-  planoVersao: number;
+  planoVersao: number | null;
   regraDe: (c: Citacao) => Regra | undefined;
 }) {
   const citadas = ensaio.recebimentos

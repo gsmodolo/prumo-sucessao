@@ -1,23 +1,17 @@
-// Família Rivera (FICTÍCIA): o ensaio "e se fosse hoje?" e a ficha, na tela do assessor.
+// A ficha da família na tela do assessor: o ensaio "e se fosse hoje?", a família e o plano. A Rivera (FICTÍCIA)
+// é a da história, com mudanças, cartório e auditoria; as famílias cadastradas abrem em `FichaCadastrada`.
 // A tela não decide nada: chama `ensaiar` e mostra o resultado.
-import { type KeyboardEvent, Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { carregarHistorico, guardarHistorico, refazerHistorico } from "../adaptadores/historico";
 import { hoje } from "../adaptadores/relogio";
 import { carregarSinais, guardarSinais } from "../adaptadores/sinais";
 import { anotacaoReuniaoRivera, dataPlanoRiveraV1, familiaRiveraCadastrada, planoRiveraV1 } from "../dados";
 import {
-  type Checagens,
-  type Ensaio,
-  EnsaioImpossivel,
-  type Familia,
-  type Plano,
   type Regra,
   type Historico,
   type Mudanca,
   type Sinais as EstadoSinais,
   aplicarEventos,
-  checar,
-  ensaiar,
   planoTravado,
   sinaisVazios,
   transicionar,
@@ -28,27 +22,17 @@ import { Cartorio } from "./Cartorio";
 import { useCasoDemo } from "./casoDemo";
 import { EnsaioDaFamilia, type Modo } from "./Ensaio";
 import { Ficha } from "./Ficha";
-import { Marca } from "./Marca";
+import { CabecalhoDaFamilia } from "./CabecalhoDaFamilia";
+import { type Resultado, tentar } from "./simulacao";
+import { FichaCadastrada } from "./FichaCadastrada";
 import { Rodape } from "./Rodape";
 import { Sinais } from "./Sinais";
 import { Versoes } from "./Versoes";
 import type { Aba, Papel } from "./rota";
-import { dataPorExtenso, idadeEm, reais } from "./formato";
+import { dataPorExtenso } from "./formato";
 
 // O fast-check e os geradores só baixam quando a aba Provas abre.
 const Provas = lazy(() => import("./Provas"));
-
-export type Resultado = { ok: true; ensaio: Ensaio; checagens: Checagens } | { ok: false; motivo: string };
-
-/** O ensaio de hoje e, por trás, as checagens "e se" sobre os mesmos fatos, plano e regras. */
-function tentar(familia: Familia, plano: Plano | null, regras: readonly Regra[], data: string): Resultado {
-  try {
-    return { ok: true, ensaio: ensaiar(familia, plano, regras, data), checagens: checar(familia, plano, regras, data) };
-  } catch (erro) {
-    if (erro instanceof EnsaioImpossivel) return { ok: false, motivo: erro.message };
-    throw erro;
-  }
-}
 
 const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "ensaio", rotulo: "E se fosse hoje?" },
@@ -60,18 +44,22 @@ const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "provas", rotulo: "Provas" },
 ];
 
-/** A ficha da família Rivera. Cada papel vê só as abas que lhe cabem; o assessor vê todas. As regras em vigor vêm do `Raiz`. */
-export function App({
-  regras,
-  papel = "assessor",
-  abaInicial = "ensaio",
-  abas,
-}: {
+interface Props {
   regras: Regra[];
   papel?: Papel;
   abaInicial?: Aba;
   abas?: readonly Aba[];
-}) {
+  /** Uma família cadastrada na demo; sem ele, é a Rivera. */
+  familiaId?: string;
+}
+
+/** A ficha da família. As regras em vigor vêm do `Raiz`. */
+export function App(props: Props) {
+  return props.familiaId ? <FichaCadastrada familiaId={props.familiaId} regras={props.regras} /> : <FichaRivera {...props} />;
+}
+
+/** A ficha da família Rivera, a da história. Cada papel vê só as abas que lhe cabem; o assessor vê todas. */
+function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas }: Props) {
   const data = useMemo(hoje, []);
   const [modo, setModo] = useState<Modo>("com-plano");
   const [aba, setAba] = useState<Aba>(abaInicial);
@@ -87,13 +75,6 @@ export function App({
   const [provasAbertas, setProvasAbertas] = useState(aba === "provas");
   useEffect(() => {
     if (aba === "provas") setProvasAbertas(true);
-  }, [aba]);
-  // No celular a fileira de abas rola: a aba escolhida precisa ficar à vista.
-  useEffect(() => {
-    const el = document.getElementById(`aba-${aba}`);
-    if (!el?.parentElement) return;
-    const fila = el.parentElement;
-    fila.scrollLeft = Math.max(0, el.offsetLeft - (fila.clientWidth - el.offsetWidth) / 2);
   }, [aba]);
   const mudarHistorico = (h: Historico) => {
     setHistorico(h);
@@ -123,8 +104,6 @@ export function App({
     mudarHistorico(r.historico);
     return [];
   };
-  const titular = familia.titular;
-  const patrimonio = familia.bens.reduce((s, b) => s + b.valor, 0);
 
   const resultados = useMemo<Record<Modo, Resultado>>(
     () => ({
@@ -134,92 +113,24 @@ export function App({
     [familia, plano, regras, data],
   );
 
-  // Teclado das abas (padrão WAI-ARIA): setas andam e dão a volta; Home e End vão às pontas.
-  const teclaNaAba = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = visiveis.findIndex((a) => a.id === aba);
-    const n = visiveis.length;
-    const destino = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
-    if (destino === undefined) return;
-    e.preventDefault();
-    const proxima = visiveis[destino]!.id;
-    setAba(proxima);
-    document.getElementById(`aba-${proxima}`)?.focus();
-  };
+
+  const abasComContagem = visiveis.map((a) =>
+    a.id === "sinais" ? { ...a, contagem: { n: abertas, leitor: abertas === 1 ? "mudança por conferir" : "mudanças por conferir" } } : a,
+  );
 
   return (
     <>
-      <header className="mastro">
-        <div className="mastro__dentro">
-          <div className="mastro__barra">
-            <Marca />
-            <nav className="trilha" aria-label="Você está em">
-              {papel === "assessor" && (
-                <>
-                  <a href="#/carteira">Carteira</a>
-                  <span aria-hidden="true">/</span>
-                </>
-              )}
-              <span aria-current="page">Família {familia.nome}</span>
-            </nav>
-            <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
-          </div>
-
-          <h1 className="mastro__titulo">Família {familia.nome}</h1>
-          <dl className="mastro__dados">
-            <div>
-              <dt>Titular</dt>
-              <dd>
-                {titular.nome}, {idadeEm(titular.nascimento, data)} anos
-              </dd>
-            </div>
-            <div className="mastro__dado--extra">
-              <dt>Residência</dt>
-              <dd>País {titular.residencia}</dd>
-            </div>
-            <div>
-              <dt>Patrimônio</dt>
-              <dd>{reais(patrimonio)}</dd>
-            </div>
-            <div className="mastro__dado--extra">
-              <dt>Herdeiros</dt>
-              <dd>{plano.beneficiarios.length}</dd>
-            </div>
-            <div>
-              <dt>Plano</dt>
-              <dd>Versão {plano.versao}</dd>
-            </div>
-            <div className="mastro__dado--extra">
-              <dt>Última mudança</dt>
-              <dd>{ultimoEvento ? <time dateTime={ultimoEvento}>{dataPorExtenso(ultimoEvento)}</time> : "Nenhuma desde o plano"}</dd>
-            </div>
-          </dl>
-
-          <div className="abas" role="tablist" aria-label="Visões da família">
-            {visiveis.map((a) => (
-              <button
-                key={a.id}
-                id={`aba-${a.id}`}
-                type="button"
-                role="tab"
-                className="abas__aba"
-                aria-selected={aba === a.id}
-                aria-controls={`painel-${a.id}`}
-                tabIndex={aba === a.id ? 0 : -1}
-                onClick={() => setAba(a.id)}
-                onKeyDown={teclaNaAba}
-              >
-                {a.rotulo}
-                {a.id === "sinais" && abertas > 0 && (
-                  <span className="abas__contagem">
-                    {abertas}
-                    <span className="so-leitor"> {abertas === 1 ? "mudança por conferir" : "mudanças por conferir"}</span>
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-      </header>
+      <CabecalhoDaFamilia
+        familia={familia}
+        planoVersao={plano.versao}
+        herdeiros={plano.beneficiarios.length}
+        ultimaMudanca={ultimoEvento ? <time dateTime={ultimoEvento}>{dataPorExtenso(ultimoEvento)}</time> : "Nenhuma desde o plano"}
+        data={data}
+        papel={papel}
+        abas={abasComContagem}
+        aba={aba}
+        aoTrocarAba={setAba}
+      />
 
       <main className="pagina">
         <section id="painel-ensaio" role="tabpanel" tabIndex={0} aria-labelledby="aba-ensaio" hidden={aba !== "ensaio"}>

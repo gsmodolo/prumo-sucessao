@@ -65,7 +65,8 @@ export function cadastrarFamilia(rascunho: RascunhoDeFamilia, regras: readonly R
 
   const conferirPessoa = (p: Pessoa, campo: string) => {
     if (aparar(p.nome ?? "") === "") recusar(`${campo}.nome`, "Falta o nome.");
-    if (!dataQueExiste(p.nascimento ?? "")) recusar(`${campo}.nascimento`, "Esta data não existe.");
+    if (!p.nascimento) recusar(`${campo}.nascimento`, "Falta a data de nascimento.");
+    else if (!dataQueExiste(p.nascimento)) recusar(`${campo}.nascimento`, "Esta data não existe.");
     else if (p.nascimento > data) recusar(`${campo}.nascimento`, "A data de nascimento está depois de hoje.");
     if (!temRegra(p.residencia)) recusar(`${campo}.residencia`, `Ainda não há regras do país ${p.residencia || "escolhido"}.`);
   };

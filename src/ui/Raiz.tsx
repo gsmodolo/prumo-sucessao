@@ -8,7 +8,8 @@ import { Carteira } from "./Carteira";
 import { lerEntradasDaCarteira } from "./carteiraDemo";
 import { useEstadoDaDemo } from "./estadoDaDemo";
 import { PaginaDoIndicado } from "./PaginaDoIndicado";
-import { type Rota, lerRota } from "./rota";
+import { NovaFamilia } from "./NovaFamilia";
+import { type Rota, lerRota, rotaDaAncora } from "./rota";
 
 function useHash(): string {
   return useSyncExternalStore(
@@ -23,14 +24,14 @@ function useHash(): string {
 export function Raiz() {
   const hash = useHash();
   // Uma âncora dentro da página (como "#pendencia-ana") não troca de tela: fica a última rota.
-  // Se a página já abre numa âncora (recarregar com "#pendencia-ana"), a âncora é da ficha da família.
-  const ultima = useRef<{ rota: Rota; hash: string }>({ rota: { papel: "assessor", tela: "familia", aba: "ensaio" }, hash: "" });
+  // Se a página já abre numa âncora, a tela vem da âncora: "#familia-holanda" é da carteira, "#pendencia-ana" é da ficha.
+  const ultima = useRef<{ rota: Rota; hash: string }>({ rota: rotaDaAncora(hash), hash: "" });
   const lida = lerRota(hash);
   if (lida) ultima.current = { rota: lida, hash };
   const { rota, hash: chave } = ultima.current;
   const demo = useEstadoDaDemo();
-  // As famílias são lidas de novo a cada troca de tela: a ficha pode ter mudado a Rivera.
-  const entradas = useMemo(lerEntradasDaCarteira, [chave]);
+  // As famílias são lidas de novo a cada troca de tela: a ficha pode ter mudado a Rivera, e o cadastro, a lista.
+  const entradas = useMemo(() => lerEntradasDaCarteira(demo.regras), [chave, demo.regras]);
   // Trocar de tela começa do topo, como uma página nova.
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -49,7 +50,10 @@ export function Raiz() {
         />
       )}
       {rota.tela === "indicado" && <PaginaDoIndicado herdeiroId={rota.herdeiroId} regras={demo.regras} />}
-      {rota.tela === "familia" && <App key={chave} regras={demo.regras} papel={rota.papel} abaInicial={rota.aba} abas={rota.abas} />}
+      {rota.tela === "nova-familia" && <NovaFamilia regras={demo.regras} entradas={entradas} />}
+      {rota.tela === "familia" && (
+        <App key={chave} regras={demo.regras} papel={rota.papel} abaInicial={rota.aba} abas={rota.abas} familiaId={rota.familiaId} />
+      )}
     </>
   );
 }

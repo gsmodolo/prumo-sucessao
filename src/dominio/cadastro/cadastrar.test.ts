@@ -139,6 +139,9 @@ describe("cadastrar uma família nova", () => {
     const inexistente = rascunho();
     inexistente.titular.nascimento = "1955-02-30";
     expect(recusas(inexistente)).toContainEqual({ campo: "titular.nascimento", motivo: "Esta data não existe." });
+    const vazia = rascunho();
+    vazia.pessoas[0]!.nascimento = "";
+    expect(recusas(vazia)).toContainEqual({ campo: "pessoas.0.nascimento", motivo: "Falta a data de nascimento." });
   });
 
   it("recusa valor zero, negativo ou que não é número", () => {
