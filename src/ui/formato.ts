@@ -1,6 +1,6 @@
 // Como a tela escreve o que o motor calculou. Nenhuma regra aqui: só texto a partir do ensaio.
 // O ensaio nunca promete número exato; a formatação também não.
-import { type Alerta, type Citacao, type Ensaio, type Faixa, type Familia, type Parcela, type Pessoa, type Recebimento, type Vinculo, faixaDeReais, prazoPorExtenso, primeiroNome, reais } from "../dominio";
+import { type Alerta, type Citacao, type Ensaio, type Faixa, type Familia, type Parcela, type Pessoa, type Plano, type Recebimento, type Vinculo, faixaDeReais, prazoPorExtenso, primeiroNome, reais } from "../dominio";
 
 // Valores, prazos e nomes por extenso vêm do motor, para a Lina escrever igual à tela.
 export { faixaDeReais, prazoPorExtenso, primeiroNome, reais };
@@ -190,4 +190,21 @@ export function comparar(atual: Ensaio, outro: Ensaio, familia: Familia): string
   if (saem.length) partes.push(`${juntar(saem)} não ${saem.length === 1 ? "receberia" : "receberiam"} nada`);
   if (entram.length) partes.push(`${juntar(entram)} ${entram.length === 1 ? "passaria" : "passariam"} a receber`);
   return `${condicao}, ${emFrase(partes)}.`;
+}
+
+/**
+ * Depois de uma separação confirmada, o que o cônjuge ou companheiro do titular ainda recebe pelo plano e pelos bens
+ * que vão direto. Nada disso muda sozinho: muda quando alguém muda. `null` se a separação não é do titular.
+ */
+export function aindaRecebeDepoisDaSeparacao(familia: Familia, plano: Plano, pessoaId: string): string | null {
+  const par = familia.vinculos.find((v) => v.tipo === "conjuge" || v.tipo === "companheiro")?.pessoaId;
+  if (!par || (pessoaId !== par && pessoaId !== familia.titular.id)) return null;
+  const nome = primeiroNome(nomeNaFamilia(familia, par));
+  const percentual = plano.beneficiarios.find((b) => b.pessoaId === par)?.percentual ?? 0;
+  const diretos = familia.bens.filter((b) => b.beneficiarioDesignado === par).map((b) => `a ${b.descricao.charAt(0).toLowerCase()}${b.descricao.slice(1)}`);
+  const doPlano = percentual > 0 ? `${nome} continua com ${percentual}% no plano` : "";
+  const direto = diretos.length > 0 ? `${juntar(diretos)} ainda ${diretos.length === 1 ? "vai" : "vão"} direto para ${nome}` : "";
+  const fatos = [doPlano, direto].filter(Boolean).join(", e ");
+  if (!fatos) return null;
+  return `${fatos.charAt(0).toUpperCase()}${fatos.slice(1)}. A simulação ainda conta com isso.`;
 }

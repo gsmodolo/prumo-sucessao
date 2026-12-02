@@ -6,7 +6,7 @@ import { familiaRivera, planoRiveraV1, regrasDemo } from "../../dados";
 import { type Caso, type Comando, type EventoCaso, abrirCaso, planoTravado, somarDias, transicionar } from "../index";
 
 const ABERTURA = "2026-12-02";
-const PESSOAS = ["carlos", "helena", "ana", "bruno", "sofia", "marta", "analista"] as const;
+const PESSOAS = ["carlos", "helena", "ana", "bruno", "sofia", "marta", "renato", "analista"] as const;
 const DOCUMENTOS = ["Certidão de óbito", "Procuração da Ana", "Escritura de união"] as const;
 
 function abrir(plano: typeof planoRiveraV1 | null = planoRiveraV1) {
@@ -31,12 +31,16 @@ const data = fc.integer({ min: 0, max: 90 }).map((d) => somarDias(ABERTURA, d));
 const ator = (...plausiveis: string[]) =>
   fc.oneof({ arbitrary: fc.constantFrom(...plausiveis), weight: 4 }, { arbitrary: fc.constantFrom(...PESSOAS), weight: 1 });
 const documento = fc.oneof({ arbitrary: fc.constant(DOCUMENTOS[0]), weight: 3 }, { arbitrary: fc.constantFrom(...DOCUMENTOS), weight: 1 });
+const contestacao: fc.Arbitrary<Comando> = fc.oneof(
+  fc.record({ tipo: fc.constant("contestar" as const), motivo: fc.constant("objeção"), por: ator("ana", "helena", "sofia"), data }),
+  fc.record({ tipo: fc.constant("contestar" as const), fundamento: fc.constant("parentesco" as const), motivo: fc.constant("sou filho"), por: ator("renato", "marta"), data }),
+);
 const comando: fc.Arbitrary<Comando> = fc.oneof(
   { weight: 3, arbitrary: fc.record({ tipo: fc.constant("enviar-documento" as const), documento, por: ator("bruno", "ana", "helena"), data }) },
   { weight: 2, arbitrary: fc.record({ tipo: fc.constant("biometria" as const), por: ator("bruno"), data }) },
   { weight: 5, arbitrary: fc.record({ tipo: fc.constant("confirmar" as const), por: ator("helena", "ana", "marta"), data }) },
   { weight: 1, arbitrary: fc.record({ tipo: fc.constant("pedir-documento" as const), documento, por: ator("analista"), data }) },
-  { weight: 2, arbitrary: fc.record({ tipo: fc.constant("contestar" as const), motivo: fc.constant("objeção"), por: ator("ana", "helena", "sofia"), data }) },
+  { weight: 2, arbitrary: contestacao },
   {
     weight: 2,
     arbitrary: fc.record({
@@ -84,7 +88,7 @@ const fase1 = fc
   .chain(([certas, ruido]) => fc.shuffledSubarray([...certas, ...ruido], { minLength: certas.length + ruido.length }));
 const fase2 = fc.array(
   fc.oneof(
-    { weight: 3, arbitrary: fc.record({ tipo: fc.constant("contestar" as const), motivo: fc.constant("objeção"), por: ator("ana", "helena", "sofia"), data }) },
+    { weight: 3, arbitrary: contestacao },
     {
       weight: 3,
       arbitrary: fc.record({
@@ -167,6 +171,31 @@ describe("propriedades do caso sucessório", () => {
       }),
       { numRuns: 300 },
     );
+  });
+
+  it("contestação por parentesco: só de quem não é herdeiro; aceita, encerra o caso sem revogar (oráculo pelo registro)", () => {
+    let aceitas = 0;
+    fc.assert(
+      fc.property(comandos, (cmds) => {
+        const { caso, eventos } = rodar(cmds);
+        const avisados = new Set(eventos.flatMap((e) => (e.tipo === "HerdeiroAvisado" ? [e.herdeiroId] : [])));
+        const deParentesco = new Set<number>();
+        for (const e of eventos) {
+          if (e.tipo !== "ContestacaoAberta" || e.fundamento !== "parentesco") continue;
+          expect(avisados.has(e.por)).toBe(false);
+          deParentesco.add(e.numero);
+        }
+        const i = eventos.findIndex((e) => e.tipo === "ContestacaoDecidida" && e.procedente && deParentesco.has(e.numero));
+        if (i < 0) return;
+        aceitas++;
+        expect(i).toBe(eventos.length - 1);
+        expect(caso.estado).toBe("negado");
+        expect(conta(eventos, "CasoRevogado")).toBe(0);
+        expect(conta(eventos, "SaidaExecutada")).toBe(0);
+      }),
+      { numRuns: 1000 },
+    );
+    expect(aceitas).toBeGreaterThan(0);
   });
 
   it("a cadeia de estados do registro não tem salto: cada evento parte de onde o anterior parou", () => {

@@ -5,7 +5,7 @@ import { type Caso, type Comando, abrirCaso, ensaiar, emitirParecer, executarSai
 import { andamentoParaOHerdeiro, faltaParaOHerdeiro, pagoComoSimulado, partesParadas, prazoDaSimulacao, quandoParaOHerdeiro, dinheiro, eventoPorExtenso, faltasDoCaso, justificativaDoParecer, resumoDaCadeia, resumoDoCaso } from "./formatoCartorio";
 
 const nomeDe = (id: string) =>
-  ({ carlos: "Carlos", helena: "Helena", ana: "Ana", bruno: "Bruno", sofia: "Sofia", marta: "Marta", analista: "o analista" })[id] ?? id;
+  ({ carlos: "Carlos", helena: "Helena", ana: "Ana", bruno: "Bruno", sofia: "Sofia", marta: "Marta", renato: "Renato", analista: "o analista" })[id] ?? id;
 
 function caso(...cmds: Comando[]): Caso {
   const r = abrirCaso({ id: "c", familia: familiaRivera, plano: planoRiveraV1, regras: regrasDemo, data: "2026-12-02", ...cartorioRivera });
@@ -37,6 +37,11 @@ describe("textos do cartório", () => {
     );
     const contestado = caso(certidao, bio, conf("helena"), conf("marta"), { tipo: "contestar", por: "ana", motivo: "Quero conferir", data: "2026-12-05" });
     expect(resumoDoCaso(contestado, nomeDe)).toBe("Ana contestou. O prazo fica parado até o analista decidir.");
+    const deFora: Comando = { tipo: "contestar", fundamento: "parentesco", por: "renato", motivo: "Sou filho de Carlos", data: "2026-12-05" };
+    const disputa = caso(certidao, bio, conf("helena"), conf("marta"), deFora);
+    expect(resumoDoCaso(disputa, nomeDe)).toBe("Renato diz ter parte na herança. Nada é pago até o analista decidir.");
+    const aceita = caso(certidao, bio, conf("helena"), conf("marta"), deFora, { tipo: "decidir-contestacao", contestacao: 1, procedente: true, por: "analista", data: "2026-12-06" });
+    expect(resumoDoCaso(aceita, nomeDe)).toBe("O analista aceitou a contestação de Renato em 06/12/2026. Nada foi pago. Quem é herdeiro, a Justiça decide.");
     const revogado = caso({ tipo: "revogar", por: "carlos", motivo: "Estou vivo", data: "2026-12-04" });
     expect(resumoDoCaso(revogado, nomeDe)).toBe('Carlos revogou o inventário em 04/12/2026 ("Estou vivo"). O plano pode mudar de novo.');
   });

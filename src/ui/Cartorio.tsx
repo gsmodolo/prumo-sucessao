@@ -8,7 +8,7 @@ import type { Papel } from "./rota";
 import { abrirCasoDemo, adiantarDias, executar, nomeNoCaso, reiniciarCaso, useCasoDemo } from "./casoDemo";
 import { Alavancas, DecisaoDoCaso } from "./Decisao";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
-import { diasEntre, ENTRADA_NA_ETAPA, eventoPorExtenso, faltasDoCaso, NOME_DO_CANAL, NOME_DO_ESTADO, resumoDoCaso } from "./formatoCartorio";
+import { contestacaoQueEncerrou, diasEntre, ENTRADA_NA_ETAPA, eventoPorExtenso, faltasDoCaso, NOME_DO_CANAL, NOME_DO_ESTADO, resumoDoCaso } from "./formatoCartorio";
 import { dataPorExtenso, juntar, vinculoPorExtenso } from "./formato";
 
 const nomeDe = nomeNoCaso;
@@ -144,7 +144,7 @@ function CartorioDoAssessor({ familia, plano, regras, data }: { familia: Familia
   }
 
   const { caso, eventos, dia, retorno, escolhas, ensaioNaAbertura = null } = demo;
-  const naDecisao = caso.estado === "em-decisao" || caso.estado === "executado" || caso.estado === "negado";
+  const naDecisao = caso.estado === "em-decisao" || caso.estado === "executado" || (caso.estado === "negado" && !contestacaoQueEncerrou(caso));
   const regra = regras.find((r) => r.id === caso.regra.id && r.versao === caso.regra.versao);
 
   return (
@@ -210,7 +210,7 @@ export function Trilho({ caso, eventos }: { caso: Caso; eventos: EventoCaso[] })
   const posicao = ETAPAS.indexOf(atual as EstadoCaso);
   const interrompido = INTERROMPIDO[caso.estado];
   const revogado = interrompido !== undefined;
-  const fim = caso.estado === "revogado" ? caso.revogacao?.data : caso.pareceres.at(-1)?.data;
+  const fim = caso.estado === "revogado" ? caso.revogacao?.data : (contestacaoQueEncerrou(caso)?.decididaEm ?? caso.pareceres.at(-1)?.data);
   const chegada = (e: EstadoCaso) => eventos.find((x) => x.para === e)?.data;
   const legenda = (e: EstadoCaso, i: number): string => {
     if (e === "em-contestacao" && caso.prazoContestacaoAte) return `até ${dataPorExtenso(caso.prazoContestacaoAte)}`;
@@ -423,7 +423,9 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
   const correndo = noPrazo && !aberta && prazo !== null && dia <= prazo;
   const n = caso.contestacoes.length;
   let situacao: string;
-  if (!prazo) situacao = `Depois da verificação, qualquer interessado tem ${caso.prazoContestacaoDias} dias para contestar.`;
+  const encerrou = contestacaoQueEncerrou(caso);
+  if (encerrou) situacao = `O inventário parou com a contestação de ${nomeDe(encerrou.pessoaId)}. O plano continua travado.`;
+  else if (!prazo) situacao = `Depois da verificação, qualquer interessado tem ${caso.prazoContestacaoDias} dias para contestar.`;
   else if (aberta) situacao = `O prazo fica parado até o analista decidir a contestação de ${nomeDe(aberta.pessoaId)}.`;
   else if (noPrazo) {
     const faltam = diasEntre(dia, prazo);
@@ -445,9 +447,16 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
       </Alavanca>
     </>
   ) : correndo ? (
-    <button type="button" className="alavanca alavanca--forte" onClick={() => adiantarDias(caso.prazoContestacaoDias + 1)}>
-      Passar {caso.prazoContestacaoDias + 1} dias
-    </button>
+    <>
+      <button type="button" className="alavanca alavanca--forte" onClick={() => adiantarDias(caso.prazoContestacaoDias + 1)}>
+        Passar {caso.prazoContestacaoDias + 1} dias
+      </button>
+      {!caso.contestacoes.some((c) => c.pessoaId === "renato") && (
+        <Alavanca cmd={{ tipo: "contestar", fundamento: "parentesco", motivo: "Sou filho de Carlos e não estou no plano", por: "renato", data: SEM_DATA }}>
+          Renato diz ser filho de Carlos
+        </Alavanca>
+      )}
+    </>
   ) : (
     <Alavanca forte cmd={{ tipo: "encerrar-prazo", data: SEM_DATA }}>
       Encerrar o prazo

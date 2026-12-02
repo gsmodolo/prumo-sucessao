@@ -2,7 +2,7 @@
 // preenchido pela tela passa no cadastro com as regras da demo.
 import { describe, expect, it } from "vitest";
 import { exemploDeFamiliaNova, regrasDemo } from "../dados";
-import { cadastrarFamilia } from "../dominio";
+import { cadastrarFamilia, ensaiar } from "../dominio";
 import { dataDigitada, dataParaDigitar, doRascunho, lerValor, paraRascunho, passoDaRecusa, proximoId } from "./formularioDeFamilia";
 
 describe("formulário de família nova", () => {
@@ -28,6 +28,16 @@ describe("formulário de família nova", () => {
     expect(r.familia.pessoas.length + 1).toBe(4);
     expect(r.familia.bens.length).toBe(2);
     expect(r.familia.vinculos.map((v) => v.tipo)).toEqual(["conjuge", "filho", "filho"]);
+  });
+
+  it("o exemplo é a família do país B: sem plano vale a partilha B-1, e quem recebe o imóvel do país A precisa de representante (B-3)", () => {
+    const r = cadastrarFamilia(paraRascunho(doRascunho(exemploDeFamiliaNova), "moura"), regrasDemo, "2026-12-02");
+    if (!r.ok) throw new Error("recusada");
+    expect(r.familia.titular.residencia).toBe("B");
+    const e = ensaiar(r.familia, null, regrasDemo, "2026-12-02");
+    // B-1: um quarto de R$ 1,65 milhão para a Lia; o resto em partes iguais entre Davi e Rosa.
+    expect(Object.fromEntries(e.recebimentos.map((x) => [x.nome, x.valor]))).toEqual({ "Lia Moura": 412_500, "Davi Moura": 618_750, "Rosa Moura": 618_750 });
+    expect(e.alertas.map((a) => [a.herdeiroId, a.regra.id])).toEqual([["pessoa-1", "B-3"], ["pessoa-2", "B-3"]]);
   });
 
   it("designação só vale para previdência; trocar o tipo a tira", () => {

@@ -111,9 +111,9 @@ export function abrirCaso(p: AberturaDeCaso): ResultadoCaso {
   return { ok: true, caso, eventos };
 }
 
-/** Enquanto o caso não for revogado, o plano não muda (invariante 5): a análise começa na abertura. */
+/** Enquanto o caso não for revogado, o plano não muda (invariante 5): a análise começa na abertura. Negado não desmente o óbito. */
 export function planoTravado(caso: Caso): boolean {
-  return caso.estado !== "revogado" && caso.estado !== "negado";
+  return caso.estado !== "revogado";
 }
 
 const EM_VERIFICACAO: readonly EstadoCaso[] = ["aberto", "em-verificacao", "pendente"];
@@ -217,12 +217,14 @@ export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
       if (de !== "em-contestacao" || caso.prazoContestacaoAte === null) return recusa("O inventário não está no prazo para contestar.");
       if (cmd.data > caso.prazoContestacaoAte) return recusa("O prazo de contestação acabou.");
       if (cmd.por === caso.analistaId) return recusa("O analista não contesta o caso que decide.");
+      if (cmd.fundamento === "parentesco" && caso.herdeiros.includes(cmd.por)) return recusa("Quem contesta por parentesco já está entre os herdeiros.");
       const numero = caso.contestacoes.length + 1;
-      const c = { numero, pessoaId: cmd.por, motivo: cmd.motivo, data: cmd.data, decisao: "aberta" as const };
+      const fundamento = cmd.fundamento && { fundamento: cmd.fundamento };
+      const c = { numero, pessoaId: cmd.por, motivo: cmd.motivo, data: cmd.data, decisao: "aberta" as const, ...fundamento };
       return {
         ok: true,
         caso: { ...caso, contestacoes: [...caso.contestacoes, c] },
-        eventos: [{ tipo: "ContestacaoAberta", data: cmd.data, de, para: de, por: cmd.por, numero, motivo: cmd.motivo }],
+        eventos: [{ tipo: "ContestacaoAberta", data: cmd.data, de, para: de, por: cmd.por, numero, motivo: cmd.motivo, ...fundamento }],
       };
     }
     case "decidir-contestacao": {
@@ -230,8 +232,13 @@ export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
       const alvo = caso.contestacoes.find((c) => c.numero === cmd.contestacao);
       if (!alvo || alvo.decisao !== "aberta") return recusa("Não há contestação aberta com esse número.");
       const contestacoes = caso.contestacoes.map((c) =>
-        c.numero === alvo.numero ? { ...c, decisao: cmd.procedente ? ("procedente" as const) : ("improcedente" as const) } : c,
+        c.numero === alvo.numero ? { ...c, decisao: cmd.procedente ? ("procedente" as const) : ("improcedente" as const), decididaEm: cmd.data } : c,
       );
+      // Parentesco aceito não desmente o óbito: o caso acaba sem pagar, e o plano segue travado. O cartório não decide filiação.
+      if (cmd.procedente && alvo.fundamento === "parentesco") {
+        const negada: EventoCaso = { tipo: "ContestacaoDecidida", data: cmd.data, de, para: "negado", por: cmd.por, numero: alvo.numero, procedente: true };
+        return { ok: true, caso: { ...caso, contestacoes, estado: "negado" }, eventos: [negada] };
+      }
       const decidida: EventoCaso = { tipo: "ContestacaoDecidida", data: cmd.data, de, para: de, por: cmd.por, numero: alvo.numero, procedente: cmd.procedente };
       if (!cmd.procedente) return { ok: true, caso: { ...caso, contestacoes }, eventos: [decidida] };
       const motivo = `Contestação ${alvo.numero} procedente: ${alvo.motivo}`;

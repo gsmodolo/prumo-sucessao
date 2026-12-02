@@ -23,7 +23,7 @@ import {
   receberSinal,
 } from "../dominio";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
-import { dataPorExtenso, nomeNaFamilia, primeiroNome } from "./formato";
+import { aindaRecebeDepoisDaSeparacao, dataPorExtenso, nomeNaFamilia, primeiroNome } from "./formato";
 import "./sinais.css";
 
 // A rede só entra quando a rota da LLM existir no servidor; sem ela, a leitura é a reserva, sem rede.
@@ -145,7 +145,7 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
         {/* Região viva sempre montada: o leitor de tela anuncia o que a decisão fez. */}
         <div role="status">
           {travado && abertas.length > 0 && <p className="sinais__retorno">{travado}</p>}
-          {retorno && <RetornoDaDecisao retorno={retorno} familia={familia} aoVerEnsaio={aoVerEnsaio} />}
+          {retorno && <RetornoDaDecisao retorno={retorno} familia={familia} plano={plano} aoVerEnsaio={aoVerEnsaio} />}
         </div>
 
         {/* Mesma conta da carteira: sem mudança aberta, a anotação da reunião segue por ler até virar mudança. */}
@@ -338,7 +338,7 @@ function TextoMarcado({ texto, trechos }: { texto: string; trechos: readonly str
   );
 }
 
-function RetornoDaDecisao({ retorno, familia, aoVerEnsaio }: { retorno: Retorno; familia: Familia; aoVerEnsaio: () => void }) {
+function RetornoDaDecisao({ retorno, familia, plano, aoVerEnsaio }: { retorno: Retorno; familia: Familia; plano: Plano; aoVerEnsaio: () => void }) {
   if ("descartada" in retorno) {
     return (
       <p className="sinais__retorno">
@@ -351,7 +351,7 @@ function RetornoDaDecisao({ retorno, familia, aoVerEnsaio }: { retorno: Retorno;
   const muda = evento.tipo === "mudanca-de-pais";
   const onde = `Com ${nome} no país ${evento.pais}`;
   const resumo = !muda
-    ? "Atualize a família quando tiver os dados."
+    ? ((evento.tipo === "separacao" && aindaRecebeDepoisDaSeparacao(familia, plano, evento.pessoaId)) || "Atualize a família quando tiver os dados.")
     : novos.length === 0 && resolvidos.length === 0
       ? `${onde}, as pendências continuam as mesmas.`
       : novos.length === 0

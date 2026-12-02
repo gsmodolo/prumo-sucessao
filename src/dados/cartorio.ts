@@ -10,6 +10,7 @@ export const cartorioRivera = {
   /** Pessoas do caso que não estão na família. */
   deFora: [
     { id: "marta", nome: "Marta Lins", papel: "amiga da família" },
+    { id: "renato", nome: "Renato Lopes", papel: "diz ser filho de Carlos" },
     { id: "analista", nome: "Analista do cartório", papel: "decide o caso" },
     { id: "operacoes", nome: "Operações da custódia", papel: "executa a saída" },
   ],
