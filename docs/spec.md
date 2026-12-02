@@ -10,7 +10,7 @@
 
 ## 1. Problema
 - O plano de herança não quebra no dia da morte. Ele quebra em silêncio, quando a vida muda e ninguém percebe:
-  - divórcio, ou união estável sem escritura;
+  - união estável sem escritura, ou separação que não chega ao plano;
   - nascimento de filho ou neto;
   - herdeiro que se muda de país;
   - lei nova.

@@ -25,7 +25,13 @@ export interface Contestacao {
   motivo: string;
   data: string;
   decisao: "aberta" | "procedente" | "improcedente";
+  /** Quando o analista decidiu. */
+  decididaEm?: string;
+  fundamento?: Fundamento;
 }
+
+/** "parentesco": quem não está entre os herdeiros diz ter parte na herança. Sem fundamento, a objeção é ao óbito ou ao processo. */
+export type Fundamento = "parentesco";
 
 export type Decisao = "aprova" | "nega" | "pede-documentos";
 
@@ -119,7 +125,7 @@ export type Comando =
   | { tipo: "biometria"; por: string; data: string }
   | { tipo: "confirmar"; por: string; data: string }
   | { tipo: "pedir-documento"; documento: string; por: string; data: string }
-  | { tipo: "contestar"; motivo: string; por: string; data: string }
+  | { tipo: "contestar"; motivo: string; por: string; data: string; fundamento?: Fundamento }
   | { tipo: "decidir-contestacao"; contestacao: number; procedente: boolean; por: string; data: string }
   | { tipo: "encerrar-prazo"; data: string }
   | { tipo: "revogar"; motivo: string; por: string; data: string }
@@ -140,7 +146,7 @@ export type EventoCaso =
   | (Base & { tipo: "ConfirmacaoRecebida"; por: string })
   | (Base & { tipo: "DocumentoPedido"; por: string; documento: string })
   | (Base & { tipo: "VerificacaoConcluida"; prazoContestacaoAte: string; regra: Citacao })
-  | (Base & { tipo: "ContestacaoAberta"; por: string; numero: number; motivo: string })
+  | (Base & { tipo: "ContestacaoAberta"; por: string; numero: number; motivo: string; fundamento?: Fundamento })
   | (Base & { tipo: "ContestacaoDecidida"; por: string; numero: number; procedente: boolean })
   | (Base & { tipo: "PrazoEncerrado" })
   | (Base & { tipo: "CasoRevogado"; por: string; motivo: string })

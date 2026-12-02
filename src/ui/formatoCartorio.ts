@@ -174,6 +174,10 @@ export function faltasDoCaso(caso: Caso, nomeDe: NomeDe): string[] {
   return faltas;
 }
 
+/** A contestação por parentesco que o analista aceitou: ela encerra o inventário sem pagamento. */
+export const contestacaoQueEncerrou = (caso: Caso): Caso["contestacoes"][number] | undefined =>
+  caso.contestacoes.find((c) => c.fundamento === "parentesco" && c.decisao === "procedente");
+
 /** A frase do inventário, uma por etapa. `dia`: o dia de hoje na simulação; depois do prazo, diz que ele acabou. */
 export function resumoDoCaso(caso: Caso, nomeDe: NomeDe, dia?: string): string {
   switch (caso.estado) {
@@ -188,6 +192,7 @@ export function resumoDoCaso(caso: Caso, nomeDe: NomeDe, dia?: string): string {
       return `O analista pediu ${juntar(caso.documentosPedidos.map((d) => `a ${minuscula(d)}`))}.`;
     case "em-contestacao": {
       const aberta = caso.contestacoes.find((c) => c.decisao === "aberta");
+      if (aberta?.fundamento === "parentesco") return `${nomeDe(aberta.pessoaId)} diz ter parte na herança. Nada é pago até o analista decidir.`;
       if (aberta) return `${nomeDe(aberta.pessoaId)} contestou. O prazo fica parado até o analista decidir.`;
       const prazo = caso.prazoContestacaoAte!;
       if (dia && dia > prazo) return `O prazo para contestar acabou em ${dataPorExtenso(prazo)}. Já pode ir para os pareceres.`;
@@ -207,6 +212,8 @@ export function resumoDoCaso(caso: Caso, nomeDe: NomeDe, dia?: string): string {
       return `Pago em ${dataPorExtenso(x.data)}. ${reais(total)} a ${pessoas === 1 ? "1 pessoa" : `${pessoas} pessoas`}${descontado(penalidade)}.`;
     }
     case "negado": {
+      const c = contestacaoQueEncerrou(caso);
+      if (c) return `O analista aceitou a contestação de ${nomeDe(c.pessoaId)} em ${dataPorExtenso(c.decididaEm ?? c.data)}. Nada foi pago. Quem é herdeiro, a Justiça decide.`;
       const p = caso.pareceres.at(-1)!;
       return `O país ${p.pais} negou em ${dataPorExtenso(p.data)}. Nada foi pago.`;
     }

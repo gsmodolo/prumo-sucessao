@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ensaiar } from "../dominio";
 import { familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { agruparPorPrazo, comparar, lugarDosRotulos, prazoDaUltimaParte, inicioDoPrazoFinal, rotuloDoPrumo,
+import { agruparPorPrazo, comparar, lugarDosRotulos, prazoDaUltimaParte, inicioDoPrazoFinal, aindaRecebeDepoisDaSeparacao, rotuloDoPrumo,
   faixaDeMeses, faixaDeReais, juntar, prazoPorExtenso, reais, veredito, vinculoPorExtenso } from "./formato";
 
 describe("faixas, nunca número exato", () => {
@@ -181,5 +181,28 @@ describe("rótulos da régua", () => {
       { abaixo: false, antes: false },
       { abaixo: false, antes: true },
     ]);
+  });
+});
+
+describe("separação confirmada: o que a simulação ainda dá a quem se separou do titular", () => {
+  it("diz o percentual do plano e o bem que vai direto, porque nada disso muda sozinho", () => {
+    expect(aindaRecebeDepoisDaSeparacao(familiaRivera, planoRiveraV1, "helena")).toBe(
+      "Helena continua com 40% no plano, e a previdência privada ainda vai direto para Helena. A simulação ainda conta com isso.",
+    );
+    // A separação pode ter sido dita do lado do titular: é a mesma separação.
+    expect(aindaRecebeDepoisDaSeparacao(familiaRivera, planoRiveraV1, "carlos")).toBe(aindaRecebeDepoisDaSeparacao(familiaRivera, planoRiveraV1, "helena"));
+  });
+
+  it("separação de um filho não diz respeito ao plano do titular", () => {
+    expect(aindaRecebeDepoisDaSeparacao(familiaRivera, planoRiveraV1, "ana")).toBeNull();
+  });
+
+  it("quem não está no plano nem em bem que vai direto não gera aviso", () => {
+    const semDireto = { ...familiaRivera, bens: familiaRivera.bens.map(({ beneficiarioDesignado: _, ...b }) => b) };
+    const semHelena = { ...planoRiveraV1, beneficiarios: [{ pessoaId: "ana", percentual: 50 }, { pessoaId: "bruno", percentual: 50 }] };
+    expect(aindaRecebeDepoisDaSeparacao(semDireto, semHelena, "helena")).toBeNull();
+    expect(aindaRecebeDepoisDaSeparacao(familiaRivera, semHelena, "helena")).toBe(
+      "A previdência privada ainda vai direto para Helena. A simulação ainda conta com isso.",
+    );
   });
 });

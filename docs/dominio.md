@@ -28,7 +28,7 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Cadastro de família** | O rascunho que o assessor preenche (titular, pessoas com o vínculo, bens). `cadastrarFamilia` o aceita como **Família** ou o recusa com **recusas**, cada uma com o campo e o motivo |
 | **Caso sucessório** | A execução no cartório depois do óbito (simulado) |
 | **Confirmador** | Uma das pessoas de confiança indicadas, que confirma o óbito. **A mesma pessoa conta 1**; quem pediu a abertura não confirma |
-| **Contestação** | Uma objeção feita dentro do prazo da regra. Suspende o caso |
+| **Contestação** | Uma objeção feita dentro do prazo da regra. Suspende o caso. Fundamento **parentesco**: quem não está entre os herdeiros diz ter parte na herança |
 | **Parecer** | A decisão por jurisdição: `aprova | nega | pede-documentos`, com a justificativa citando regra e versão |
 | **Saída** | `portabilidade` (assumir a posição) ou `resgate` (com penalidade fictícia calculada pela regra `penalidade-de-resgate` do país do bem) |
 | **Registro de auditoria** | caso (código), ator (pseudônimo), papel, ação, instante, estado anterior, estado novo, regras com versão, hash anterior, hash |
@@ -58,7 +58,7 @@ Precisões (fatia 4, `src/dominio/cartorio/`):
 - **Mudar o plano** com o caso aberto é recusado pela própria transição (`versionar-plano`).
 - **aberto → em-verificação** na primeira prova (documento, biometria de quem pediu ou confirmação). Com tudo o que a regra pede, a verificação conclui e abre o prazo (`em-contestação`, até a data + N dias, inclusive).
 - **pendente:** o analista pediu um documento; volta para em-verificação quando ele chega.
-- **Contestação** suspende sem mudar de estado: o prazo não se encerra enquanto houver uma aberta. Procedente → revogado; improcedente → o prazo segue.
+- **Contestação** suspende sem mudar de estado: o prazo não se encerra enquanto houver uma aberta. Procedente → revogado; improcedente → o prazo segue. **Por parentesco** (só de quem não é herdeiro), procedente → **negado**: nada se paga e o plano segue travado, porque o óbito não foi desmentido e o cartório não decide filiação.
 - **A análise começa na abertura:** do caso aberto até a revogação, o plano fica travado (`planoTravado`), e o caso guarda a versão em que abriu.
 - Os **herdeiros avisados** são os que o ensaio alcança (com ou sem plano), inclusive quem tem bem com beneficiário designado.
 - **Quem confirma** está entre as pessoas de confiança indicadas e não pediu a abertura; **quem decide** (analista) não pediu nem confirma; só o titular vivo ou o analista revogam.
@@ -66,7 +66,7 @@ Precisões (fatia 4, `src/dominio/cartorio/`):
 Precisões (fatia 5, `src/dominio/cartorio/decisao.ts` e `src/dominio/auditoria/`):
 - **Jurisdições do caso:** o país do titular e os países de toda regra que o ensaio da abertura citou (na família Rivera, A e B). Cada uma precisa de parecer.
 - **Regras aplicadas:** na abertura, o caso guarda as regras que o ensaio citou, mais a de verificação do óbito.
-- **Parecer:** só o analista, só em decisão. Cita só **regras aplicadas pelo caso, do próprio país, vigentes na data da abertura** (a sucessão segue a lei do tempo do óbito, e o ensaio e a execução calculam nessa data). Vale o último parecer de cada país. `pede-documentos` mantém o caso em decisão e acrescenta o pedido; o documento pode chegar em decisão, e só então **aquele** país aprova (o pedido de um país não segura o outro). `nega` encerra o caso como **negado**. País aprovado não recebe outro parecer.
+- **Parecer:** só o analista, só em decisão. Cita só **regras aplicadas pelo caso, do próprio país, vigentes na data da abertura** (a sucessão segue a lei do tempo do óbito, e o ensaio e a execução calculam nessa data). Vale o último parecer de cada país. `pede-documentos` mantém o caso em decisão e acrescenta o pedido; o documento pode chegar em decisão, e só então **aquele** país aprova (o pedido de um país não segura o outro). `nega` encerra o caso como **negado** (o plano segue travado). País aprovado não recebe outro parecer.
 - **Saída:** só Operações executa, depois de parecer que aprova em todas as jurisdições, sobre o **plano em que o caso abriu**. A execução chama `ensaiar(família, plano, regras, data da abertura)`; cada parcela vai por **portabilidade** (sem custo) ou **resgate**, este só se uma regra `penalidade-de-resgate` do país do bem cobre o tipo do bem. A conta é em centavos inteiros: penalidade = arredondamento de posição × percentual; líquido = posição − penalidade.
 - **Executado** e **negado** são finais: nenhum comando muda o caso depois deles.
 - **Ensaio por bem:** cada bem é repartido em centavos exatos (piso de cada parte; os centavos que sobram vão às maiores frações perdidas), então as posições de um bem somam o valor dele sem sobra.

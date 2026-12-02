@@ -174,6 +174,32 @@ describe("caso sucessório: contestação, prazo e revogação", () => {
     expect(transicionar(r.caso, confirma("ana", "2026-12-07")).ok).toBe(false);
   });
 
+  it("quem não está entre os herdeiros contesta por parentesco: o prazo não se encerra até o analista decidir", () => {
+    const r = transicionar(emContestacao(), { tipo: "contestar", fundamento: "parentesco", por: "renato", motivo: "Sou filho de Carlos", data: "2026-12-10" });
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.eventos[0]).toMatchObject({ tipo: "ContestacaoAberta", por: "renato", fundamento: "parentesco" });
+    expect(transicionar(r.caso, { tipo: "encerrar-prazo", data: "2027-01-03" }).ok).toBe(false);
+    const negada = aplicar(r.caso, { tipo: "decidir-contestacao", contestacao: 1, procedente: false, por: "analista", data: "2026-12-12" });
+    expect(aplicar(negada, { tipo: "encerrar-prazo", data: "2027-01-03" }).estado).toBe("em-decisao");
+  });
+
+  it("contestação por parentesco aceita nega o caso: nada se paga e o plano continua travado, porque o óbito não foi desmentido", () => {
+    const contestado = aplicar(emContestacao(), { tipo: "contestar", fundamento: "parentesco", por: "renato", motivo: "Sou filho de Carlos", data: "2026-12-10" });
+    const r = transicionar(contestado, { tipo: "decidir-contestacao", contestacao: 1, procedente: true, por: "analista", data: "2026-12-12" });
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.caso.estado).toBe("negado");
+    expect(r.caso.revogacao).toBeNull();
+    expect(r.eventos).toMatchObject([{ tipo: "ContestacaoDecidida", procedente: true, de: "em-contestacao", para: "negado" }]);
+    expect(planoTravado(r.caso)).toBe(true);
+    for (const cmd of [confirma("ana", "2026-12-13"), { tipo: "encerrar-prazo", data: "2027-01-03" } as const, { tipo: "revogar", por: "carlos", motivo: "x", data: "2026-12-13" } as const])
+      expect(transicionar(r.caso, cmd).ok).toBe(false);
+  });
+
+  it("quem já é herdeiro não contesta por parentesco", () => {
+    const r = transicionar(emContestacao(), { tipo: "contestar", fundamento: "parentesco", por: "ana", motivo: "Sou filha", data: "2026-12-10" });
+    expect(r.ok).toBe(false);
+  });
+
   it("o titular vivo revoga o caso em qualquer estado antes da execução", () => {
     for (const caso of [casoAberto(), emContestacao()]) {
       const r = transicionar(caso, { tipo: "revogar", por: "carlos", motivo: "Estou vivo", data: "2026-12-08" });
