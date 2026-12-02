@@ -21,6 +21,36 @@
     <meta property="og:image:height" content="675" />
     <meta property="og:image:alt" content="Prumo. A vida mudou. O plano, não." />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- Depois de um deploy, uma aba antiga pede assets/index-<hash>.js que já não existe:
+         recarrega UMA vez para pegar o index.html novo. A trava some quando o app monta
+         (src/main.tsx). Prova: src/recarga.test.ts. -->
+    <script id="recarga">
+      (function () {
+        var TRAVA = "prumo-recarga";
+        function recarregarUmaVez() {
+          try {
+            if (sessionStorage.getItem(TRAVA)) return false;
+            sessionStorage.setItem(TRAVA, "1");
+          } catch (e) {
+            return false;
+          }
+          location.reload();
+          return true;
+        }
+        window.addEventListener(
+          "error",
+          function (evento) {
+            var alvo = evento.target || {};
+            var url = alvo.tagName === "SCRIPT" ? alvo.src : alvo.tagName === "LINK" ? alvo.href : "";
+            if (url && url.indexOf("/assets/") !== -1) recarregarUmaVez();
+          },
+          true
+        );
+        window.addEventListener("vite:preloadError", function (evento) {
+          if (recarregarUmaVez()) evento.preventDefault();
+        });
+      })();
+    </script>
   </head>
   <body>
     <div id="raiz"></div>

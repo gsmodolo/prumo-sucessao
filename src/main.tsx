@@ -11,3 +11,10 @@ createRoot(raiz).render(
     <Raiz />
   </StrictMode>,
 );
+
+// O app montou: apaga a trava do script de recarga do index.html.
+try {
+  sessionStorage.removeItem("prumo-recarga");
+} catch {
+  // sem sessionStorage, o script de recarga também não age
+}
