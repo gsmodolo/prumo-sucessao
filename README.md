@@ -7,7 +7,7 @@
 
 Ensaio da herança + cartório digital.
 
-> **Demo:** https://project-prumoo.vercel.app abre no navegador, sem login · **Vídeo:** _(link)_ · Todos os nomes, países e regras são **FICTÍCIOS**.
+> **Demo:** https://project-prumoo.vercel.app abre no navegador, sem login · **Vídeo:** _(a publicar até 04/12)_ · Todos os nomes, países e regras são **FICTÍCIOS**.
 
 ## O problema
 O plano de herança quebra em silêncio quando a vida muda: divórcio, união sem escritura, filho ou neto novo, herdeiro que se muda de país, lei nova. A maioria das famílias nem tem plano. A família só descobre no pior momento.
@@ -50,7 +50,7 @@ Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda nã
 - [`docs/design.md`](docs/design.md): a direção de design (humano, explicável, acessível).
 
 ## Testes realizados
-- **Automatizados:** `npm test` (Vitest + fast-check). Os números vão para [`docs/evidencias.md`](docs/evidencias.md).
+- **Automatizados:** `npm test` (Vitest + fast-check): 378 testes passando em 47 arquivos (2 pulados: chamam a LLM ao vivo e só rodam com chave).
 - **Provas do cartório** ([`src/provas/provas.test.ts`](src/provas/provas.test.ts)): famílias de 1 a 6 pessoas, titular em A ou B, bens nos dois países, com plano ou sem plano, uma versão nova de regra que entra no meio do caso e comandos de todos os papéis em ordem sorteada. `numRuns: 1000` em cada invariante, a cada envio:
   ```
   # saída do vitest, resumida
@@ -61,15 +61,15 @@ Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda nã
     duas execuções e execução recalculada pela regra nova são todas pegas
   ```
   Medido com as sementes 1 a 5 (`fc.sample` + `rodar`): cerca de 630 dos 1000 casos chegam à execução (todos com dois pedidos), cerca de 3.000 transferências são conferidas centavo a centavo, e em 104 a 133 casos a regra nova mudaria o dinheiro se a execução não usasse o ensaio. A aba **Provas** da demo roda o mesmo código no navegador.
-- **Com pessoas:** _(entrevistas e mini-teste da LLM: só os números agregados)_
+- **Com pessoas:** ainda não realizado até 02/12/2026 (entrevistas, usabilidade e mini-teste da LLM). Os números agregados entram aqui quando existirem.
 
 ## Limitações
 - O óbito, a biometria, os documentos e os avisos são **simulados**.
 - Não há conexão com CENSEC, Open Finance ou SIRC (citados como futuro).
 - Os países A, B e C e as suas regras são fictícios.
 - Nada aqui é aconselhamento jurídico ou de investimento.
-- A leitura por IA da anotação é opcional. Sem chave, com limite estourado ou com a LLM fora do ar, a demo usa a leitura por palavras e avisa "modo demonstração". O limite da rota (5 por minuto por IP, 300 por dia e US$ 0,50 por dia) vive na memória da função; o teto final é o saldo pré-pago da conta da LLM.
-- A anotação vai para um provedor externo de LLM. Na demo, só com dados FICTÍCIOS. Com clientes reais, isso exigiria base legal na LGPD, contrato de tratamento de dados com o provedor e anonimização antes do envio.
+- A leitura por IA da anotação é opcional. Sem chave, com limite estourado ou com a LLM fora do ar, a demo usa a leitura por palavras e avisa "modo demonstração". Os limites (anotação: 5 por minuto por IP, 300 por dia e US$ 0,50 por dia; lei nova: 3 por minuto por IP, 100 por dia e US$ 0,25 por dia) vivem na memória das funções; o teto final é o saldo pré-pago da conta da LLM.
+- A anotação e o texto da lei vão para um provedor externo de LLM. Na demo, só com dados FICTÍCIOS. Com clientes reais, isso exigiria base legal na LGPD, contrato de tratamento de dados com o provedor e anonimização antes do envio.
 
 ## Dados fictícios
 A família Rivera e as regras dos países A, B e C são inventadas e ficam no código (`src/dados/`). Os dados da demo ficam só no navegador, e um botão reinicia a demo.
@@ -80,7 +80,7 @@ npm ci
 npm run dev     # http://127.0.0.1:5173
 npm run check   # segredos + typecheck + testes + licenças + build (o mesmo do CI)
 ```
-A leitura por IA roda numa Vercel Function (`api/suspeitas.ts`), que o `npm run dev` não sobe; localmente a demo usa a leitura de reserva. A chave da LLM vai só em `DEEPSEEK_API_KEY`, numa variável de ambiente da Vercel ou num `.env` local fora do git (modelo em `.env.example`). O CI recusa arquivo versionado com cara de segredo (`scripts/sem-segredos.mjs`).
+A leitura por IA roda em duas Vercel Functions (`api/suspeitas.ts`, a anotação; `api/propostas.ts`, a lei nova), que o `npm run dev` não sobe; localmente a demo usa a leitura de reserva. A chave da LLM vai só em `DEEPSEEK_API_KEY`, numa variável de ambiente da Vercel ou num `.env` local fora do git (modelo em `.env.example`). O CI recusa arquivo versionado com cara de segredo (`scripts/sem-segredos.mjs`).
 
 ## Tecnologias, componentes de terceiros e licenças
 Tabela gerada por `npm run licencas -- --tabela`. O CI falha se qualquer dependência, inclusive as indiretas, tiver licença fora da lista permissiva.
@@ -98,7 +98,7 @@ Tabela gerada por `npm run licencas -- --tabela`. O CI falha se qualquer depend�
 | vite | 7.3.8 | MIT |
 | vitest | 5.1.2 | MIT |
 
-**Serviço externo (não é dependência de código):** a API da DeepSeek (modelo `deepseek-flash`), chamada só pela função do servidor, por `fetch`, sem SDK.
+**Serviço externo (não é dependência de código):** a API da DeepSeek (modelo `deepseek-flash`), chamada só pelas funções do servidor, por `fetch`, sem SDK.
 
 Dependência indireta com licença que não é de software: `caniuse-lite` (CC-BY-4.0, dados de compatibilidade de navegadores, usada só no build). Licença do projeto: MIT. Nenhum componente copyleft.
 

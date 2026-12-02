@@ -135,6 +135,12 @@ describe("selo do pagamento: compara com a simulação guardada na abertura, nã
     expect(pagoComoSimulado(pago, ensaioNaAbertura)).toBe("difere");
   });
 
+  it("diz igual quando uma lei nova entra com o inventário aberto e nenhuma parcela muda", () => {
+    const pago = JSON.parse(JSON.stringify(ensaioNaAbertura));
+    pago.regrasVigentes.push({ id: "C-1", versao: 1 });
+    expect(pagoComoSimulado(pago, ensaioNaAbertura)).toBe("igual");
+  });
+
   it("sem a simulação da abertura guardada, não afirma nada", () => {
     expect(pagoComoSimulado(ensaioNaAbertura, null)).toBeNull();
   });
