@@ -3,8 +3,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect } from "react";
 import type { Familia } from "../dominio";
 import { idadeEm, reais } from "./formato";
-import { Marca } from "./Marca";
-import { MenuDaConta } from "./MenuDaConta";
+import { Barra } from "./Barra";
 import type { Aba, Papel } from "./rota";
 
 export interface AbaVisivel {
@@ -52,19 +51,15 @@ export function CabecalhoDaFamilia({ familia, planoVersao, herdeiros, ultimaMuda
 
   return (
     <header className="mastro">
+      <Barra papel={papel} />
       <div className="mastro__dentro">
-        <div className="mastro__barra">
-          <Marca />
-          {papel === "assessor" && (
-            <nav className="trilha" aria-label="Você está em">
-              <a href="#/carteira">Carteira</a>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page">Família {familia.nome}</span>
-            </nav>
-          )}
-          <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
-          <MenuDaConta papel={papel} />
-        </div>
+        {papel === "assessor" && (
+          <nav className="trilha" aria-label="Você está em">
+            <a href="#/carteira">Carteira</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Família {familia.nome}</span>
+          </nav>
+        )}
 
         <h1 className="mastro__titulo">Família {familia.nome}</h1>
         <dl className="mastro__dados">

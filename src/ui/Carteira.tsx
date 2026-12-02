@@ -19,8 +19,7 @@ import { dataPorExtenso, reais } from "./formato";
 import { avisoDaLei } from "./formatoLeis";
 import { Leis } from "./Leis";
 import { IconeAtencao, IconeOk, IconeRelogio, IconeSemPlano } from "./Icones";
-import { Marca } from "./Marca";
-import { MenuDaConta } from "./MenuDaConta";
+import { Barra } from "./Barra";
 import { Rodape } from "./Rodape";
 import "./carteira.css";
 
@@ -82,16 +81,8 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
   return (
     <>
       <header className="mastro">
+        <Barra papel="assessor" />
         <div className="mastro__dentro">
-          <div className="mastro__barra">
-            <Marca />
-            <nav className="trilha" aria-label="Você está em">
-              <span aria-current="page">Carteira</span>
-            </nav>
-            <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
-            <MenuDaConta papel="assessor" />
-          </div>
-
           <h1 className="mastro__titulo">Carteira</h1>
           <dl className="mastro__dados">
             <div>
