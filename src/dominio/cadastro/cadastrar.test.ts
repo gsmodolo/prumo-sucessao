@@ -144,6 +144,32 @@ describe("cadastrar uma família nova", () => {
     expect(recusas(vazia)).toContainEqual({ campo: "pessoas.0.nascimento", motivo: "Falta a data de nascimento." });
   });
 
+  it("recusa idade acima de 120 anos", () => {
+    const r = rascunho();
+    r.titular.nascimento = "1900-01-01";
+    expect(recusas(r)).toContainEqual({ campo: "titular.nascimento", motivo: "Por esta data, Jorge teria mais de 120 anos." });
+  });
+
+  it("recusa filho com menos de 12 anos de diferença para o titular, junto à data do filho", () => {
+    const r = rascunho();
+    r.titular.nascimento = "2020-01-01"; // Jorge com 6 anos e filhos de 42 e 38
+    const motivos = recusas(r);
+    expect(motivos).toContainEqual({ campo: "pessoas.1.nascimento", motivo: "Jorge teria menos de 12 anos quando Davi nasceu." });
+    expect(motivos).toContainEqual({ campo: "pessoas.2.nascimento", motivo: "Jorge teria menos de 12 anos quando Rosa nasceu." });
+  });
+
+  it("recusa neto com menos de 12 anos de diferença para o filho de quem vem", () => {
+    const r = rascunho();
+    r.pessoas[3]!.nascimento = "1995-03-03"; // Rosa, a mãe, tinha 6 anos
+    expect(recusas(r)).toContainEqual({ campo: "pessoas.3.nascimento", motivo: "Rosa teria menos de 12 anos quando Bia nasceu." });
+  });
+
+  it("aceita exatamente 12 anos de diferença entre pai e filho", () => {
+    const r = rascunho();
+    r.pessoas[3]!.nascimento = "2000-07-15"; // Rosa nasceu em 15/07/1988
+    expect(cadastrarFamilia(r, REGRAS, HOJE).ok).toBe(true);
+  });
+
   it("recusa valor zero, negativo ou que não é número", () => {
     for (const valor of [0, -10, Number.NaN]) {
       const r = rascunho();
