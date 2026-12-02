@@ -4,6 +4,7 @@
 import { type ReactNode, useId, useState } from "react";
 import { cartorioRivera } from "../dados";
 import type { Caso, Comando, EstadoCaso, EventoCaso, Familia, Plano, Regra } from "../dominio";
+import type { Papel } from "./rota";
 import { abrirCasoDemo, adiantarDias, executar, nomeNoCaso, reiniciarCaso, useCasoDemo } from "./casoDemo";
 import { Alavancas, DecisaoDoCaso } from "./Decisao";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
@@ -29,7 +30,88 @@ function Recolhivel({ recolhido, resumo, children }: { recolhido: boolean; resum
   );
 }
 
-export function Cartorio({ familia, plano, regras, data }: { familia: Familia; plano: Plano; regras: Regra[]; data: string }) {
+export function Cartorio({ familia, plano, regras, data, papel }: { familia: Familia; plano: Plano; regras: Regra[]; data: string; papel?: Papel }) {
+  if (papel === "confirmador") return <ParaPessoaDeConfianca familia={familia} />;
+  return <CartorioDoAssessor familia={familia} plano={plano} regras={regras} data={data} />;
+}
+
+/**
+ * O que a pessoa de confiança vê: só o pedido, quem já confirmou e o botão de confirmar. Ela não decide nem paga,
+ * então não vê pareceres, pagamento nem casos-limite. Não confirmar é a forma de negar.
+ */
+function ParaPessoaDeConfianca({ familia }: { familia: Familia }) {
+  const demo = useCasoDemo();
+  const titular = nomeDe(familia.titular.id);
+  if (!demo) {
+    return (
+      <section className="caso-vazio" aria-labelledby="caso-titulo">
+        <h2 id="caso-titulo" className="caso__frase">
+          Nenhum pedido de inventário para {titular}.
+        </h2>
+        <p className="caso__apoio">Se alguém pedir, você confirma aqui se {titular} faleceu.</p>
+      </section>
+    );
+  }
+  const { caso, eventos, retorno } = demo;
+  const emVerificacao = ["aberto", "em-verificacao", "pendente"].includes(caso.estado);
+  const quando = new Map(caso.confirmacoes.map((c) => [c.pessoaId, c.data]));
+  const faltam = caso.confirmadores.filter((p) => !quando.has(p));
+  return (
+    <div className="caso">
+      <section className="caso__topo" aria-labelledby="caso-titulo">
+        <div>
+          <p className="caso__estado">Você é pessoa de confiança de {titular}</p>
+          <h2 id="caso-titulo" className="caso__frase">
+            {nomeDe(caso.solicitanteId)} pediu o inventário de {titular} em {dataPorExtenso(caso.abertoEm)}.
+          </h2>
+          <p className="caso__apoio">
+            Confirme só se você sabe que {titular} faleceu. Se não for verdade, não confirme: sem {caso.confirmacoesExigidas} confirmações, nada anda e nada é pago.
+          </p>
+          <p className={`caso__retorno${retorno ? ` caso__retorno--${retorno.tipo}` : ""}`} role="status">
+            {retorno && (
+              <>
+                {retorno.tipo === "recusa" ? <IconeAtencao /> : <IconeOk />}
+                {retorno.tipo === "recusa" ? `Recusado. ${retorno.texto}` : retorno.texto}
+              </>
+            )}
+          </p>
+        </div>
+      </section>
+
+      <section className="caso__secao" aria-labelledby="caso-confirmacoes">
+        <div className="secao__topo">
+          <h2 id="caso-confirmacoes">Pessoas de confiança</h2>
+          <p className="secao__nota">
+            Bastam {caso.confirmacoesExigidas} de {caso.confirmadores.length}
+          </p>
+        </div>
+        <ul className="pendencias__lista">
+          {caso.confirmadores.map((p) => {
+            const em = quando.get(p);
+            return <Item key={p} ok={em !== undefined} rotuloOk="Confirmou" titulo={nomeDe(p)} detalhe={em ? `Confirmou em ${dataPorExtenso(em)}.` : "Ainda não confirmou."} />;
+          })}
+        </ul>
+        {emVerificacao ? (
+          faltam.length > 0 && (
+            <Alavancas
+              principal={faltam.map((p, i) => (
+                <Alavanca key={p} forte={i === 0} cmd={{ tipo: "confirmar", por: p, data: SEM_DATA }}>
+                  {`${nomeDe(p)} confirma`}
+                </Alavanca>
+              ))}
+            />
+          )
+        ) : (
+          <p className="caso__texto">{resumoDoCaso(caso, nomeDe, demo.dia)}</p>
+        )}
+      </section>
+
+      <Trilho caso={caso} eventos={eventos} />
+    </div>
+  );
+}
+
+function CartorioDoAssessor({ familia, plano, regras, data }: { familia: Familia; plano: Plano; regras: Regra[]; data: string }) {
   const demo = useCasoDemo();
   const [erroAbertura, setErroAbertura] = useState<string | null>(null);
   const titular = nomeDe(familia.titular.id);

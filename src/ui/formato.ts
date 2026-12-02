@@ -121,6 +121,10 @@ export const ultimoMes = (ensaio: Ensaio) => Math.max(0, ...ensaio.recebimentos.
 export const inicioDoPrazoFinal = (ensaio: Ensaio) =>
   ensaio.alertas.some((a) => a.gravidade === "alta") ? "Com o atraso, todos recebem em até" : "Todos recebem em até";
 
+/** O rótulo do fio de prumo na régua: a mesma ideia do cartão, curta para caber no celular. */
+export const rotuloDoPrumo = (ensaio: Ensaio) =>
+  ensaio.alertas.some((a) => a.gravidade === "alta") ? "Com o atraso, até" : "Todos recebem em até";
+
 export const custoTotal = (ensaio: Ensaio): Faixa =>
   ensaio.recebimentos.reduce((s, r) => ({ min: s.min + r.custo.min, max: s.max + r.custo.max }), { min: 0, max: 0 });
 
@@ -183,7 +187,7 @@ export function comparar(atual: Ensaio, outro: Ensaio, familia: Familia): string
   const entram = [...emB].filter((id) => !emA.has(id)).map(nome);
   const partes = [custo];
   if (meses !== 0) partes.push(`todos receberiam ${prazoPorExtenso(Math.abs(meses))} ${meses > 0 ? "depois" : "antes"}`);
-  if (saem.length) partes.push(`${juntar(saem)} ${saem.length === 1 ? "ficaria" : "ficariam"} de fora`);
+  if (saem.length) partes.push(`${juntar(saem)} não ${saem.length === 1 ? "receberia" : "receberiam"} nada`);
   if (entram.length) partes.push(`${juntar(entram)} ${entram.length === 1 ? "passaria" : "passariam"} a receber`);
   return `${condicao}, ${emFrase(partes)}.`;
 }

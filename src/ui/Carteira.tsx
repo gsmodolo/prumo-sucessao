@@ -289,7 +289,7 @@ function Linha({ linha: l, lei }: { linha: LinhaDaCarteira; lei: string | null }
             Cadastro em <time dateTime={l.cadastradaEm}>{dataPorExtenso(l.cadastradaEm)}</time>
           </>
         ) : (
-          <span className="tabela__nota tabela__nota--linha">Nenhuma desde o plano</span>
+          <span className="tabela__nota tabela__nota--linha">Nenhuma</span>
         )}
       </td>
       <td>

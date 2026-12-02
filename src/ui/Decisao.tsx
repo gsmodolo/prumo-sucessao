@@ -246,7 +246,7 @@ function SaidaDoCaso({
         <p className="secao__nota">
           {executado
             ? `Pago em ${dataPorExtenso(executado.data)}, por ${nomeDe(executado.por)}`
-            : "Portabilidade não tem custo. Resgate paga a penalidade do país do bem."}
+            : "Na portabilidade, o investimento muda de instituição sem custo. No resgate, sai em dinheiro, com a penalidade do país onde o bem está."}
         </p>
       </div>
 

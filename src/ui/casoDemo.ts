@@ -95,6 +95,8 @@ export function useCasoDemo(): CasoDemo | null {
       return () => ouvintes.delete(o);
     },
     () => atual,
+    // Mesmo estado na renderização sem navegador (testes de tela).
+    () => atual,
   );
 }
 

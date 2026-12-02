@@ -55,6 +55,16 @@ function dataQueExiste(iso: string): boolean {
   return dias !== undefined && dia >= 1 && dia <= dias;
 }
 
+/** Anos completos de `de` até `ate` (datas ISO), sem relógio. */
+function anosEntre(de: string, ate: string): number {
+  const anos = Number(ate.slice(0, 4)) - Number(de.slice(0, 4));
+  return ate.slice(5) < de.slice(5) ? anos - 1 : anos;
+}
+
+/** Idade máxima aceita no cadastro, e a diferença mínima entre pai ou mãe e filho. */
+const IDADE_MAXIMA = 120;
+const DIFERENCA_MINIMA = 12;
+
 export function cadastrarFamilia(rascunho: RascunhoDeFamilia, regras: readonly Regra[], data: string): ResultadoCadastro {
   const vigentes = regrasVigentes(regras, data);
   const temRegra = (pais: string) => vigentes.some((r) => r.pais === pais);
@@ -68,6 +78,9 @@ export function cadastrarFamilia(rascunho: RascunhoDeFamilia, regras: readonly R
     if (!p.nascimento) recusar(`${campo}.nascimento`, "Falta a data de nascimento.");
     else if (!dataQueExiste(p.nascimento)) recusar(`${campo}.nascimento`, "Esta data não existe.");
     else if (p.nascimento > data) recusar(`${campo}.nascimento`, "A data de nascimento está depois de hoje.");
+    else if (anosEntre(p.nascimento, data) > IDADE_MAXIMA) {
+      recusar(`${campo}.nascimento`, `Por esta data, ${primeiroNome(p.nome ?? "") || "esta pessoa"} teria mais de ${IDADE_MAXIMA} anos.`);
+    }
     if (!temRegra(p.residencia)) recusar(`${campo}.residencia`, `Ainda não há regras do país ${p.residencia || "escolhido"}.`);
   };
 
@@ -100,6 +113,17 @@ export function cadastrarFamilia(rascunho: RascunhoDeFamilia, regras: readonly R
       recusar(`${campo}.filhoDe`, `Escolha de qual filho ${nome} é ${p.genero === "feminino" ? "neta" : "neto"}.`);
     }
   });
+  // Pai ou mãe pelo menos 12 anos mais velho: titular → filho e filho → neto. A recusa fica na data de quem nasceu depois.
+  const valida = (iso: string | undefined) => Boolean(iso && dataQueExiste(iso) && iso <= data);
+  rascunho.pessoas.forEach((p, i) => {
+    const pai = p.vinculo === "filho" ? titular : p.vinculo === "neto" ? rascunho.pessoas.find((x) => x.id === p.filhoDe && filhos.has(x.id)) : undefined;
+    if (!pai || !valida(pai.nascimento) || !valida(p.nascimento)) return;
+    if (anosEntre(pai.nascimento, p.nascimento) < DIFERENCA_MINIMA) {
+      const nomeDoPai = primeiroNome(pai.nome ?? "") || (pai === titular ? "O titular" : "Quem é pai ou mãe");
+      recusar(`pessoas.${i}.nascimento`, `${nomeDoPai} teria menos de ${DIFERENCA_MINIMA} anos quando ${primeiroNome(p.nome ?? "") || "esta pessoa"} nasceu.`);
+    }
+  });
+
   const partilha = doPais(titular.residencia, "partilha-padrao").length > 0;
   if (partilha && conjuges === 0 && filhos.size === 0) {
     recusar(

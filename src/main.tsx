@@ -12,7 +12,7 @@ createRoot(raiz).render(
   </StrictMode>,
 );
 
-// O app montou: apaga a trava do script de recarga do index.html.
+// O bundle carregou e executou (o React ainda vai montar): apaga a trava do script de recarga do index.html.
 try {
   sessionStorage.removeItem("prumo-recarga");
 } catch {
