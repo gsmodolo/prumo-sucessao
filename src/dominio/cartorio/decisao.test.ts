@@ -198,7 +198,7 @@ describe("saída do caso", () => {
   it("o apartamento não tem regra de resgate: só se transfere", () => {
     const r = executarSaida(aprovado(), { ...execucao, escolhas: [{ herdeiroId: "bruno", bemId: "apartamento", tipo: "resgate" }] }, contexto);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.motivo).toMatch(/resgate/);
+    if (!r.ok) expect(r.motivo).toMatch(/em dinheiro/);
   });
 
   it("escolha de quem não recebe aquele bem é recusada", () => {

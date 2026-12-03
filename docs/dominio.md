@@ -12,7 +12,7 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Plano** | O que o titular quer: beneficiários com %, instruções, tutores em ordem. É **versionado** |
 | **Sem plano** | A família ainda não tem plano. O ensaio usa a **regra padrão** da jurisdição |
 | **Jurisdição** | País fictício A, B ou C, com as suas **regras** |
-| **Regra** | Um dado, não código: id (ex.: `B-3`), versão, texto, condição e efeito (documentos, confirmações, prazo de contestação, prazo de recebimento por tipo de bem, exige representante local, reconhece união sem escritura, fórmula de penalidade) |
+| **Regra** | Um dado, não código: id (ex.: `B-3`), versão, texto, condição e efeito (documentos, confirmações, prazo de contestação, prazo de recebimento por tipo de bem, exige representante local, reconhece união sem escritura, custo de receber em dinheiro) |
 | **Proposta de regra** | As regras sugeridas (pela LLM ou a proposta de exemplo, gravada) a partir do texto de uma lei. Estados: `pendente → aprovada | recusada`, uma vez só. Só a regra de uma proposta aprovada entra no motor |
 | **Ensaio** | O resultado de aplicar as regras a (família, plano em uma versão, data-base). Lista **recebimentos** e **alertas** |
 | **Recebimento** | Por herdeiro: o que recebe, **quando** (faixa), custo (faixa), documentos que faltam, regra citada |
@@ -32,7 +32,7 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Confirmador** | Uma das pessoas de confiança indicadas, que confirma o óbito. **A mesma pessoa conta 1**; quem pediu a abertura não confirma |
 | **Contestação** | Uma objeção feita dentro do prazo da regra. Suspende o caso. Fundamento **parentesco**: quem não está entre os herdeiros diz ter parte na herança |
 | **Parecer** | A decisão por jurisdição: `aprova | nega | pede-documentos`, com a justificativa citando regra e versão |
-| **Saída** | `portabilidade` (assumir a posição) ou `resgate` (com penalidade fictícia calculada pela regra `penalidade-de-resgate` do país do bem) |
+| **Saída** | manter o investimento (`portabilidade` no código: a parte continua aplicada, no nome do herdeiro, sem custo) ou receber em dinheiro (`resgate` no código: o investimento é vendido, com custo fictício calculado pela regra `penalidade-de-resgate` do país do bem) |
 | **Registro de auditoria** | caso (código), ator (pseudônimo), papel, ação, instante, estado anterior, estado novo, regras com versão, hash anterior, hash |
 
 ## Contextos (bounded contexts)
@@ -69,7 +69,7 @@ Precisões (fatia 5, `src/dominio/cartorio/decisao.ts` e `src/dominio/auditoria/
 - **Jurisdições do caso:** o país do titular e os países de toda regra que o ensaio da abertura citou (na família Rivera, A e B). Cada uma precisa de parecer.
 - **Regras aplicadas:** na abertura, o caso guarda as regras que o ensaio citou, mais a de verificação do óbito.
 - **Parecer:** só o analista, só em decisão. Cita só **regras aplicadas pelo caso, do próprio país, vigentes na data da abertura** (a sucessão segue a lei do tempo do óbito, e o ensaio e a execução calculam nessa data). Vale o último parecer de cada país. `pede-documentos` mantém o caso em decisão e acrescenta o pedido; o documento pode chegar em decisão, e só então **aquele** país aprova (o pedido de um país não segura o outro). `nega` encerra o caso como **negado** (o plano segue travado). País aprovado não recebe outro parecer.
-- **Saída:** só Operações executa, depois de parecer que aprova em todas as jurisdições, sobre o **plano em que o caso abriu**. A execução chama `ensaiar(família, plano, regras, data da abertura)`; cada parcela vai por **portabilidade** (sem custo) ou **resgate**, este só se uma regra `penalidade-de-resgate` do país do bem cobre o tipo do bem. A conta é em centavos inteiros: penalidade = arredondamento de posição × percentual; líquido = posição − penalidade.
+- **Saída:** só Operações executa, depois de parecer que aprova em todas as jurisdições, sobre o **plano em que o caso abriu**. A execução chama `ensaiar(família, plano, regras, data da abertura)`; cada parcela vai por **manter o investimento** (sem custo) ou **receber em dinheiro**, este só se uma regra `penalidade-de-resgate` do país do bem cobre o tipo do bem. A conta é em centavos inteiros: custo = arredondamento de posição × percentual; líquido = posição − custo.
 - **Executado** e **negado** são finais: nenhum comando muda o caso depois deles.
 - **Ensaio por bem:** cada bem é repartido em centavos exatos (piso de cada parte; os centavos que sobram vão às maiores frações perdidas), então as posições de um bem somam o valor dele sem sobra.
 - **Registro de auditoria:** um por evento. Guarda código do caso e pseudônimo do ator (hash com o **segredo do cartório**, que fica fora do registro), papel, ação, data, estado antes e depois, regras como `id@versão` e o **hash do conteúdo** do evento (com valores e motivos, também com o segredo); nunca nome, documento ou motivo escrito. Cada registro guarda o hash do anterior (o primeiro, a gênese de zeros).

@@ -49,7 +49,7 @@ const ACAO = /^(por favor,? |pode |lina,? )?(aprov[ae]r?|confirm[ae]r?|pag(a|ue|
 const PALAVRAS: [TemaDaAjuda, RegExp][] = [
   ["trocar-conta", /outra conta|trocar? de conta|reinici|recomec|pro comeco|para o comeco|\bsair\b/],
   ["ficticio", /fictici|\breais\b(?! de)|de verdade|existem? mesmo|inventad/],
-  ["portabilidade-resgate", /portabilidade|resgat/],
+  ["portabilidade-resgate", /portabilidade|resgat|manter o invest|receber em dinheiro|em dinheiro/],
   ["auditoria", /auditor|quem (fez|aprovou|mexeu)|hash/],
   ["provas", /\bprovas?\b|garantia/],
   ["confirmacoes", /confirm|de confianca|falec|obito|morreu|certidao/],

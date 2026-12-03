@@ -1,5 +1,5 @@
 // Decisão e saída do inventário (família Rivera, FICTÍCIA): o parecer por país e a saída de cada parte.
-// A tela não decide nem calcula: o parecer, a penalidade e a distribuição vêm do motor, pela mesma conta
+// A tela não decide nem calcula: o parecer, o custo e a distribuição vêm do motor, pela mesma conta
 // que a execução usa. As alavancas tracejadas simulam o analista e Operações.
 import { Children, type ReactNode, useId } from "react";
 import {
@@ -250,7 +250,7 @@ function SaidaDoCaso({
         <p className="secao__nota">
           {executado
             ? `Pago em ${dataPorExtenso(executado.data)}, por ${nomeDe(executado.por)}`
-            : "Na portabilidade, o investimento muda de instituição sem custo. No resgate, sai em dinheiro, com a penalidade do país onde o bem está."}
+            : "Manter o investimento (portabilidade): a parte continua aplicada, agora no nome do herdeiro, sem custo. Receber em dinheiro (resgate): o investimento é vendido, e o país onde ele está cobra um custo."}
         </p>
       </div>
 
@@ -283,7 +283,7 @@ function SaidaDoCaso({
               </th>
               <th scope="col">Como recebe</th>
               <th scope="col" className="num">
-                Penalidade
+                Custo
               </th>
               <th scope="col" className="num">
                 Recebe
@@ -300,12 +300,12 @@ function SaidaDoCaso({
                   <td className="num">{dinheiro(s.posicao)}</td>
                   <td>
                     {executado || !podeExecutar ? (
-                      s.tipo === "resgate" ? "Resgate" : "Portabilidade"
+                      s.tipo === "resgate" ? "Receber em dinheiro" : "Manter o investimento"
                     ) : podeResgatar(s) ? (
                       <Escolha saida={s} rotulo={`${nomeDe(s.herdeiroId)}, ${bem(s.bemId).descricao.toLowerCase()}`} />
                     ) : (
                       <span className="saida__so">
-                        Portabilidade<span className="saida__motivo">sem resgate no país {s.pais}</span>
+                        Manter o investimento<span className="saida__motivo">sem receber em dinheiro no país {s.pais}</span>
                       </span>
                     )}
                   </td>
@@ -345,7 +345,7 @@ function SaidaDoCaso({
             const r = regras.find((x) => x.id === s.regra!.id && x.versao === s.regra!.versao)!;
             return (
               <li key={`${s.herdeiroId}-${s.bemId}`}>
-                {nomeDe(s.herdeiroId)} paga {String(s.percentual).replace(".", ",")}% de {dinheiro(s.posicao)} no resgate de{" "}
+                {nomeDe(s.herdeiroId)} paga {String(s.percentual).replace(".", ",")}% de {dinheiro(s.posicao)} ao receber em dinheiro{" "}
                 {bem(s.bemId).descricao.toLowerCase()}, ou {dinheiro(s.penalidade)} (regra {r.id}, versão {r.versao}
                 {r.ficticia ? ", FICTÍCIA" : ""}).
               </li>
@@ -371,7 +371,7 @@ function SaidaDoCaso({
   );
 }
 
-/** Portabilidade ou resgate, para uma parte. Dois rádios: a escolha fica à vista, sem menu. */
+/** Manter o investimento ou receber em dinheiro, para uma parte. Dois rádios: a escolha fica à vista, sem menu. */
 function Escolha({ saida, rotulo }: { saida: Saida; rotulo: string }) {
   const nome = useId();
   const escolher = (tipo: "portabilidade" | "resgate") => escolherSaida({ herdeiroId: saida.herdeiroId, bemId: saida.bemId, tipo });
@@ -386,7 +386,7 @@ function Escolha({ saida, rotulo }: { saida: Saida; rotulo: string }) {
             checked={saida.tipo === tipo}
             onChange={() => escolher(tipo)}
           />
-          {tipo === "portabilidade" ? "Portabilidade" : "Resgate"}
+          {tipo === "portabilidade" ? "Manter o investimento" : "Receber em dinheiro"}
         </label>
       ))}
     </fieldset>

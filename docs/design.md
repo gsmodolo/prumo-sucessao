@@ -92,11 +92,11 @@ Vale para **todo texto de tela**. O código e o `dominio.md` mantêm os nomes do
 | Checagem "e se" | **"Se alguém faltar junto com Carlos"**; cada futuro é um **caso** | futuro, quebra, morrer junto |
 | Caso sucessório | **inventário** (aberto, em andamento, pago); a aba continua **Cartório** | caso sucessório, caso |
 | Confirmador | **pessoa de confiança** | confirmador |
-| Saída executada | **pago** ("Pago em 02/01/2027"; "por portabilidade" só na tabela de saída) | executado |
+| Saída executada | **pago** ("Pago em 02/01/2027"; "mantendo o investimento" só na tabela de saída) | executado |
 | Data-base | não aparece; a data fica no laudo ("Simulação de 02/12/2026") | data-base |
 | Partilha padrão | **regra do país A** ("Sem plano, vale a regra do país A") | partilha padrão |
 | Parecer por país | **Pareceres**; cada país à espera fica **Aguardando**; a assinatura é "Analista, 02/01/2027" | parecer por país, falta parecer |
-| Saída (portabilidade ou resgate) | **Como cada um recebe** (coluna "Como recebe") | saída, saída executada |
+| Saída (manter o investimento ou receber em dinheiro) | **Como cada um recebe** (coluna "Como recebe") | saída, saída executada |
 | Id de regra fora da frase | **§ A-5** ao lado do nome ou na lista de regras citadas; o botão é "Ver regra A-5" | "regra A-5" no meio da frase, "pela regra A-5" |
 | Estados do caso (trilho) | **Aberto · Verificação · Prazo para contestar · Pareceres · Pago**; fora do trilho, **Documento pedido**, **Negado**, **Revogado** | em verificação, em contestação, em decisão, executado, pendente |
 | Eventos do caso | **Histórico do inventário**, uma linha por fato ("Bruno abriu o inventário", "Helena confirmou o óbito", "Operações pagou os herdeiros") | registro do caso, eventos |

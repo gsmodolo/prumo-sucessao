@@ -67,7 +67,7 @@ describe("textos do cartório", () => {
       "O analista aprovou o país A",
     );
     expect(eventoPorExtenso({ ...base, para: "executado", tipo: "SaidaExecutada", por: "Operações", planoVersao: 1, regras: [{ id: "A-7", versao: 1 }], saidas: [] }, nomeDe)).toBe(
-      "Operações pagou os herdeiros, com resgate pela regra A-7",
+      "Operações pagou os herdeiros, com custo pela regra A-7",
     );
   });
 });
@@ -97,10 +97,10 @@ describe("textos da decisão, da saída e da auditoria", () => {
     expect(resumoDoCaso(c, nomeDe)).toBe("Os países A e B aprovaram. Falta Operações pagar.");
     const x = executarSaida(c, { por: "operacoes", data: "2027-01-06", escolhas: [{ herdeiroId: "helena", bemId: "previdencia", tipo: "resgate" }] }, { familia: familiaRivera, plano: planoRiveraV1, regras: regrasDemo });
     if (!x.ok) throw new Error(x.motivo);
-    expect(resumoDoCaso(x.caso, nomeDe)).toBe("Pago em 06/01/2027. R$ 2,68 milhões a 4 pessoas, já descontados R$ 18 mil de resgate.");
+    expect(resumoDoCaso(x.caso, nomeDe)).toBe("Pago em 06/01/2027. R$ 2,68 milhões a 4 pessoas, já descontado o custo de R$ 18 mil.");
     // Cada herdeiro vê o que cabe a ele, nunca o total da família.
     expect(andamentoParaOHerdeiro(x.caso, "ana", nomeDe)).toBe("Pago em 06/01/2027. Você recebeu R$ 525 mil.");
-    expect(andamentoParaOHerdeiro(x.caso, "helena", nomeDe)).toBe("Pago em 06/01/2027. Você recebeu R$ 1,42 milhão, já descontados R$ 18 mil de resgate.");
+    expect(andamentoParaOHerdeiro(x.caso, "helena", nomeDe)).toBe("Pago em 06/01/2027. Você recebeu R$ 1,42 milhão, já descontado o custo de R$ 18 mil.");
     // Antes do pagamento, o andamento é o mesmo para todos.
     expect(andamentoParaOHerdeiro(c, "ana", nomeDe)).toBe(resumoDoCaso(c, nomeDe));
     const n = emitirParecer(emDecisao(), { pais: "B", decisao: "nega", regras: [{ id: "B-2", versao: 1 }], justificativa: "x", por: "analista", data: "2027-01-05" }, regrasDemo);
