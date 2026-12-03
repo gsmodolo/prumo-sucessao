@@ -114,7 +114,8 @@ function Pedido({ correndo, prazoAte }: { correndo: boolean; prazoAte: string })
         <p className="caso__texto">Se você acha que tem direito e não foi avisado, conte aqui. Até o analista decidir, ninguém recebe.</p>
         <label className="campo">
           Nome
-          <input value={pedido.nome} onChange={mudar("nome")} autoComplete="off" />
+          <input value={pedido.nome} readOnly aria-describedby="edital-nome-nota" />
+          <span id="edital-nome-nota" className="campo__ajuda">Na demo, o pedido sai em nome do Renato.</span>
         </label>
         <fieldset className="edital__vinculo">
           <legend>Vínculo com {familiaRivera.titular.nome.split(" ")[0]}</legend>

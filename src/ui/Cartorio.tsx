@@ -503,7 +503,7 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
         <ul className="caso__contestacoes">
           {caso.contestacoes.map((c) => (
             <li key={c.numero}>
-              <span className="num">{dataPorExtenso(c.data)}</span>, {nomeDe(c.pessoaId)} contestou: "{c.motivo}".{" "}
+              <span className="num">{dataPorExtenso(c.data)}</span>, {nomeDe(c.pessoaId)} contestou: "{c.motivo}"{/[.!?]$/.test(c.motivo) ? "" : "."}{" "}
               <b>{c.decisao === "aberta" ? "Com o analista" : c.decisao === "procedente" ? "Aceita" : "Negada"}</b>
             </li>
           ))}
