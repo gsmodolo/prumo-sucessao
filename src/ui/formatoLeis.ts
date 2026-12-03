@@ -59,9 +59,10 @@ export function fatosDaRegra(r: Regra): [string, string][] {
       case "verificacao-do-obito":
         return [
           ["Vale para", `inventário aberto no país ${r.pais}`],
+          ["Certidão conferida no", e.fonte],
           ["Pessoas de confiança", `${e.confirmacoesExigidas} de ${e.confirmadores}`],
           ["Prazo para contestar", `${e.prazoContestacaoDias} dias`],
-          ["Documentos", e.documentos.join(", ")],
+          ...(e.documentos.length > 0 ? [["Outros documentos", e.documentos.join(", ")] as [string, string]] : []),
         ];
       case "penalidade-de-resgate":
         return [

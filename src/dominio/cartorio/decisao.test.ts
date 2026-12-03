@@ -2,7 +2,7 @@
 // da regra, execução = ensaio (invariante 6) e no máximo uma execução (invariante 4).
 // Família Rivera (FICTÍCIA), plano v1. Valores esperados tirados das regras A-7 (3%) e A-8 (1%).
 import { describe, expect, it } from "vitest";
-import { familiaRivera, planoRiveraV1, regrasDemo } from "../../dados";
+import { CODIGO_DA_CERTIDAO, certidaoDoCarlos, familiaRivera, planoRiveraV1, regrasDemo } from "../../dados";
 import { type Caso, type Comando, abrirCaso, emitirParecer, ensaiar, executarSaida, regrasDoPais, transicionar } from "../index";
 
 const ABERTURA = "2026-12-02";
@@ -25,10 +25,10 @@ function abrir(): Caso {
     regras: regrasDemo,
     data: ABERTURA,
     solicitanteId: "bruno",
-    confirmadores: ["helena", "ana", "marta"],
+    confirmadores: ["marta", "jorge", "paulo"],
     analistaId: "analista",
     executorId: "operacoes",
-    canal: "assessor",
+    canal: "whatsapp",
   });
   if (!r.ok) throw new Error(r.motivo);
   return r.caso;
@@ -37,9 +37,9 @@ function abrir(): Caso {
 function emDecisao(): Caso {
   return aplicar(
     abrir(),
-    { tipo: "enviar-documento", documento: "Certidão de óbito", por: "bruno", data: ABERTURA },
+    { tipo: "conferir-certidao", codigo: CODIGO_DA_CERTIDAO, registro: certidaoDoCarlos("2026-12-02"), por: "bruno", data: ABERTURA },
     { tipo: "biometria", por: "bruno", data: ABERTURA },
-    { tipo: "confirmar", por: "helena", data: ABERTURA },
+    { tipo: "confirmar", por: "jorge", data: ABERTURA },
     { tipo: "confirmar", por: "marta", data: ABERTURA },
     { tipo: "encerrar-prazo", data: "2027-01-02" },
   );

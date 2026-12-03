@@ -2,7 +2,8 @@
 // link: 1 clique, sem senha, e o "voltar" do navegador funciona. Os links antigos das abas ("#cartorio") continuam abrindo a família.
 
 export type Aba = "ensaio" | "sinais" | "familia" | "versoes" | "cartorio" | "auditoria" | "provas";
-export type Papel = "assessor" | "titular" | "herdeiro" | "confirmador" | "analista";
+/** "interessado": quem não foi avisado e acha que tem direito; entra pelo edital público, sem conta. */
+export type Papel = "assessor" | "titular" | "herdeiro" | "confirmador" | "interessado" | "analista";
 
 export type Rota =
   | { tela: "entrada" }
@@ -10,7 +11,9 @@ export type Rota =
   | { papel: "assessor"; tela: "leis" }
   | { papel: "assessor"; tela: "nova-familia" }
   /** Sem `familiaId`, é a família Rivera (a da história); com ele, uma família cadastrada na demo. */
-  | { papel: Exclude<Papel, "herdeiro">; tela: "familia"; aba: Aba; abas?: Aba[]; familiaId?: string }
+  | { papel: Exclude<Papel, "herdeiro" | "interessado">; tela: "familia"; aba: Aba; abas?: Aba[]; familiaId?: string }
+  /** O edital público dos inventários abertos: sem conta nem senha. */
+  | { papel: "interessado"; tela: "edital" }
   | { papel: "herdeiro"; tela: "indicado"; herdeiroId: string };
 
 export const ABAS: readonly Aba[] = ["ensaio", "sinais", "familia", "versoes", "cartorio", "auditoria", "provas"];
@@ -33,7 +36,7 @@ export interface Conta {
 }
 
 /**
- * As contas, na ordem em que a herança acontece: quem planeja, quem confirma e decide, quem recebe. A tela de
+ * As contas, na ordem em que a herança acontece: quem planeja, quem confirma, pede pelo edital e decide, quem recebe. A tela de
  * entrada pendura as pessoas nessa ordem no fio de prumo, e o menu da conta usa a mesma lista.
  */
 export const MOMENTOS: { id: string; titulo: string; contas: Conta[] }[] = [
@@ -50,6 +53,7 @@ export const MOMENTOS: { id: string; titulo: string; contas: Conta[] }[] = [
     titulo: "Quando Carlos faltar",
     contas: [
       { id: "confirmador", nome: "Marta Lins", papel: "Pessoa de confiança", faz: "Confirma o falecimento", href: "#/confirmador" },
+      { id: "interessado", nome: "Renato Lopes", papel: "Diz ser filho de Carlos", faz: "Pede a parte dele pelo edital", href: "#/edital" },
       { id: "analista", nome: "Analista do cartório", papel: "", faz: "Confere os documentos e decide", href: "#/analista" },
     ],
   },
@@ -77,6 +81,7 @@ export function lerRota(hash: string): Rota | null {
     const abas = [...ABAS_DO_PAPEL[papel]];
     return { papel, tela: "familia", aba: abas.find((a) => a === conta[2]) ?? abas[0]!, abas };
   }
+  if (h === "/edital") return { papel: "interessado", tela: "edital" };
   if (h === "/leis") return { papel: "assessor", tela: "leis" };
   if (h === "/nova-familia") return { papel: "assessor", tela: "nova-familia" };
   const cadastrada = /^\/familia\/([\w-]+)(?:\/(ensaio|familia|versoes))?$/.exec(h);

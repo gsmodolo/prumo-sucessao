@@ -30,7 +30,7 @@ describe("rota da demo", () => {
 
   it("cada conta entra com 1 clique no papel dela", () => {
     for (const c of CONTAS) expect(lerRota(c.href)).toMatchObject({ papel: c.id });
-    expect(CONTAS.map((c) => c.id)).toEqual(["assessor", "titular", "confirmador", "analista", "herdeiro"]);
+    expect(CONTAS.map((c) => c.id)).toEqual(["assessor", "titular", "confirmador", "interessado", "analista", "herdeiro"]);
   });
 
   it("as contas seguem a ordem da herança: planejar, confirmar e decidir, receber", () => {
@@ -44,6 +44,12 @@ describe("rota da demo", () => {
     expect(cartorioRivera.deFora.find((p) => p.id === "marta")?.nome).toBe(nomes.get("confirmador"));
     expect(cartorioRivera.confirmadores).toContain("marta");
     expect(cartorioRivera.deFora.find((p) => p.id === "analista")?.nome).toBe(nomes.get("analista"));
+    expect(cartorioRivera.deFora.find((p) => p.id === "renato")?.nome).toBe(nomes.get("interessado"));
+  });
+
+  it("o edital é público: abre sem conta, e é por ele que Renato pede a parte dele", () => {
+    expect(lerRota("#/edital")).toEqual({ papel: "interessado", tela: "edital" });
+    expect(CONTAS.find((c) => c.id === "interessado")).toMatchObject({ nome: "Renato Lopes", papel: "Diz ser filho de Carlos", href: "#/edital" });
   });
 
   it("o herdeiro vê só a página dele; os outros papéis veem só as abas que lhes cabem", () => {

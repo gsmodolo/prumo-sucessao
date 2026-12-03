@@ -1,4 +1,4 @@
-// A entrada: as cinco contas da história, penduradas no fio de prumo na ordem em que a herança acontece. Uma conta
+// A entrada: as seis contas da história, penduradas no fio de prumo na ordem em que a herança acontece. Uma conta
 // fica aberta (em branco, com o botão Entrar): de início a assessora, por onde a demonstração começa. Tocar em outro
 // nome abre aquele e fecha o anterior; o foco vai para a conta aberta, e Enter entra.
 // Entrar é seguir um link, sem senha nem cadastro (checklist 9.2-A). O peso fica em quem recebe.

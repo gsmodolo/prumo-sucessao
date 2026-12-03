@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { CHAVE_SEGREDO_DO_CARTORIO, gravar, ler } from "../adaptadores/armazenamento";
 import { sha256 } from "../adaptadores/sha256";
-import { cartorioRivera, familiaRivera } from "../dados";
+import { registroCivilSimulado } from "../adaptadores/registroCivil";
+import { cartorioRivera, certidaoDoCarlos, familiaRivera } from "../dados";
 import {
   type Caso,
   type Ancora,
@@ -48,7 +49,8 @@ export interface CasoDemo {
   retorno: { tipo: "recusa" | "nada-mudou"; texto: string } | null;
 }
 
-const CHAVE = "prumo:caso-rivera:v4";
+// v5 (03/12): a certidão conferida no registro civil entrou no caso. O caso guardado antes dela não é lido.
+const CHAVE = "prumo:caso-rivera:v5";
 
 /**
  * O segredo do cartório que entra nos pseudônimos: sorteado uma vez por navegador e guardado à parte do caso.
@@ -76,7 +78,11 @@ function valido(d: CasoDemo | null): CasoDemo | null {
     typeof d.caso.estado === "string" &&
     Array.isArray(d.caso.avisos) &&
     Array.isArray(d.caso.identificados) &&
-    Array.isArray(d.caso.jurisdicoes);
+    Array.isArray(d.caso.jurisdicoes) &&
+    Array.isArray(d.caso.confirmadores) &&
+    typeof d.caso.fonteDoObito === "string" &&
+    d.caso.titularNoRegistro &&
+    d.caso.certidao !== undefined;
   return ok ? d : null;
 }
 
@@ -135,7 +141,14 @@ function aplicar(r: ResultadoCaso): void {
     publicar({ ...atual, retorno: { tipo: "recusa", texto: r.motivo } });
     return;
   }
-  const retorno = r.eventos.length === 0 ? { tipo: "nada-mudou" as const, texto: "Nada mudou. Cada pessoa conta uma vez." } : null;
+  // A certidão recusada fica no registro (é um fato), e a tela a mostra como recusa.
+  const recusada = r.eventos.find((e) => e.tipo === "CertidaoRecusada");
+  const retorno =
+    recusada?.tipo === "CertidaoRecusada"
+      ? { tipo: "recusa" as const, texto: recusada.motivo }
+      : r.eventos.length === 0
+        ? { tipo: "nada-mudou" as const, texto: "Nada mudou. Cada pessoa conta uma vez." }
+        : null;
   publicar({
     ...atual,
     caso: r.caso,
@@ -148,6 +161,17 @@ function aplicar(r: ResultadoCaso): void {
 /** Aplica um comando no dia simulado (a data do comando é ignorada e trocada por ele). */
 export function executar(cmd: Comando): void {
   if (atual) aplicar(transicionar(atual.caso, { ...cmd, data: atual.dia }));
+}
+
+/**
+ * Quem pediu a abertura envia a certidão pelo código. A tela consulta o registro civil (simulado, FICTÍCIO), que
+ * na demo tem só a certidão do Carlos, com o óbito no dia em que o inventário abriu; o motor confere o que voltou.
+ */
+export function enviarCertidaoDemo(codigo: string): void {
+  if (!atual) return;
+  const { caso } = atual;
+  const registro = registroCivilSimulado([certidaoDoCarlos(caso.abertoEm)]).consultar(caso.titularNoRegistro.pais, codigo);
+  executar({ tipo: "conferir-certidao", codigo, registro, por: caso.solicitanteId, data: atual.dia });
 }
 
 export function emitirParecerDemo(p: Omit<PedidoDeParecer, "data" | "por">, regras: readonly Regra[]): void {

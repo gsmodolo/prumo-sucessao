@@ -20,7 +20,7 @@ describe("reiniciar a demo", () => {
     const a = armazenamento({
       "prumo:sinais:v1": "{}",
       "prumo:correcoes:v1": "[]",
-      "prumo:caso-rivera:v4": "{}",
+      "prumo:caso-rivera:v5": "{}",
       "prumo:segredo-do-cartorio": "abc",
       "outro-site": "x",
     });

@@ -3,7 +3,7 @@
 import type { Familia, Plano } from "../cadastro";
 import { type Ensaio, EnsaioImpossivel, ensaiar } from "../ensaio";
 import { type Citacao, type Regra, regrasVigentes } from "../regras";
-import type { Canal, Caso, Comando, EstadoCaso, EventoCaso, ResultadoCaso } from "./tipos";
+import type { Canal, Caso, Comando, EstadoCaso, EventoCaso, RegistroDeObito, ResultadoCaso } from "./tipos";
 
 export interface AberturaDeCaso {
   id: string;
@@ -93,6 +93,9 @@ export function abrirCaso(p: AberturaDeCaso): ResultadoCaso {
     avisos: herdeiros.map((h) => ({ herdeiroId: h, canal: p.canal, data: p.data })),
     identificados: [],
     regra: citacao,
+    fonteDoObito: efeito.fonte,
+    titularNoRegistro: { pais: titular.residencia, nome: titular.nome, nascimento: titular.nascimento },
+    certidao: null,
     confirmacoesExigidas: efeito.confirmacoesExigidas,
     prazoContestacaoDias: efeito.prazoContestacaoDias,
     documentosExigidos: [...efeito.documentos],
@@ -120,7 +123,7 @@ export function planoTravado(caso: Caso): boolean {
 const EM_VERIFICACAO: readonly EstadoCaso[] = ["aberto", "em-verificacao", "pendente"];
 
 /**
- * Depois de uma prova (documento, biometria, confirmação ou pedido do analista): o caso fica pendente,
+ * Depois de uma prova (certidão conferida, documento, biometria, confirmação ou pedido do analista): o caso fica pendente,
  * segue em verificação ou, com tudo o que a regra pede, conclui a verificação e abre o prazo.
  * O evento da prova leva o caso até "em-verificação" (ou "pendente"); a conclusão parte dali.
  */
@@ -129,6 +132,7 @@ function aposProva(caso: Caso, data: string, prova: EventoCaso): ResultadoCaso {
   const eventos: EventoCaso[] = [{ ...prova, para: aposAProva }];
   const completa =
     aposAProva === "em-verificacao" &&
+    caso.certidao !== null &&
     caso.biometria &&
     caso.documentosExigidos.every((d) => caso.documentosRecebidos.includes(d)) &&
     caso.confirmacoes.length >= caso.confirmacoesExigidas;
@@ -136,6 +140,18 @@ function aposProva(caso: Caso, data: string, prova: EventoCaso): ResultadoCaso {
   const prazo = somarDias(data, caso.prazoContestacaoDias);
   eventos.push({ tipo: "VerificacaoConcluida", data, de: aposAProva, para: "em-contestacao", prazoContestacaoAte: prazo, regra: caso.regra });
   return { ok: true, caso: { ...caso, estado: "em-contestacao", prazoContestacaoAte: prazo }, eventos };
+}
+
+/**
+ * Por que o registro devolvido não serve de certidão do titular, ou `null` se serve. O registro chega no comando:
+ * quem o consultou foi a tela, pela porta `RegistroCivil`. O motor só confere o que veio.
+ */
+function problemaDaCertidao(caso: Caso, codigo: string, registro: RegistroDeObito | null): string | null {
+  const t = caso.titularNoRegistro;
+  if (!registro || registro.codigo !== codigo) return `O ${caso.fonteDoObito} não tem esta certidão.`;
+  if (registro.pais !== t.pais) return `A certidão é de outro país. Vale a do ${caso.fonteDoObito}.`;
+  if (registro.pessoa.nome !== t.nome || registro.pessoa.nascimento !== t.nascimento) return "A certidão é de outra pessoa.";
+  return null;
 }
 
 export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
@@ -190,10 +206,30 @@ export function transicionar(caso: Caso, cmd: Comando): ResultadoCaso {
       eventos: [{ tipo: "DocumentoRecebido", data: cmd.data, de, para: de, por: cmd.por, documento: cmd.documento }],
     };
   }
-  const prova = cmd.tipo === "enviar-documento" || cmd.tipo === "biometria" || cmd.tipo === "confirmar" || cmd.tipo === "pedir-documento";
+  const prova = cmd.tipo === "conferir-certidao" || cmd.tipo === "enviar-documento" || cmd.tipo === "biometria" || cmd.tipo === "confirmar" || cmd.tipo === "pedir-documento";
   if (prova && !EM_VERIFICACAO.includes(de)) return recusa("A verificação já terminou.");
 
   switch (cmd.tipo) {
+    case "conferir-certidao": {
+      if (cmd.por === caso.analistaId) return recusa("O analista não envia documento.");
+      const problema = problemaDaCertidao(caso, cmd.codigo, cmd.registro);
+      if (problema) {
+        return { ok: true, caso, eventos: [{ tipo: "CertidaoRecusada", data: cmd.data, de, para: de, por: cmd.por, codigo: cmd.codigo, motivo: problema }] };
+      }
+      if (caso.certidao) return semMudanca;
+      const r = cmd.registro!;
+      const certidao = { codigo: r.codigo, dataDoObito: r.dataDoObito, cartorio: r.cartorio, por: cmd.por, conferidaEm: cmd.data };
+      return aposProva({ ...caso, certidao }, cmd.data, {
+        tipo: "CertidaoConferida",
+        data: cmd.data,
+        de,
+        para: de,
+        por: cmd.por,
+        codigo: r.codigo,
+        pais: r.pais,
+        dataDoObito: r.dataDoObito,
+      });
+    }
     case "enviar-documento": {
       if (cmd.por === caso.analistaId) return recusa("O analista não envia documento.");
       if (caso.documentosRecebidos.includes(cmd.documento)) return semMudanca;

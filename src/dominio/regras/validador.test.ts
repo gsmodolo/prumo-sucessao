@@ -99,18 +99,19 @@ describe("validador: regra de verificação do óbito (cartório)", () => {
     versao: 1,
     vigenteDesde: "2020-01-01",
     titulo: "Verificação do óbito",
-    texto: "O caso só segue com a certidão de óbito e 2 de 3 confirmações de pessoas distintas; depois, 30 dias para contestar.",
+    texto: "O caso só segue com a certidão conferida no registro civil e 2 de 3 confirmações de pessoas distintas; depois, 30 dias para contestar.",
     ficticia: true,
     efeito: {
       tipo: "verificacao-do-obito",
+      fonte: "registro civil do país A",
       confirmacoesExigidas: 2,
       confirmadores: 3,
       prazoContestacaoDias: 30,
-      documentos: ["Certidão de óbito"],
+      documentos: [],
     },
   };
 
-  it("aceita o número de confirmações, o prazo de contestação e os documentos como dado", () => {
+  it("aceita o registro oficial, o número de confirmações, o prazo de contestação e os documentos como dado", () => {
     const r = validarRegra(verificacaoA);
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.regra.efeito).toEqual(verificacaoA.efeito);
@@ -126,9 +127,15 @@ describe("validador: regra de verificação do óbito (cartório)", () => {
     expect(validarRegra({ ...verificacaoA, efeito }).ok).toBe(false);
   });
 
-  it("recusa verificação sem documento exigido", () => {
-    const efeito = { ...verificacaoA.efeito, documentos: [] };
-    expect(validarRegra({ ...verificacaoA, efeito }).ok).toBe(false);
+  it("recusa verificação sem o registro oficial que confere a certidão", () => {
+    const { fonte: _, ...semFonte } = verificacaoA.efeito;
+    expect(validarRegra({ ...verificacaoA, efeito: semFonte }).ok).toBe(false);
+    expect(validarRegra({ ...verificacaoA, efeito: { ...verificacaoA.efeito, fonte: " " } }).ok).toBe(false);
+  });
+
+  it("aceita documentos além da certidão, e recusa lista que não seja de textos", () => {
+    expect(validarRegra({ ...verificacaoA, efeito: { ...verificacaoA.efeito, documentos: ["Procuração"] } }).ok).toBe(true);
+    expect(validarRegra({ ...verificacaoA, efeito: { ...verificacaoA.efeito, documentos: [""] } }).ok).toBe(false);
   });
 });
 

@@ -127,6 +127,8 @@ export interface EscolhaGerada {
 
 /** Um passo do caso, ainda sem data: a data sai da posição na fila. */
 export type Passo =
+  /** A certidão de óbito do titular no registro civil do país dele; a falsa é um código que o registro não tem. */
+  | { tipo: "certidao"; por: string; verdadeira: boolean }
   | { tipo: "documento-exigido"; por: string }
   | { tipo: "documento-qualquer"; por: string }
   | { tipo: "biometria"; por: string }
@@ -150,7 +152,7 @@ const escolhasArb = fc.array(
 
 /** O caminho feliz: o que precisa acontecer, em ordem, para uma execução ser possível. */
 const caminhoArb: fc.Arbitrary<Passo[]> = fc.tuple(escolhasArb, escolhasArb).map(([escolhas, outras]) => [
-  { tipo: "documento-exigido", por: SOLICITANTE },
+  { tipo: "certidao", por: SOLICITANTE, verdadeira: true },
   { tipo: "biometria", por: SOLICITANTE },
   { tipo: "confirmar", por: "c1" },
   { tipo: "confirmar", por: "c2" },
@@ -165,7 +167,8 @@ const caminhoArb: fc.Arbitrary<Passo[]> = fc.tuple(escolhasArb, escolhasArb).map
 
 /** Ruído: comandos de todo tipo, de várias pessoas, que entram em qualquer ponto da fila. */
 const ruidoArb: fc.Arbitrary<Passo> = fc.oneof(
-  { weight: 2, arbitrary: fc.record({ tipo: fc.constant("documento-exigido" as const), por: ou(fc.constant(SOLICITANTE)) }) },
+  { weight: 2, arbitrary: fc.record({ tipo: fc.constant("certidao" as const), por: ou(fc.constant(SOLICITANTE)), verdadeira: fc.boolean() }) },
+  { weight: 1, arbitrary: fc.record({ tipo: fc.constant("documento-exigido" as const), por: ou(fc.constant(SOLICITANTE)) }) },
   { weight: 1, arbitrary: fc.record({ tipo: fc.constant("documento-qualquer" as const), por: alguem }) },
   { weight: 2, arbitrary: fc.record({ tipo: fc.constant("biometria" as const), por: ou(fc.constant(SOLICITANTE)) }) },
   { weight: 3, arbitrary: fc.record({ tipo: fc.constant("confirmar" as const), por: ou(fc.constantFrom(...CONFIRMADORES)) }) },

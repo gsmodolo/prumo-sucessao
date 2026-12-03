@@ -99,7 +99,7 @@ Vale para **todo texto de tela**. O código e o `dominio.md` mantêm os nomes do
 | Saída (manter o investimento ou receber em dinheiro) | **Como cada um recebe** (coluna "Como recebe") | saída, saída executada |
 | Id de regra fora da frase | **§ A-5** ao lado do nome ou na lista de regras citadas; o botão é "Ver regra A-5" | "regra A-5" no meio da frase, "pela regra A-5" |
 | Estados do caso (trilho) | **Aberto · Verificação · Prazo para contestar · Pareceres · Pago**; fora do trilho, **Documento pedido**, **Negado**, **Revogado** | em verificação, em contestação, em decisão, executado, pendente |
-| Eventos do caso | **Histórico do inventário**, uma linha por fato ("Bruno abriu o inventário", "Helena confirmou o óbito", "Operações pagou os herdeiros") | registro do caso, eventos |
+| Eventos do caso | **Histórico do inventário**, uma linha por fato ("Bruno abriu o inventário", "Marta confirmou o óbito", "Operações pagou os herdeiros") | registro do caso, eventos |
 | Execução | **pagamento**, **pagar** ("Falta Operações pagar", "Pago em 02/01/2027") | executar, execução |
 | Recusa do motor | **Recusado.** e o motivo, na voz da tela | "Recusado pelo motor" |
 | Alavanca da demonstração | rótulo cinza **Simular** antes do grupo; o botão diz quem faz o quê ("Bruno envia a certidão de óbito", "Analista aprova", "Operações paga"); a ação seguinte da história em destaque; o que só prova uma recusa fica em **Ver casos-limite** | "Simular:" em cada botão |

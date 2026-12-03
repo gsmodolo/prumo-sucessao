@@ -2,13 +2,14 @@
 // "caso sucessório"; na tela, "inventário" (glossário de docs/design.md). A tela não decide nada: mostra o caso que
 // o motor devolveu. As alavancas tracejadas simulam o que as outras pessoas fariam; o motor aceita ou recusa.
 import { type ReactNode, useId, useState } from "react";
-import { cartorioRivera } from "../dados";
+import { CODIGO_DA_CERTIDAO, CODIGO_FALSO, cartorioRivera } from "../dados";
 import type { Caso, Comando, EstadoCaso, EventoCaso, Familia, Plano, Regra } from "../dominio";
-import type { Papel } from "./rota";
-import { abrirCasoDemo, adiantarDias, executar, nomeNoCaso, reiniciarCaso, useCasoDemo } from "./casoDemo";
+import { type Papel, contaDe } from "./rota";
+import { destinatarioDoAviso, linkDoWhatsApp, mensagemDoAviso } from "./formatoAviso";
+import { abrirCasoDemo, adiantarDias, enviarCertidaoDemo, executar, nomeNoCaso, reiniciarCaso, useCasoDemo } from "./casoDemo";
 import { Alavancas, DecisaoDoCaso } from "./Decisao";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
-import { contestacaoQueEncerrou, diasEntre, ENTRADA_NA_ETAPA, eventoPorExtenso, faltasDoCaso, NOME_DO_CANAL, NOME_DO_ESTADO, resumoDoCaso } from "./formatoCartorio";
+import { contestacaoQueEncerrou, diasEntre, ENTRADA_NA_ETAPA, eventoPorExtenso, faltasDoCaso, NOME_DO_CANAL, NOME_DO_ESTADO, quantasBastam, resumoDoCaso } from "./formatoCartorio";
 import { dataPorExtenso, juntar, vinculoPorExtenso } from "./formato";
 
 const nomeDe = nomeNoCaso;
@@ -32,7 +33,7 @@ function Recolhivel({ recolhido, resumo, children }: { recolhido: boolean; resum
 
 export function Cartorio({ familia, plano, regras, data, papel }: { familia: Familia; plano: Plano; regras: Regra[]; data: string; papel?: Papel }) {
   if (papel === "confirmador") return <ParaPessoaDeConfianca familia={familia} />;
-  return <CartorioDoAssessor familia={familia} plano={plano} regras={regras} data={data} />;
+  return <CartorioDoAssessor familia={familia} plano={plano} regras={regras} data={data} enviaAvisos={papel !== "analista"} />;
 }
 
 /**
@@ -94,6 +95,7 @@ function ParaPessoaDeConfianca({ familia }: { familia: Familia }) {
             return <Item key={p} ok={em !== undefined} rotuloOk="Confirmou" titulo={nomeDe(p)} detalhe={em ? `Confirmou em ${dataPorExtenso(em)}.` : "Ainda não confirmou."} />;
           })}
         </ul>
+        <p className="caso__texto">{quantasBastam(caso.confirmacoesExigidas, caso.confirmadores.length)}</p>
         {emVerificacao ? (
           faltam.length > 0 && (
             <Alavancas
@@ -114,7 +116,8 @@ function ParaPessoaDeConfianca({ familia }: { familia: Familia }) {
   );
 }
 
-function CartorioDoAssessor({ familia, plano, regras, data }: { familia: Familia; plano: Plano; regras: Regra[]; data: string }) {
+/** `enviaAvisos`: quem fala com a família é a assessora; o analista só vê se o aviso saiu. */
+function CartorioDoAssessor({ familia, plano, regras, data, enviaAvisos }: { familia: Familia; plano: Plano; regras: Regra[]; data: string; enviaAvisos: boolean }) {
   const demo = useCasoDemo();
   const [erroAbertura, setErroAbertura] = useState<string | null>(null);
   const titular = nomeDe(familia.titular.id);
@@ -188,9 +191,9 @@ function CartorioDoAssessor({ familia, plano, regras, data }: { familia: Familia
 
       <div className="caso__colunas">
         <div>
-          <Verificacao caso={caso} regra={regra} />
+          <Verificacao caso={caso} eventos={eventos} regra={regra} />
           <Contestacao caso={caso} dia={dia} />
-          <Avisos caso={caso} familia={familia} />
+          <Avisos caso={caso} familia={familia} plano={plano} regras={regras} envia={enviaAvisos} />
         </div>
         <Registro eventos={eventos} recolhido={naDecisao} />
       </div>
@@ -309,7 +312,25 @@ function casosDeRevogacao(caso: Caso): ReactNode[] {
   ];
 }
 
-function Verificacao({ caso, regra }: { caso: Caso; regra: Regra | undefined }) {
+/** Botão da demonstração que não é um comando pronto (a tela consulta o registro civil antes). */
+function AlavancaDe({ acao, forte = false, children }: { acao: () => void; forte?: boolean; children: string }) {
+  return (
+    <button type="button" className={`alavanca${forte ? " alavanca--forte" : ""}`} onClick={acao}>
+      {children}
+    </button>
+  );
+}
+
+/** O item da certidão: conferida no registro oficial, recusada por ele, ou ainda por enviar. */
+function itemDaCertidao(caso: Caso, eventos: EventoCaso[], solicitante: string): { ok: boolean; detalhe: string } {
+  const c = caso.certidao;
+  if (c) return { ok: true, detalhe: `Conferida no ${caso.fonteDoObito}: nº ${c.codigo}, falecimento em ${dataPorExtenso(c.dataDoObito)}.` };
+  const recusada = eventos.findLast((e) => e.tipo === "CertidaoRecusada");
+  if (recusada?.tipo === "CertidaoRecusada") return { ok: false, detalhe: `A certidão nº ${recusada.codigo} foi recusada. ${recusada.motivo}` };
+  return { ok: false, detalhe: `${solicitante} envia o número da certidão, e o ${caso.fonteDoObito} confere.` };
+}
+
+function Verificacao({ caso, eventos, regra }: { caso: Caso; eventos: EventoCaso[]; regra: Regra | undefined }) {
   const [aberta, setAberta] = useState(false);
   const id = useId();
   const emVerificacao = ["aberto", "em-verificacao", "pendente"].includes(caso.estado);
@@ -323,20 +344,24 @@ function Verificacao({ caso, regra }: { caso: Caso; regra: Regra | undefined }) 
   const docsFaltando = caso.documentosExigidos.filter((d) => !caso.documentosRecebidos.includes(d));
 
   // A ação seguinte da história fica à vista (a primeira em destaque); as recusas do cartório, nos casos-limite.
-  const proximas: { cmd: Comando; texto: string }[] = [
-    ...docsFaltando.map((d) => ({ cmd: { tipo: "enviar-documento", documento: d, por: caso.solicitanteId, data: SEM_DATA } as Comando, texto: `${solicitante} envia a ${minuscula(d)}` })),
-    ...(caso.biometria ? [] : [{ cmd: { tipo: "biometria", por: caso.solicitanteId, data: SEM_DATA } as Comando, texto: `${solicitante} faz a biometria` }]),
-    ...faltam.map((p) => ({ cmd: { tipo: "confirmar", por: p, data: SEM_DATA } as Comando, texto: `${nomeDe(p)} confirma` })),
-    ...(pedidaProcuracao ? [{ cmd: { tipo: "enviar-documento", documento: procuracao, por: "ana", data: SEM_DATA } as Comando, texto: "Ana envia a procuração" }] : []),
+  const comando = (cmd: Comando) => () => executar(cmd);
+  const proximas: { acao: () => void; texto: string }[] = [
+    ...(caso.certidao ? [] : [{ acao: () => enviarCertidaoDemo(CODIGO_DA_CERTIDAO), texto: `${solicitante} envia a certidão de óbito` }]),
+    ...docsFaltando.map((d) => ({ acao: comando({ tipo: "enviar-documento", documento: d, por: caso.solicitanteId, data: SEM_DATA }), texto: `${solicitante} envia a ${minuscula(d)}` })),
+    ...(caso.biometria ? [] : [{ acao: comando({ tipo: "biometria", por: caso.solicitanteId, data: SEM_DATA }), texto: `${solicitante} faz a biometria` }]),
+    ...faltam.map((p) => ({ acao: comando({ tipo: "confirmar", por: p, data: SEM_DATA }), texto: `${nomeDe(p)} confirma` })),
+    ...(pedidaProcuracao ? [{ acao: comando({ tipo: "enviar-documento", documento: procuracao, por: "ana", data: SEM_DATA }), texto: "Ana envia a procuração" }] : []),
   ];
   const principal = proximas.map((p, i) => (
-    <Alavanca key={p.texto} forte={i === 0} cmd={p.cmd}>
+    <AlavancaDe key={p.texto} forte={i === 0} acao={p.acao}>
       {p.texto}
-    </Alavanca>
+    </AlavancaDe>
   ));
+  const certidao = itemDaCertidao(caso, eventos, solicitante);
 
   const lista = (
     <ul className="pendencias__lista">
+      <Item ok={certidao.ok} rotuloOk="Conferida" titulo="Certidão de óbito" detalhe={certidao.detalhe} />
       {caso.documentosExigidos.map((d) => {
         const ok = caso.documentosRecebidos.includes(d);
         return <Item key={d} ok={ok} titulo={d} detalhe={ok ? "Recebida." : `${solicitante} envia pela página do inventário.`} />;
@@ -377,6 +402,7 @@ function Verificacao({ caso, regra }: { caso: Caso; regra: Regra | undefined }) 
       </Recolhivel>
       {emVerificacao && (
         <Alavancas principal={principal}>
+          <AlavancaDe acao={() => enviarCertidaoDemo(CODIGO_FALSO)}>{`${solicitante} envia uma certidão falsa`}</AlavancaDe>
           {confirmados.map((p) => (
             <Alavanca key={p} cmd={{ tipo: "confirmar", por: p, data: SEM_DATA }}>
               {`${nomeDe(p)} confirma de novo`}
@@ -455,11 +481,6 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
       <button type="button" className="alavanca alavanca--forte" onClick={() => adiantarDias(caso.prazoContestacaoDias + 1)}>
         Passar {caso.prazoContestacaoDias + 1} dias
       </button>
-      {!caso.contestacoes.some((c) => c.pessoaId === "renato") && (
-        <Alavanca cmd={{ tipo: "contestar", fundamento: "parentesco", motivo: "Sou filho de Carlos e não estou no plano", por: "renato", data: SEM_DATA }}>
-          Renato diz ser filho de Carlos
-        </Alavanca>
-      )}
     </>
   ) : (
     <Alavanca forte cmd={{ tipo: "encerrar-prazo", data: SEM_DATA }}>
@@ -474,11 +495,15 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
         <p className="secao__nota">{n === 0 ? "Nenhuma" : n === 1 ? "1 contestação" : `${n} contestações`}</p>
       </div>
       <p className="caso__texto">{situacao}</p>
+      {/* Quem não foi avisado e acha que tem direito pede pelo edital público, sem conta (ex.: Renato). */}
+      <a className="link-texto" href="#/edital">
+        Ver o edital público
+      </a>
       {n > 0 && (
         <ul className="caso__contestacoes">
           {caso.contestacoes.map((c) => (
             <li key={c.numero}>
-              <span className="num">{dataPorExtenso(c.data)}</span>, {nomeDe(c.pessoaId)} contestou: "{c.motivo}".{" "}
+              <span className="num">{dataPorExtenso(c.data)}</span>, {nomeDe(c.pessoaId)} contestou: "{c.motivo}"{/[.!?]$/.test(c.motivo) ? "" : "."}{" "}
               <b>{c.decisao === "aberta" ? "Com o analista" : c.decisao === "procedente" ? "Aceita" : "Negada"}</b>
             </li>
           ))}
@@ -499,7 +524,11 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
   );
 }
 
-function Avisos({ caso, familia }: { caso: Caso; familia: Familia }) {
+/** O endereço desta página, para os links da mensagem (página do herdeiro e edital). */
+const enderecoBase = () => (typeof location === "undefined" ? "" : `${location.origin}${location.pathname}`);
+
+function Avisos({ caso, familia, plano, regras, envia }: { caso: Caso; familia: Familia; plano: Plano; regras: Regra[]; envia: boolean }) {
+  const assessora = contaDe("assessor").nome;
   return (
     <section className="caso__secao" aria-labelledby="caso-avisos">
       <div className="secao__topo">
@@ -508,39 +537,72 @@ function Avisos({ caso, familia }: { caso: Caso; familia: Familia }) {
           {caso.avisos.length} de {caso.herdeiros.length} herdeiros
         </p>
       </div>
-      <div className="rolavel">
-        <table className="tabela">
-          <thead>
-            <tr>
-              <th scope="col">Herdeiro</th>
-              <th scope="col">Vínculo</th>
-              <th scope="col">Avisado em</th>
-              <th scope="col">Identidade</th>
-              <th scope="col">
-                <span className="so-leitor">Página do herdeiro</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {caso.avisos.map((a) => (
-              <tr key={a.herdeiroId}>
-                <th scope="row">{nomeDe(a.herdeiroId)}</th>
-                <td>{vinculoPorExtenso(familia.vinculos.find((v) => v.pessoaId === a.herdeiroId), nomeDe, familia.pessoas.find((p) => p.id === a.herdeiroId)?.genero)}</td>
-                <td>
-                  <span className="num">{dataPorExtenso(a.data)}</span>, {NOME_DO_CANAL[a.canal]}
-                </td>
-                <td>{caso.identificados.includes(a.herdeiroId) ? "Provou quem é" : "Ainda não provou quem é"}</td>
-                <td>
-                  <a className="link-texto" href={`#/indicado/${a.herdeiroId}`}>
-                    Abrir a página de {nomeDe(a.herdeiroId)}
-                  </a>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {envia && (
+        <p className="caso__texto avisos__nota">
+          Na demo, o botão abre o seu WhatsApp com o texto pronto. Num produto real, a mensagem sai do WhatsApp oficial da corretora e por e-mail.
+        </p>
+      )}
+      <ul className="avisos">
+        {caso.avisos.map((a) => {
+          const d = destinatarioDoAviso(a.herdeiroId, familia, caso.planoVersao === null ? null : plano, regras, caso.abertoEm);
+          const texto = mensagemDoAviso(d, familia, assessora, enderecoBase());
+          const pessoa = familia.pessoas.find((p) => p.id === a.herdeiroId);
+          return (
+            <li key={a.herdeiroId} className="aviso">
+              <div className="aviso__topo">
+                <h3>{pessoa?.nome ?? nomeDe(a.herdeiroId)}</h3>
+                <span className="aviso__vinculo">{vinculoPorExtenso(familia.vinculos.find((v) => v.pessoaId === a.herdeiroId), nomeDe, pessoa?.genero)}</span>
+              </div>
+              <p className="aviso__estado">
+                Aviso de <span className="num">{dataPorExtenso(a.data)}</span>, {NOME_DO_CANAL[a.canal]}
+                {d.responsavel ? `, para ${nomeDe(d.paraId)}, o responsável` : ""}.{" "}
+                {caso.identificados.includes(a.herdeiroId) ? "Já provou quem é." : "Ainda não provou quem é."}
+              </p>
+              <div className="aviso__acoes">
+                {envia && (
+                  <>
+                    <a className="botao" href={linkDoWhatsApp(texto)} target="_blank" rel="noopener">
+                      Abrir no WhatsApp
+                    </a>
+                    <BotaoCopiar texto={texto} />
+                  </>
+                )}
+                <a className="link-texto" href={`#/indicado/${a.herdeiroId}`}>
+                  Abrir a página de {nomeDe(a.herdeiroId)}
+                </a>
+              </div>
+              {envia && (
+                <details className="recolhido">
+                  <summary>Ver a mensagem</summary>
+                  <p className="aviso__mensagem">{texto}</p>
+                </details>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
+  );
+}
+
+function BotaoCopiar({ texto }: { texto: string }) {
+  const [copiada, setCopiada] = useState<boolean | null>(null);
+  const copiar = () => {
+    if (!navigator.clipboard) return setCopiada(false);
+    navigator.clipboard.writeText(texto).then(
+      () => setCopiada(true),
+      () => setCopiada(false),
+    );
+  };
+  return (
+    <>
+      <button type="button" className="botao" onClick={copiar}>
+        Copiar mensagem
+      </button>
+      <span className="aviso__copiada" role="status">
+        {copiada === true ? "Copiada." : copiada === false ? "Não deu para copiar. Abra a mensagem e copie à mão." : ""}
+      </span>
+    </>
   );
 }
 

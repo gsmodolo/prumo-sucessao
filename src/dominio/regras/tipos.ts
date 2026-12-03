@@ -62,10 +62,13 @@ export type Efeito =
     }
   | {
       /**
-       * Cartório (país do titular): o que verifica o óbito antes da decisão. Exige os documentos,
-       * `confirmacoesExigidas` de `confirmadores` pessoas de confiança distintas e um prazo de contestação.
+       * Cartório (país do titular): o que verifica o óbito antes da decisão. Exige a certidão de óbito conferida
+       * no registro oficial `fonte`, os documentos a mais (pode não haver), `confirmacoesExigidas` de
+       * `confirmadores` pessoas de confiança distintas e um prazo de contestação.
        */
       tipo: "verificacao-do-obito";
+      /** O registro oficial que confere a certidão, como entra numa frase: "registro civil do país A". */
+      fonte: string;
       confirmacoesExigidas: number;
       confirmadores: number;
       prazoContestacaoDias: number;

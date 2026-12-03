@@ -1,5 +1,5 @@
 // Escolhe a tela pelo endereço (ver `rota.ts`): a entrada, onde se escolhe a conta; a carteira do assessor; a
-// ficha da família, cada papel com as suas abas; "#/indicado/<id>" é a página do herdeiro (sem conta).
+// ficha da família, cada papel com as suas abas; "#/indicado/<id>" é a página do herdeiro e "#/edital", o edital público (sem conta).
 // O estado comum (regras em vigor, leis propostas, famílias da carteira) mora aqui e desce por parâmetro.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { App } from "./App";
@@ -8,6 +8,7 @@ import { lerEntradasDaCarteira } from "./carteiraDemo";
 import type { TextoLido } from "./ColarTexto";
 import { contaDaRota } from "./contextoDaConversa";
 import { Conversa } from "./Conversa";
+import { Edital } from "./Edital";
 import { Entrada } from "./Entrada";
 import { useEstadoDaDemo } from "./estadoDaDemo";
 import { PaginaDoIndicado } from "./PaginaDoIndicado";
@@ -66,6 +67,7 @@ export function Raiz() {
           aoMudarPropostas={demo.mudarPropostas}
         />
       )}
+      {rota.tela === "edital" && <Edital />}
       {rota.tela === "indicado" && <PaginaDoIndicado herdeiroId={rota.herdeiroId} regras={demo.regras} />}
       {rota.tela === "nova-familia" && (
         <NovaFamilia key={lido?.n ?? 0} regras={demo.regras} entradas={entradas} lido={lido?.texto ?? null} aoLer={aoLer} aoEscrever={setCadastroEscrito} />
@@ -81,7 +83,8 @@ export function Raiz() {
           aoVerAba={setAba}
         />
       )}
-      {rota.tela !== "entrada" && (
+      {/* O edital é público, de quem não tem conta: sem a ajuda da Lina, que fala com quem está dentro. */}
+      {rota.tela !== "entrada" && rota.tela !== "edital" && (
         <Conversa
           key={contaDaRota(rota)}
           rota={rota}

@@ -58,14 +58,15 @@
     {
       "id": "A-6", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Verificação do óbito",
-      "texto": "O caso sucessório só segue com a certidão de óbito, a biometria de quem pediu a abertura e a confirmação de 2 das 3 pessoas de confiança indicadas, cada pessoa contada uma vez. Depois, qualquer interessado tem 30 dias para contestar.",
-      "inspiracao": "Exigência do desafio D-6, sem paralelo na lei: no Brasil, a certidão de óbito já basta como prova. As confirmações são uma trava da plataforma contra fraude.",
+      "texto": "O inventário só segue com a certidão de óbito conferida no registro civil do país A, a biometria de quem pediu a abertura e a confirmação de 2 das 3 pessoas de confiança, cada pessoa contada uma vez. Depois, qualquer interessado tem 30 dias para contestar.",
+      "inspiracao": "Exigência do desafio D-6, sem paralelo na lei: no Brasil, a certidão de óbito já basta como prova. As confirmações são uma trava da plataforma contra fraude. Conferir a certidão no registro civil é real: a certidão digital tem QR code e se confere no site do registro que a emitiu.",
       "efeito": {
         "tipo": "verificacao-do-obito",
+        "fonte": "registro civil do país A",
         "confirmacoesExigidas": 2,
         "confirmadores": 3,
         "prazoContestacaoDias": 30,
-        "documentos": ["Certidão de óbito"]
+        "documentos": []
       }
     },
     {

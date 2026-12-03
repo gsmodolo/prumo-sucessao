@@ -1386,6 +1386,65 @@ select,
   margin-top: 4px;
 }
 
+/* Avisos: uma linha por herdeiro, com a mensagem pronta para o WhatsApp. */
+.avisos__nota {
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.avisos {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.aviso {
+  padding: 14px 0;
+  border-top: 1px solid var(--linha);
+}
+.aviso__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.aviso__topo h3 {
+  font-size: 15px;
+  font-weight: 650;
+}
+.aviso__vinculo,
+.aviso__estado {
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.aviso__estado {
+  margin-top: 2px;
+}
+.aviso__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.aviso__acoes .botao {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  text-decoration: none;
+}
+.aviso__copiada {
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.aviso__mensagem {
+  max-width: 68ch;
+  padding: 10px 14px;
+  border-left: 3px solid var(--petroleo-700);
+  background: var(--petroleo-50);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
 /* Alavancas da demonstração: tracejado e canto reto, como o carimbo. */
 .alavancas {
   display: flex;
