@@ -1,6 +1,8 @@
 // O endereço decide a conta e a tela: entrar ou trocar de conta é seguir um link, sem senha nem cadastro.
 import { describe, expect, it } from "vitest";
 import { cartorioRivera, familiaRivera } from "../dados";
+import { outrasFamiliasDaCarteira } from "../dados/carteira";
+import { ehFamiliaDaCarteira } from "./FichaDaCarteira";
 import { CONTAS, MOMENTOS, lerRota, rotaDaAncora } from "./rota";
 
 describe("rota da demo", () => {
@@ -70,6 +72,15 @@ describe("rota da demo", () => {
     expect(lerRota("#/familia/moura")).toEqual({ papel: "assessor", tela: "familia", aba: "ensaio", familiaId: "moura" });
     expect(lerRota("#/familia/moura-2")).toMatchObject({ familiaId: "moura-2" });
     expect(lerRota("#/nova-familia")).toEqual({ papel: "assessor", tela: "nova-familia" });
+  });
+
+  it("toda família da carteira abre pelo código dela, na ficha das famílias de partida", () => {
+    for (const { familia } of outrasFamiliasDaCarteira) {
+      expect(lerRota(`#/familia/${familia.id}`), familia.nome).toMatchObject({ tela: "familia", familiaId: familia.id });
+      expect(ehFamiliaDaCarteira(familia.id)).toBe(true);
+    }
+    expect(ehFamiliaDaCarteira("moura")).toBe(false);
+    expect(ehFamiliaDaCarteira("rivera")).toBe(false);
   });
 
   it("recarregar numa âncora da carteira (#familia-holanda) abre a carteira; as outras âncoras são da ficha", () => {

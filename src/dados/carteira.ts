@@ -1,7 +1,8 @@
 // A carteira da demonstração: 49 famílias FICTÍCIAS além da Rivera. Nomes, datas, valores e países são
 // inventados. Cada família é montada por um perfil (o que tem de diferente), e o estado do plano na tela
 // sai do motor, não daqui: o perfil só monta os fatos. Três famílias têm um filho no país C, que ainda não
-// tem regras (a lei nova da fatia 9 as alcança).
+// tem regras (a lei nova da fatia 9 as alcança). A Ibiapina mora no país B: é a segunda família da demo em outro
+// país, com a regra local que impede o recebimento direto (B-3) resolvida no plano por representantes.
 import type { FamiliaNaCarteira, Familia, Plano, Vinculo } from "../dominio";
 
 type Perfil =
@@ -11,7 +12,8 @@ type Perfil =
   | "uniao" // união sem escritura: quebra
   | "exterior" // filho no país B sem representante local: quebra
   | "tutor" // neta menor sem tutor: quebra
-  | "pais-c"; // filho no país C, ainda sem regras
+  | "pais-c" // filho no país C, ainda sem regras
+  | "pais-b"; // titular, cônjuge e um filho no país B; a outra filha no país A; plano com representantes locais (B-3)
 
 /** sobrenome, titular, cônjuge, filhos, perfil, plano desde, último evento confirmado, sinais pendentes */
 type Linha = [string, string, string, [string, string], Perfil, string, string | null, number?];
@@ -25,7 +27,7 @@ const LINHAS: Linha[] = [
   ["Falcão", "Teresa", "Gilberto", ["Henrique", "Bia"], "uniao", "2024-11-05", null],
   ["Guedes", "Otávio", "Marisa", ["Lucas", "Sara"], "ok", "2025-12-09", "2026-01-22"],
   ["Holanda", "Cecília", "Raul", ["Mateus", "Elisa"], "pais-c", "2026-03-03", null],
-  ["Ibiapina", "Fausto", "Noêmia", ["Vítor", "Alice"], "ok", "2025-08-17", null],
+  ["Ibiapina", "Fausto", "Noêmia", ["Vítor", "Alice"], "pais-b", "2025-08-17", null],
   ["Jardim", "Neusa", "Edgar", ["Pedro", "Laís"], "velho", "2025-10-02", "2026-02-11", 1],
   ["Kuster", "Álvaro", "Ilda", ["Fábio", "Marina"], "ok", "2026-05-06", null],
   ["Leme", "Rosa", "Aurélio", ["Gustavo", "Íris"], "exterior", "2025-04-23", "2025-04-23"],
@@ -77,13 +79,15 @@ function montar([sobrenome, titular, conjuge, [f1, f2], perfil, planoDesde, ulti
     .toLowerCase();
   const nasc = (ano: number) => `${ano}-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 27) + 1).padStart(2, "0")}`;
   const temNeta = perfil === "atencao" || perfil === "tutor";
-  const paisF1 = perfil === "exterior" ? "B" : perfil === "pais-c" ? "C" : "A";
+  const noB = perfil === "pais-b";
+  const paisF1 = perfil === "exterior" || noB ? "B" : perfil === "pais-c" ? "C" : "A";
+  const casa = noB ? "B" : "A";
   const familia: Familia = {
     id,
     nome: sobrenome,
-    titular: { id: "t", nome: `${titular} ${sobrenome}`, nascimento: nasc(1948 + (i % 14)), residencia: "A" },
+    titular: { id: "t", nome: `${titular} ${sobrenome}`, nascimento: nasc(1948 + (i % 14)), residencia: casa },
     pessoas: [
-      { id: "c", nome: `${conjuge} ${sobrenome}`, nascimento: nasc(1950 + (i % 12)), residencia: "A" },
+      { id: "c", nome: `${conjuge} ${sobrenome}`, nascimento: nasc(1950 + (i % 12)), residencia: casa },
       { id: "f1", nome: `${f1} ${sobrenome}`, nascimento: nasc(1978 + (i % 10)), residencia: paisF1 },
       { id: "f2", nome: `${f2} ${sobrenome}`, nascimento: nasc(1981 + (i % 9)), residencia: "A" },
       ...(temNeta ? [{ id: "n", nome: `${NETA.nome} ${sobrenome}`, nascimento: NETA.nascimento, residencia: "A" }] : []),
@@ -96,11 +100,11 @@ function montar([sobrenome, titular, conjuge, [f1, f2], perfil, planoDesde, ulti
     ],
     bens: [
       { id: "investimentos", descricao: "Carteira de investimentos", tipo: "investimento", pais: "A", valor: 400_000 + ((i * 137_000) % 2_600_000) },
-      { id: "imovel", descricao: "Imóvel da família", tipo: "imovel", pais: "A", valor: 350_000 + ((i * 91_000) % 1_400_000) },
+      { id: "imovel", descricao: "Imóvel da família", tipo: "imovel", pais: casa, valor: 350_000 + ((i * 91_000) % 1_400_000) },
     ],
   };
   const plano: Plano = {
-    versao: 1 + (i % 3),
+    versao: 1,
     beneficiarios: temNeta
       ? [
           { pessoaId: "c", percentual: 40 },
@@ -114,7 +118,13 @@ function montar([sobrenome, titular, conjuge, [f1, f2], perfil, planoDesde, ulti
           { pessoaId: "f2", percentual: 25 },
         ],
     tutores: perfil === "atencao" ? ["f2"] : [],
-    representantes: [],
+    // No país B, quem recebe bens de fora só recebe por representante local (B-3): o plano já os nomeia.
+    representantes: noB
+      ? [
+          { herdeiroId: "c", pais: "B", nome: "Teodoro Lago" },
+          { herdeiroId: "f1", pais: "B", nome: "Teodoro Lago" },
+        ]
+      : [],
     instrucoes: [],
   };
   return { familia, plano, planoDesde, ultimoEvento, sinaisPendentes: perfil === "velho" ? sinais : 0 };
