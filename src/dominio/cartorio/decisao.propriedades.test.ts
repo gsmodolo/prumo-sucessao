@@ -17,6 +17,7 @@ import {
   emitirParecer,
   ensaiar,
   executarSaida,
+  parecerDasRegras,
   regrasDoPais,
   transicionar,
 } from "../index";
@@ -86,6 +87,25 @@ function emDecisao(f: Familia, p: Plano): Caso {
     { tipo: "encerrar-prazo", data: "2027-01-02" },
   ] as const) {
     const t = transicionar(caso, cmd);
+    if (!t.ok) throw new Error(t.motivo);
+    caso = t.caso;
+  }
+  // O que as regras pedem (escritura da A-5, procuração da B-3) chega, e cada herdeiro prova quem é.
+  for (const pais of caso.jurisdicoes) {
+    const d = parecerDasRegras(caso, regrasDemo, pais);
+    if (d.decisao !== "pede-documentos") continue;
+    const regras = d.regras.map((x) => ({ id: x.id, versao: x.versao }));
+    const r = emitirParecer(caso, { pais, decisao: "pede-documentos", regras, documentos: d.documentos, justificativa: "falta", por: "analista", data: DECISAO }, regrasDemo);
+    if (!r.ok) throw new Error(r.motivo);
+    caso = r.caso;
+    for (const documento of d.documentos) {
+      const t = transicionar(caso, { tipo: "enviar-documento", documento, por: "bruno", data: DECISAO });
+      if (!t.ok) throw new Error(t.motivo);
+      caso = t.caso;
+    }
+  }
+  for (const por of caso.herdeiros) {
+    const t = transicionar(caso, { tipo: "identificar", por, data: DECISAO });
     if (!t.ok) throw new Error(t.motivo);
     caso = t.caso;
   }

@@ -216,7 +216,13 @@ export function resumoDoCaso(caso: Caso, nomeDe: NomeDe, dia?: string): string {
     }
     case "em-decisao": {
       const faltam = caso.jurisdicoes.filter((p) => parecerVigente(caso, p)?.decisao !== "aprova");
-      if (faltam.length === 0) return `${caso.jurisdicoes.length === 1 ? "O país" : "Os países"} ${juntar(caso.jurisdicoes)} ${caso.jurisdicoes.length === 1 ? "aprovou" : "aprovaram"}. Falta Operações pagar.`;
+      if (faltam.length === 0) {
+        const aprovaram = `${caso.jurisdicoes.length === 1 ? "O país" : "Os países"} ${juntar(caso.jurisdicoes)} ${caso.jurisdicoes.length === 1 ? "aprovou" : "aprovaram"}.`;
+        const semProva = caso.herdeiros.filter((h) => !caso.identificados.includes(h)).map(nomeDe);
+        if (semProva.length === 1) return `${aprovaram} Falta ${semProva[0]} provar quem é. Sem isso, ninguém recebe.`;
+        if (semProva.length > 1) return `${aprovaram} Faltam ${juntar(semProva)} provarem quem são. Sem isso, ninguém recebe.`;
+        return `${aprovaram} Falta Operações pagar.`;
+      }
       if (caso.documentosPedidos.length > 0) return `O analista pediu ${juntar(caso.documentosPedidos.map((d) => `a ${minuscula(d)}`))}.`;
       return faltam.length === 1 ? `Falta o parecer do país ${faltam[0]}.` : `Faltam os pareceres dos países ${juntar(faltam)}.`;
     }

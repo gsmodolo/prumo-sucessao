@@ -52,14 +52,17 @@ function historiaCompleta(): { caso: Caso; eventos: EventoCaso[]; estados: Estad
   };
   const comandos: Comando[] = [
     { tipo: "conferir-certidao", codigo: CODIGO_DA_CERTIDAO, registro: certidaoDoCarlos("2026-12-02"), por: "bruno", data: "2026-12-02" },
-    { tipo: "pedir-documento", documento: "Procuração da Ana", por: "analista", data: "2026-12-03" },
-    { tipo: "enviar-documento", documento: "Procuração da Ana", por: "ana", data: "2026-12-04" },
+    { tipo: "pedir-documento", documento: "Procuração para representante local no país B", por: "analista", data: "2026-12-03" },
+    { tipo: "enviar-documento", documento: "Procuração para representante local no país B", por: "ana", data: "2026-12-04" },
+    { tipo: "pedir-documento", documento: "Escritura pública de união estável", por: "analista", data: "2026-12-03" },
+    { tipo: "enviar-documento", documento: "Escritura pública de união estável", por: "helena", data: "2026-12-04" },
     { tipo: "biometria", por: "bruno", data: "2026-12-04" },
     { tipo: "confirmar", por: "jorge", data: "2026-12-05" },
     { tipo: "confirmar", por: "marta", data: "2026-12-05" },
     { tipo: "contestar", motivo: "Quero conferir a certidão do meu pai", por: "ana", data: "2026-12-10" },
     { tipo: "decidir-contestacao", contestacao: 1, procedente: false, por: "analista", data: "2026-12-12" },
     { tipo: "encerrar-prazo", data: "2027-01-05" },
+    ...["helena", "ana", "bruno", "sofia"].map((por): Comando => ({ tipo: "identificar", por, data: "2027-01-05" })),
   ];
   for (const cmd of comandos) passo(transicionar(caso, cmd));
   for (const pais of ["A", "B"]) {

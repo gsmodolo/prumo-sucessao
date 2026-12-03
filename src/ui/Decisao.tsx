@@ -1,7 +1,7 @@
 // Decisão e saída do inventário (família Rivera, FICTÍCIA): o parecer por país e a saída de cada parte.
 // A tela não decide nem calcula: o parecer, o custo e a distribuição vêm do motor, pela mesma conta
 // que a execução usa. As alavancas tracejadas simulam o analista e Operações.
-import { Children, type ReactNode, useId } from "react";
+import { Children, type ReactNode } from "react";
 import {
   type Caso,
   type Citacao,
@@ -15,12 +15,14 @@ import {
   EnsaioImpossivel,
   calcularSaidas,
   ensaiar,
+  parecerDasRegras,
   parecerVigente,
   regrasDoPais,
 } from "../dominio";
-import { emitirParecerDemo, escolherSaida, executar, executarSaidaDemo, nomeNoCaso } from "./casoDemo";
+import { emitirParecerDemo, executar, executarSaidaDemo, nomeNoCaso } from "./casoDemo";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
-import { dataPorExtenso } from "./formato";
+import { dataPorExtenso, juntar } from "./formato";
+import { destinatarioDoAviso } from "./formatoAviso";
 import { NOME_DA_DECISAO, dinheiro, justificativaDoParecer, pagoComoSimulado, partesParadas, prazoDaSimulacao, somarEmCentavos } from "./formatoCartorio";
 import "./decisao.css";
 
@@ -83,14 +85,19 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
   const estado = ESTADO_DO_PARECER[parecer?.decisao ?? "falta"];
   const aberto = caso.estado === "em-decisao" && parecer?.decisao !== "aprova";
   const citadas = (parecer?.regras ?? []).map((c) => regras.find((r) => r.id === c.id && r.versao === c.versao)!).filter(Boolean);
-  // O documento que uma regra do país pede (ex.: a procuração da B-3), para o analista poder pedi-lo.
-  const comDocumento = citaveis.find((r) => "documento" in r.efeito);
-  const documento = comDocumento && "documento" in comDocumento.efeito ? comDocumento.efeito.documento : null;
-  const pedido = documento !== null && caso.documentosPedidos.includes(documento);
-  const recebido = documento !== null && caso.documentosRecebidos.includes(documento);
-  // Quem manda o documento: o herdeiro que mora no país; sem ele, quem pediu a abertura.
+  // O que as regras dão para este país: pedir o documento que falta (a escritura da A-5, a procuração da B-3) ou aprovar.
+  const pelasRegras = parecerDasRegras(caso, regras, pais);
+  const pedirOuAprovar = {
+    pais,
+    decisao: pelasRegras.decisao,
+    regras: pelasRegras.regras.map(citacaoDe),
+    documentos: pelasRegras.documentos,
+    justificativa: justificativaDoParecer(pais, pelasRegras.decisao, pelasRegras.regras, pelasRegras.documentos),
+  };
+  // O documento pedido que ainda não chegou: quem mora no país o envia; sem ninguém lá, quem pediu a abertura.
+  const documento = pelasRegras.documentos.find((d) => caso.documentosPedidos.includes(d)) ?? null;
   const quemEnvia = familia.pessoas.find((p) => p.residencia === pais && caso.herdeiros.includes(p.id))?.id ?? caso.solicitanteId;
-  const ids = juntarIds(citaveis);
+  const primeiraPalavra = (d: string) => d.split(" ")[0]!.toLowerCase();
 
   return (
     <article className="parecer" aria-labelledby={`parecer-${pais}`}>
@@ -119,45 +126,31 @@ function ParecerDoPais({ caso, pais, regras, citaveis, familia }: { caso: Caso; 
       ) : (
         <p className="parecer__texto parecer__texto--vazio">
           {caso.estado === "em-decisao"
-            ? `O analista decide pelas regras ${ids}.`
+            ? `${pedirOuAprovar.justificativa} O analista confere e assina.`
             : "Ainda sem parecer."}
         </p>
       )}
       {aberto && (
         <Alavancas
           principal={
-            pedido ? (
-              <button type="button" className="alavanca alavanca--forte" onClick={() => executar({ tipo: "enviar-documento", documento: documento!, por: quemEnvia, data: "" })}>
-                {nomeDe(quemEnvia)} envia a {documento!.split(" ")[0]!.toLowerCase()}
+            documento ? (
+              <button type="button" className="alavanca alavanca--forte" onClick={() => executar({ tipo: "enviar-documento", documento, por: quemEnvia, data: "" })}>
+                {nomeDe(quemEnvia)} envia a {primeiraPalavra(documento)}
               </button>
             ) : (
-              <button
-                type="button"
-                className="alavanca alavanca--forte"
-                onClick={() =>
-                  emitirParecerDemo({ pais, decisao: "aprova", regras: citaveis.map(citacaoDe), justificativa: justificativaDoParecer(pais, "aprova", citaveis) }, regras)
-                }
-              >
-                Analista aprova
+              <button type="button" className="alavanca alavanca--forte" onClick={() => emitirParecerDemo(pedirOuAprovar, regras)}>
+                {pelasRegras.decisao === "aprova" ? "Analista aprova" : `Analista pede a ${primeiraPalavra(pelasRegras.documentos[0]!)}`}
               </button>
             )
           }
         >
-          {documento && !pedido && !recebido && comDocumento && (
+          {pelasRegras.decisao === "pede-documentos" && (
             <button
               type="button"
               className="alavanca"
-              onClick={() =>
-                emitirParecerDemo({
-                  pais,
-                  decisao: "pede-documentos",
-                  regras: [citacaoDe(comDocumento)],
-                  documentos: [documento],
-                  justificativa: justificativaDoParecer(pais, "pede-documentos", [comDocumento], [documento]),
-                }, regras)
-              }
+              onClick={() => emitirParecerDemo({ pais, decisao: "aprova", regras: citaveis.map(citacaoDe), justificativa: justificativaDoParecer(pais, "aprova", citaveis) }, regras)}
             >
-              Analista pede a {documento.split(" ")[0]!.toLowerCase()}
+              Analista aprova sem a {primeiraPalavra(pelasRegras.documentos[0]!)}
             </button>
           )}
           <button
@@ -205,10 +198,6 @@ export function Alavancas({ principal, children, rotulo = "Simular" }: { princip
     </div>
   );
 }
-const juntarIds = (rs: Regra[]) => {
-  const ids = rs.map((r) => r.id);
-  return ids.length <= 1 ? (ids[0] ?? "") : `${ids.slice(0, -1).join(", ")} e ${ids.at(-1)}`;
-};
 
 function SaidaDoCaso({
   caso,
@@ -230,7 +219,6 @@ function SaidaDoCaso({
   const executado = caso.execucao;
   const previa = calcularSaidas(ensaio, familia, regras, escolhas);
   const saidas: Saida[] = executado ? executado.saidas : previa.ok ? previa.saidas : [];
-  const podeResgatar = (s: Saida) => calcularSaidas(ensaio, familia, regras, [{ herdeiroId: s.herdeiroId, bemId: s.bemId, tipo: "resgate" }]).ok;
   const bem = (id: string) => familia.bens.find((b) => b.id === id)!;
   const soma = (f: (s: Saida) => number) => somarEmCentavos(saidas.map(f));
   const total = { posicao: soma((s) => s.posicao), penalidade: soma((s) => s.penalidade), liquido: soma((s) => s.liquido) };
@@ -238,6 +226,10 @@ function SaidaDoCaso({
   // Compara com a simulação guardada na abertura, nunca com a mesma conta refeita agora (que não teria como diferir).
   const selo = executado ? pagoComoSimulado(executado.distribuicao, ensaioNaAbertura) : null;
   const podeExecutar = caso.estado === "em-decisao";
+  // Ninguém recebe sem provar quem é: cada herdeiro prova na própria página (documento e biometria simulados).
+  const semProva = caso.herdeiros.filter((h) => !caso.identificados.includes(h));
+  // O menor prova pelo responsável, o mesmo que recebeu o aviso por ele.
+  const quemProva = semProva.map((h) => (destinatarioDoAviso(h, familia, caso.planoVersao === null ? null : plano, regras, caso.abertoEm).responsavel ? `${nomeDe(h)} (pelo responsável)` : nomeDe(h)));
   // O calendário é simulado: o prazo e os documentos que faltavam saem da simulação guardada (ou da paga, que é a mesma conta).
   const simulacao = executado ? (ensaioNaAbertura ?? executado.distribuicao) : null;
   const relogio = simulacao && prazoDaSimulacao(simulacao, nomeDe);
@@ -250,7 +242,7 @@ function SaidaDoCaso({
         <p className="secao__nota">
           {executado
             ? `Pago em ${dataPorExtenso(executado.data)}, por ${nomeDe(executado.por)}`
-            : "Manter o investimento (portabilidade): a parte continua aplicada, agora no nome do herdeiro, sem taxa. Receber em dinheiro (resgate): o investimento é vendido, e o país onde ele está cobra uma taxa pela venda."}
+            : "Cada herdeiro escolhe na própria página, depois de provar quem é. Manter o investimento (portabilidade): a parte continua aplicada, agora no nome dele, sem taxa. Receber em dinheiro (resgate): o investimento é vendido, e o país onde ele está cobra uma taxa pela venda."}
         </p>
       </div>
 
@@ -299,16 +291,7 @@ function SaidaDoCaso({
                   <td>{bem(s.bemId).descricao}</td>
                   <td className="num">{dinheiro(s.posicao)}</td>
                   <td>
-                    {executado || !podeExecutar ? (
-                      s.tipo === "resgate" ? "Receber em dinheiro" : bem(s.bemId).tipo === "imovel" ? "Receber o imóvel" : "Manter o investimento"
-                    ) : podeResgatar(s) ? (
-                      <Escolha saida={s} rotulo={`${nomeDe(s.herdeiroId)}, ${bem(s.bemId).descricao.toLowerCase()}`} />
-                    ) : (
-                      <span className="saida__so">
-                        {bem(s.bemId).tipo === "imovel" ? "Receber o imóvel" : "Manter o investimento"}
-                        <span className="saida__motivo">{bem(s.bemId).tipo === "imovel" ? "passa para o nome de quem herda" : `sem receber em dinheiro no país ${s.pais}`}</span>
-                      </span>
-                    )}
+                    {s.tipo === "resgate" ? "Receber em dinheiro" : bem(s.bemId).tipo === "imovel" ? "Receber o imóvel" : "Manter o investimento"}
                   </td>
                   <td className="num">
                     {s.tipo === "resgate" ? (
@@ -358,38 +341,31 @@ function SaidaDoCaso({
       {podeExecutar && (
         <Alavancas
           principal={
-            <button type="button" className="alavanca alavanca--forte" onClick={() => executarSaidaDemo(familia, plano, regras, caso.executorId)}>
-              Operações paga
-            </button>
+            semProva.length > 0 ? (
+              <button
+                type="button"
+                className="alavanca alavanca--forte"
+                onClick={() => semProva.forEach((por) => executar({ tipo: "identificar", por, data: "" }))}
+              >
+                {juntar(quemProva)} {semProva.length === 1 ? "prova quem é" : "provam quem são"}
+              </button>
+            ) : (
+              <button type="button" className="alavanca alavanca--forte" onClick={() => executarSaidaDemo(familia, plano, regras, caso.executorId)}>
+                Operações paga
+              </button>
+            )
           }
         >
+          {semProva.length > 0 && (
+            <button type="button" className="alavanca" onClick={() => executarSaidaDemo(familia, plano, regras, caso.executorId)}>
+              Operações tenta pagar antes
+            </button>
+          )}
           <button type="button" className="alavanca" onClick={() => executarSaidaDemo(familia, plano, regras, caso.analistaId)}>
             Analista tenta pagar
           </button>
         </Alavancas>
       )}
     </section>
-  );
-}
-
-/** Manter o investimento ou receber em dinheiro, para uma parte. Dois rádios: a escolha fica à vista, sem menu. */
-function Escolha({ saida, rotulo }: { saida: Saida; rotulo: string }) {
-  const nome = useId();
-  const escolher = (tipo: "portabilidade" | "resgate") => escolherSaida({ herdeiroId: saida.herdeiroId, bemId: saida.bemId, tipo });
-  return (
-    <fieldset className="escolha">
-      <legend className="so-leitor">Saída de {rotulo}</legend>
-      {(["portabilidade", "resgate"] as const).map((tipo) => (
-        <label key={tipo} className="escolha__opcao">
-          <input
-            type="radio"
-            name={nome}
-            checked={saida.tipo === tipo}
-            onChange={() => escolher(tipo)}
-          />
-          {tipo === "portabilidade" ? "Manter o investimento" : "Receber em dinheiro"}
-        </label>
-      ))}
-    </fieldset>
   );
 }
