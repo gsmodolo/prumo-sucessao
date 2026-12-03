@@ -11,7 +11,6 @@ import {
   type Historico,
   type Mudanca,
   type Sinais as EstadoSinais,
-  aplicarEventos,
   planoTravado,
   sinaisVazios,
   transicionar,
@@ -27,6 +26,7 @@ import { CabecalhoDaFamilia } from "./CabecalhoDaFamilia";
 import { type Resultado, tentar } from "./simulacao";
 import { FichaCadastrada } from "./FichaCadastrada";
 import { Rodape } from "./Rodape";
+import { fatosDaRivera } from "./fatosDaRivera";
 import { Sinais } from "./Sinais";
 import { Versoes } from "./Versoes";
 import type { Aba, Papel } from "./rota";
@@ -70,9 +70,10 @@ function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas, 
   const visiveis = abas ? ABAS.filter((a) => abas.includes(a.id)) : ABAS;
   // Os fatos da família vêm do cadastro mais os eventos de vida confirmados; o plano versiona por cima.
   const [sinais, setSinais] = useState<EstadoSinais>(carregarSinais);
-  const [historico, setHistorico] = useState<Historico>(() =>
-    carregarHistorico(aplicarEventos(familiaRiveraCadastrada, sinais.eventos), planoRiveraV1, dataPlanoRiveraV1),
-  );
+  const [historico, setHistorico] = useState<Historico>(() => {
+    const partida = fatosDaRivera(sinais.eventos, regras);
+    return carregarHistorico(partida.familia, partida.plano, dataPlanoRiveraV1);
+  });
   const { familia, plano } = historico.at(-1)!;
   const demo = useCasoDemo();
   // Depois de aberta, a aba Provas fica montada: trocar de aba não perde a rodada.
@@ -89,7 +90,8 @@ function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas, 
     guardarSinais(s);
     // Só um evento confirmado muda os fatos e refaz o ensaio (invariante 2).
     if (s.eventos.length !== sinais.eventos.length) {
-      mudarHistorico(refazerHistorico(aplicarEventos(familiaRiveraCadastrada, s.eventos), planoRiveraV1, dataPlanoRiveraV1, historico));
+      const partida = fatosDaRivera(s.eventos, regras);
+      mudarHistorico(refazerHistorico(partida.familia, partida.plano, dataPlanoRiveraV1, historico));
     }
   };
   // A mesma conta da carteira: a anotação por ler também é uma mudança por conferir.
@@ -152,6 +154,7 @@ function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas, 
 
         <section id="painel-sinais" role="tabpanel" tabIndex={0} aria-labelledby="aba-sinais" hidden={aba !== "sinais"}>
           <Sinais
+            familiaDeOrigem={familiaRiveraCadastrada}
             familia={familia}
             plano={plano}
             regras={regras}

@@ -16,3 +16,5 @@ export type {
 export { aplicarEventos, confirmarSuspeita, descartarSuspeita, receberSinal, sinaisVazios, validarSuspeitasExtraidas } from "./sinais";
 export type { PerguntaFamiliaEVida, RespostaSuitability } from "./suitability";
 export { PERGUNTAS_FAMILIA_E_VIDA, lerSuitability } from "./suitability";
+export type { BaseDeObitos, ObitoEncontrado, FatosDaFamilia } from "./obitos";
+export { aplicarEventosAosFatos, sinalDaBaseDeObitos } from "./obitos";

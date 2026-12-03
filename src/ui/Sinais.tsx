@@ -2,6 +2,7 @@
 // suspeitas. Nada muda até o assessor confirmar; confirmado, o evento refaz o ensaio (invariante 2).
 // A tela não decide nada: chama o motor (receberSinal, confirmarSuspeita) e mostra o que mudou.
 import { Fragment, useMemo, useState } from "react";
+import { baseDeObitosSimulada, obitoDeBrunoNaDemo } from "../adaptadores/baseDeObitos";
 import { criarExtrator } from "../adaptadores/extrator";
 import {
   type Alerta,
@@ -15,12 +16,13 @@ import {
   type Sinais as EstadoSinais,
   type Suspeita,
   type SuspeitaExtraida,
-  aplicarEventos,
+  aplicarEventosAosFatos,
   confirmarSuspeita,
   descartarSuspeita,
   ensaiar,
   lerSuitability,
   receberSinal,
+  sinalDaBaseDeObitos,
 } from "../dominio";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
 import { aindaRecebeDepoisDaSeparacao, dataPorExtenso, nomeNaFamilia, primeiroNome } from "./formato";
@@ -31,6 +33,8 @@ const extrator = criarExtrator({ buscar: import.meta.env.VITE_EXTRATOR_LLM === "
 
 interface Props {
   familia: Familia;
+  /** A família do cadastro, antes dos eventos: quem já saiu (óbito confirmado) continua com nome na lista de decididas. */
+  familiaDeOrigem: Familia;
   plano: Plano;
   regras: readonly Regra[];
   data: string;
@@ -48,9 +52,9 @@ interface Props {
 }
 
 type Leitura = { texto: string; origem: "llm" | "reserva"; recusadas: { suspeita: SuspeitaExtraida; motivo: string }[] };
-type Retorno = { evento: EventoDeVida; novos: Alerta[]; resolvidos: Alerta[] } | { descartada: Suspeita };
+type Retorno = { evento: EventoDeVida; novos: Alerta[]; resolvidos: Alerta[] } | { descartada: Suspeita } | { recusa: string };
 
-const FONTE = { reuniao: "Anotação da reunião", suitability: "Revisão do suitability", cliente: "Mensagem do cliente", lei: "Lei nova" } as const;
+const FONTE = { reuniao: "Anotação da reunião", suitability: "Revisão do suitability", cliente: "Mensagem do cliente", lei: "Lei nova", "base-de-obitos": "Base de óbitos" } as const;
 
 /** A mudança dita pela pessoa, pelo primeiro nome: "Ana muda para o país B". */
 export function tituloDaSuspeita(s: SuspeitaExtraida, familia: Familia): string {
@@ -79,7 +83,12 @@ function alertas(familia: Familia, plano: Plano, regras: readonly Regra[], data:
   }
 }
 
-export function Sinais({ familia, plano, regras, data, sinais, travado, anotacaoExemplo, anotacaoPorLer, aoMudar, aoRecomecar, aoVerEnsaio }: Props) {
+export function Sinais({ familia, familiaDeOrigem, plano, regras, data, sinais, travado, anotacaoExemplo, anotacaoPorLer, aoMudar, aoRecomecar, aoVerEnsaio }: Props) {
+  // Para falar de quem já saiu (óbito confirmado) pelo nome, não pelo código.
+  const comNomes = useMemo<Familia>(
+    () => ({ ...familia, pessoas: [...familia.pessoas, ...familiaDeOrigem.pessoas.filter((p) => !familia.pessoas.some((x) => x.id === p.id))] }),
+    [familia, familiaDeOrigem],
+  );
   const paises = useMemo(() => [...new Set(regras.map((r) => r.pais))].sort(), [regras]);
   const [nota, setNota] = useState("");
   const [lendo, setLendo] = useState(false);
@@ -107,6 +116,22 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
     return r.recusadas.map((x) => x.motivo);
   };
 
+  const [consulta, setConsulta] = useState<string | null>(null);
+  const consultarBase = async () => {
+    if (lendo) return;
+    setLendo(true);
+    const achados = await baseDeObitosSimulada([obitoDeBrunoNaDemo])([familia.titular, ...familia.pessoas]);
+    const r = receberSinal(sinais, { ...sinalDaBaseDeObitos(achados, familia), familia, paises, data });
+    setLendo(false);
+    setRetorno(null);
+    setConsulta(
+      r.criadas.length > 0
+        ? "A base acusou um falecimento. Está em Para conferir."
+        : (r.recusadas[0]?.motivo ?? "Nada encontrado."),
+    );
+    aoMudar(r.sinais);
+  };
+
   // Depois de decidir, o item some da lista: o foco volta ao título, para quem navega por teclado.
   const focarTitulo = () => requestAnimationFrame(() => document.getElementById("titulo-suspeitas")?.focus());
 
@@ -114,8 +139,14 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
     if (travado || lendo) return;
     const r = confirmarSuspeita(sinais, s.id, data);
     if (!r.ok) return;
+    const fatos = aplicarEventosAosFatos(familia, plano, [r.evento], regras, data);
+    // Sem ninguém para receber a parte, o óbito não muda os fatos: fica na lista, com o motivo.
+    if (fatos.naoAplicados.length > 0) {
+      setRetorno({ recusa: fatos.naoAplicados[0]!.motivo });
+      return;
+    }
     const antes = alertas(familia, plano, regras, data);
-    const depois = alertas(aplicarEventos(familia, [r.evento]), plano, regras, data);
+    const depois = alertas(fatos.familia, fatos.plano, regras, data);
     const tinha = new Set(antes.map(chaveDoAlerta));
     const tem = new Set(depois.map(chaveDoAlerta));
     setRetorno({ evento: r.evento, novos: depois.filter((a) => !tinha.has(chaveDoAlerta(a))), resolvidos: antes.filter((a) => !tem.has(chaveDoAlerta(a))) });
@@ -145,7 +176,7 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
         {/* Região viva sempre montada: o leitor de tela anuncia o que a decisão fez. */}
         <div role="status">
           {travado && abertas.length > 0 && <p className="sinais__retorno">{travado}</p>}
-          {retorno && <RetornoDaDecisao retorno={retorno} familia={familia} plano={plano} aoVerEnsaio={aoVerEnsaio} />}
+          {retorno && <RetornoDaDecisao retorno={retorno} familia={comNomes} plano={plano} aoVerEnsaio={aoVerEnsaio} />}
         </div>
 
         {/* Mesma conta da carteira: sem mudança aberta, a anotação da reunião segue por ler até virar mudança. */}
@@ -181,7 +212,7 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
                   <IconeRisco /> Mudança
                 </span>
                 <div className="pendencia__corpo">
-                  <h3>{tituloDaSuspeita(s, familia)}</h3>
+                  <h3>{tituloDaSuspeita(s, comNomes)}</h3>
                   <figure className="suspeita__origem">
                     <blockquote>{s.trecho}</blockquote>
                     <figcaption>
@@ -194,12 +225,12 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
                     type="button"
                     className="botao botao--principal"
                     disabled={travado !== null || lendo}
-                    aria-label={`Confirmar, ${tituloDaSuspeita(s, familia)}`}
+                    aria-label={`Confirmar, ${tituloDaSuspeita(s, comNomes)}`}
                     onClick={() => confirmar(s)}
                   >
                     Confirmar
                   </button>
-                  <button type="button" className="botao" disabled={lendo} aria-label={`Descartar, ${tituloDaSuspeita(s, familia)}`} onClick={() => descartar(s)}>
+                  <button type="button" className="botao" disabled={lendo} aria-label={`Descartar, ${tituloDaSuspeita(s, comNomes)}`} onClick={() => descartar(s)}>
                     Descartar
                   </button>
                 </div>
@@ -272,6 +303,26 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
         <BlocoSuitability familia={familia} paises={paises} aoRegistrar={registrarSuitability} />
       </div>
 
+      <section className="entrada entrada--base" aria-labelledby="titulo-base">
+        <div className="secao__topo">
+          <h2 id="titulo-base">Base de óbitos</h2>
+          <p className="secao__nota">Conferida toda semana</p>
+        </div>
+        <p>
+          Última consulta: {dataPorExtenso(data)}.{" "}
+          {sinais.suspeitas.some((s) => s.fonte === "base-de-obitos") ? "A base já acusou um falecimento." : "Nada encontrado."}
+        </p>
+        <div className="versoes__acoes">
+          <button type="button" className="botao" disabled={lendo} onClick={() => void consultarBase()}>
+            Simular: a base acusa o óbito de Bruno
+          </button>
+        </div>
+        <div role="status">{consulta && <p className="nota-base">{consulta}</p>}</div>
+        <p className="secao__nota">
+          Caso de demonstração, FICTÍCIO. Na demo, a consulta é simulada. No Brasil, a fonte seria a situação do CPF na Receita ou um serviço de alerta de óbito.
+        </p>
+      </section>
+
       {(decididas.length > 0 || sinais.eventos.length > 0) && (
         <section aria-labelledby="titulo-decididas">
           <div className="secao__topo">
@@ -288,7 +339,7 @@ export function Sinais({ familia, plano, regras, data, sinais, travado, anotacao
                   </span>
                   <span className="registro__data">{dataPorExtenso(evento?.confirmadoEm ?? s.recebidaEm)}</span>
                   <span>
-                    {tituloDaSuspeita(s, familia)} <span className="registro__o-que">({FONTE[s.fonte].toLowerCase()})</span>
+                    {tituloDaSuspeita(s, comNomes)} <span className="registro__o-que">({FONTE[s.fonte].toLowerCase()})</span>
                   </span>
                 </li>
               );
@@ -339,6 +390,13 @@ function TextoMarcado({ texto, trechos }: { texto: string; trechos: readonly str
 }
 
 function RetornoDaDecisao({ retorno, familia, plano, aoVerEnsaio }: { retorno: Retorno; familia: Familia; plano: Plano; aoVerEnsaio: () => void }) {
+  if ("recusa" in retorno) {
+    return (
+      <p className="sinais__retorno sinais__retorno--alerta">
+        <strong>Não deu para confirmar.</strong> {retorno.recusa}
+      </p>
+    );
+  }
   if ("descartada" in retorno) {
     return (
       <p className="sinais__retorno">
@@ -348,12 +406,13 @@ function RetornoDaDecisao({ retorno, familia, plano, aoVerEnsaio }: { retorno: R
   }
   const { evento, novos, resolvidos } = retorno;
   const nome = primeiroNome(nomeNaFamilia(familia, evento.pessoaId));
-  const muda = evento.tipo === "mudanca-de-pais";
-  const onde = `Com ${nome} no país ${evento.pais}`;
+  const obito = evento.tipo === "obito";
+  const muda = evento.tipo === "mudanca-de-pais" || obito;
+  const onde = obito ? `Sem ${nome} na família` : `Com ${nome} no país ${evento.pais}`;
   const resumo = !muda
     ? ((evento.tipo === "separacao" && aindaRecebeDepoisDaSeparacao(familia, plano, evento.pessoaId)) || "Atualize a família quando tiver os dados.")
     : novos.length === 0 && resolvidos.length === 0
-      ? `${onde}, as pendências continuam as mesmas.`
+      ? `${onde}, as pendências continuam as mesmas.${obito ? ` A parte de ${nome} segue a partilha sem plano.` : ""}`
       : novos.length === 0
         ? `${onde}, ${contar(resolvidos.length, "pendência se resolve", "pendências se resolvem")}.`
         : `${onde}, ${novos.length === 1 ? "surge 1 pendência nova" : `surgem ${novos.length} pendências novas`}${resolvidos.length ? `, e ${contar(resolvidos.length, "se resolve", "se resolvem")}` : ""}.`;
