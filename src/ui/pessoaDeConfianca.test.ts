@@ -23,7 +23,8 @@ describe("Cartório, visto pela pessoa de confiança", () => {
     expect(abrirCasoDemo(familiaRivera, planoRiveraV1, regrasDemo, "2026-12-02")).toBeNull();
     const html = tela("confirmador");
     expect(html).toContain("Bruno pediu o inventário de Carlos");
-    expect(html).toContain("Helena confirma");
+    expect(html).toContain("Marta confirma");
+    expect(html).toContain("Duas de três bastam: se uma pessoa não puder confirmar, o inventário segue com as outras duas.");
     expect(html).not.toContain("Ver casos-limite");
     expect(html).not.toContain("Recomeçar o inventário");
     expect(html).not.toContain("Bruno envia");

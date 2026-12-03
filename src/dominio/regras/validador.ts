@@ -93,17 +93,17 @@ function efeito(v: unknown, erros: string[]): Efeito | undefined {
       };
       break;
     case "verificacao-do-obito": {
-      const { confirmacoesExigidas: exigidas, confirmadores, prazoContestacaoDias: prazo, documentos } = v;
+      const { fonte, confirmacoesExigidas: exigidas, confirmadores, prazoContestacaoDias: prazo, documentos } = v;
+      if (!ehTexto(fonte)) erros.push("efeito.fonte deve dizer o registro oficial que confere a certidão de óbito");
       if (!ehInteiroPositivo(confirmadores)) erros.push("efeito.confirmadores deve ser um inteiro ≥ 1");
       if (!ehInteiroPositivo(exigidas) || (ehInteiroPositivo(confirmadores) && exigidas > confirmadores)) {
         erros.push("efeito.confirmacoesExigidas deve ser um inteiro entre 1 e efeito.confirmadores");
       }
       if (!ehInteiroPositivo(prazo)) erros.push("efeito.prazoContestacaoDias deve ser um inteiro ≥ 1");
-      if (!Array.isArray(documentos) || documentos.length === 0 || !documentos.every(ehTexto)) {
-        erros.push("efeito.documentos deve listar ao menos um documento");
-      }
+      if (!Array.isArray(documentos) || !documentos.every(ehTexto)) erros.push("efeito.documentos deve ser uma lista de documentos (pode ser vazia)");
       e = {
         tipo: v.tipo,
+        fonte: fonte as string,
         confirmacoesExigidas: exigidas as number,
         confirmadores: confirmadores as number,
         prazoContestacaoDias: prazo as number,

@@ -13,6 +13,35 @@ export interface Aviso {
   data: string;
 }
 
+/**
+ * O que o registro civil oficial devolve de uma certidão de óbito (porta `RegistroCivil`). Na vida real, viria do
+ * QR code da certidão digital, conferido no site do registro que a emitiu. Na demo, de um registro simulado, FICTÍCIO.
+ */
+export interface RegistroDeObito {
+  codigo: string;
+  /** País do registro civil que emitiu a certidão. */
+  pais: string;
+  /** Quem faleceu, como está no registro. */
+  pessoa: { nome: string; nascimento: string };
+  dataDoObito: string;
+  /** O cartório que registrou o óbito. */
+  cartorio: string;
+}
+
+/** Porta para o registro civil oficial: consulta a certidão pelo código; `null` quando o registro não a tem. */
+export interface RegistroCivil {
+  consultar(pais: string, codigo: string): RegistroDeObito | null;
+}
+
+/** A certidão que o registro oficial do país do titular confirmou. */
+export interface CertidaoConferida {
+  codigo: string;
+  dataDoObito: string;
+  cartorio: string;
+  por: string;
+  conferidaEm: string;
+}
+
 export interface Confirmacao {
   pessoaId: string;
   data: string;
@@ -107,6 +136,12 @@ export interface Caso {
   identificados: string[];
   /** A regra de verificação do país do titular, citada com versão. */
   regra: Citacao;
+  /** O registro oficial que confere a certidão (da regra): "registro civil do país A". */
+  fonteDoObito: string;
+  /** Como o titular tem de aparecer na certidão: país do registro, nome e nascimento. */
+  titularNoRegistro: { pais: string; nome: string; nascimento: string };
+  /** Sem certidão conferida no registro oficial, o prazo de contestação não abre (invariante 18). */
+  certidao: CertidaoConferida | null;
   confirmacoesExigidas: number;
   prazoContestacaoDias: number;
   documentosExigidos: string[];
@@ -124,6 +159,8 @@ export interface Caso {
 
 export type Comando =
   | { tipo: "enviar-documento"; documento: string; por: string; data: string }
+  /** Quem envia a certidão manda o código; a tela consulta o registro civil (porta `RegistroCivil`) e manda o que ele devolveu. */
+  | { tipo: "conferir-certidao"; codigo: string; registro: RegistroDeObito | null; por: string; data: string }
   | { tipo: "biometria"; por: string; data: string }
   | { tipo: "confirmar"; por: string; data: string }
   /** O herdeiro avisado prova quem é. Libera a visão da parte dele, e nada mais. */
@@ -147,6 +184,9 @@ export type EventoCaso =
   | (Base & { tipo: "HerdeiroAvisado"; herdeiroId: string; canal: Canal })
   | (Base & { tipo: "HerdeiroIdentificado"; por: string })
   | (Base & { tipo: "DocumentoRecebido"; por: string; documento: string })
+  | (Base & { tipo: "CertidaoConferida"; por: string; codigo: string; pais: string; dataDoObito: string })
+  /** A certidão que o registro não confirma fica no registro: tentativa de fraude também é fato. Não muda a etapa. */
+  | (Base & { tipo: "CertidaoRecusada"; por: string; codigo: string; motivo: string })
   | (Base & { tipo: "BiometriaConfirmada"; por: string })
   | (Base & { tipo: "ConfirmacaoRecebida"; por: string })
   | (Base & { tipo: "DocumentoPedido"; por: string; documento: string })

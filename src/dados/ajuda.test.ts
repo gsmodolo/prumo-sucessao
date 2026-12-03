@@ -89,11 +89,13 @@ describe("a ajuda explica o processo com a regra em vigor", () => {
   it("confirmações e prazo para contestar saem da regra, não de um texto fixo", () => {
     const r = responder(pedido({ tema: "confirmacoes" }), ctx("confirmador"));
     expect(r.texto).toMatch(/2 das 3 pessoas de confiança/);
+    expect(r.texto).toMatch(/^A certidão de óbito é conferida no registro civil do país A\./);
     expect(r.regras.map((x) => x.id)).toEqual(["A-6"]);
     expect(responder(pedido({ tema: "contestar" }), ctx("analista")).texto).toMatch(/30 dias/);
     const deB = { ...familiaRivera, titular: { ...familiaRivera.titular, residencia: "B" } };
     const b = responder(pedido({ tema: "confirmacoes" }), ctx("analista", { familia: deB }));
     expect(b.texto).toMatch(/As 3 pessoas de confiança/);
+    expect(b.texto).toMatch(/registro civil do país B/);
     expect(b.regras.map((x) => x.id)).toEqual(["B-6"]);
   });
 

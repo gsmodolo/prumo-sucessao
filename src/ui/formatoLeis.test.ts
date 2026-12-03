@@ -1,7 +1,7 @@
 // Como a tela de leis escreve uma regra proposta e quem a lei mudou. Só texto: a conta é do motor.
 import { describe, expect, it } from "vitest";
 import { type Regra, validarJurisdicao } from "../dominio";
-import { sugestaoLeiC } from "../dados";
+import { regrasDemo, sugestaoLeiC } from "../dados";
 import { avisoDaLei, fatosDaRegra, faixaDePercentual, previaDaLei } from "./formatoLeis";
 
 const regrasC = (() => {
@@ -25,6 +25,16 @@ describe("formato da tela de leis", () => {
       ["Custo a mais", "1% a 3%"],
       ["Documento", "Procuração para representante local no país C"],
       ["Desde", "01/12/2026"],
+    ]);
+  });
+
+  it("a verificação do óbito diz onde a certidão é conferida e quantas pessoas de confiança bastam", () => {
+    expect(fatosDaRegra(regrasDemo.find((r) => r.id === "A-6")!)).toEqual([
+      ["Vale para", "inventário aberto no país A"],
+      ["Certidão conferida no", "registro civil do país A"],
+      ["Pessoas de confiança", "2 de 3"],
+      ["Prazo para contestar", "30 dias"],
+      ["Desde", "01/01/2020"],
     ]);
   });
 

@@ -123,6 +123,8 @@ export const NOME_DA_ACAO: Record<EventoCaso["tipo"], string> = {
   CasoAberto: "Inventário aberto",
   HerdeiroAvisado: "Herdeiro avisado",
   HerdeiroIdentificado: "Identidade do herdeiro conferida",
+  CertidaoConferida: "Certidão conferida no registro civil",
+  CertidaoRecusada: "Certidão recusada pelo registro civil",
   DocumentoRecebido: "Documento recebido",
   BiometriaConfirmada: "Biometria conferida",
   ConfirmacaoRecebida: "Óbito confirmado",
@@ -165,9 +167,22 @@ export const NOME_DO_CANAL: Record<Canal, string> = { assessor: "pela assessoria
 
 const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
+const PESSOAS_POR_EXTENSO = ["nenhuma", "uma", "duas", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez"];
+const pessoasPorExtenso = (n: number) => PESSOAS_POR_EXTENSO[n] ?? String(n);
+const comMaiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Quantas pessoas de confiança bastam, e o que acontece se alguma não puder confirmar. Os números vêm da regra. */
+export function quantasBastam(exigidas: number, indicadas: number): string {
+  if (exigidas >= indicadas) return `As ${pessoasPorExtenso(indicadas)} precisam confirmar.`;
+  const faltam = indicadas - exigidas;
+  const quem = faltam === 1 ? "uma pessoa não puder" : `${pessoasPorExtenso(faltam)} pessoas não puderem`;
+  return `${comMaiuscula(pessoasPorExtenso(exigidas))} de ${pessoasPorExtenso(indicadas)} bastam: se ${quem} confirmar, o inventário segue com as outras ${pessoasPorExtenso(exigidas)}.`;
+}
+
 /** O que ainda falta para a verificação concluir, na ordem da regra. */
 export function faltasDoCaso(caso: Caso, nomeDe: NomeDe): string[] {
-  const faltas = caso.documentosExigidos.filter((d) => !caso.documentosRecebidos.includes(d)).map((d) => `a ${minuscula(d)}`);
+  const faltas = caso.certidao ? [] : ["a certidão de óbito"];
+  faltas.push(...caso.documentosExigidos.filter((d) => !caso.documentosRecebidos.includes(d)).map((d) => `a ${minuscula(d)}`));
   faltas.push(...caso.documentosPedidos.map((d) => `a ${minuscula(d)}, pedida pelo analista`));
   if (!caso.biometria) faltas.push(`a biometria de ${nomeDe(caso.solicitanteId)}`);
   const n = caso.confirmacoesExigidas - caso.confirmacoes.length;
@@ -249,6 +264,10 @@ export function eventoPorExtenso(e: EventoCaso, nomeDe: NomeDe): string {
       return `Aviso enviado a ${nomeDe(e.herdeiroId)} ${NOME_DO_CANAL[e.canal]}`;
     case "HerdeiroIdentificado":
       return `${nomeDe(e.por)} provou quem é`;
+    case "CertidaoConferida":
+      return `${nomeDe(e.por)} enviou a certidão de óbito, conferida no registro civil do país ${e.pais}`;
+    case "CertidaoRecusada":
+      return `${nomeDe(e.por)} enviou uma certidão que não vale. ${e.motivo}`;
     case "DocumentoRecebido":
       return `${nomeDe(e.por)} enviou a ${minuscula(e.documento)}`;
     case "BiometriaConfirmada":

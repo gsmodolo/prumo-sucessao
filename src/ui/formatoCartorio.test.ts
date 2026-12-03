@@ -1,8 +1,8 @@
 // Textos do cartório: frases montadas só a partir do caso que o motor devolveu (sem recomendar nada).
 import { describe, expect, it } from "vitest";
-import { cartorioRivera, correcaoRivera, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
+import { CODIGO_DA_CERTIDAO, certidaoDoCarlos, cartorioRivera, correcaoRivera, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
 import { type Caso, type Comando, abrirCaso, ensaiar, emitirParecer, executarSaida, iniciarHistorico, linguagemDeRecomendacao, transicionar, verificar, versionar } from "../dominio";
-import { andamentoParaOHerdeiro, faltaParaOHerdeiro, pagoComoSimulado, partesParadas, prazoDaSimulacao, quandoParaOHerdeiro, dinheiro, eventoPorExtenso, faltasDoCaso, justificativaDoParecer, resumoDaCadeia, resumoDoCaso } from "./formatoCartorio";
+import { quantasBastam, andamentoParaOHerdeiro, faltaParaOHerdeiro, pagoComoSimulado, partesParadas, prazoDaSimulacao, quandoParaOHerdeiro, dinheiro, eventoPorExtenso, faltasDoCaso, justificativaDoParecer, resumoDaCadeia, resumoDoCaso } from "./formatoCartorio";
 
 const nomeDe = (id: string) =>
   ({ carlos: "Carlos", helena: "Helena", ana: "Ana", bruno: "Bruno", sofia: "Sofia", marta: "Marta", renato: "Renato", analista: "o analista" })[id] ?? id;
@@ -16,31 +16,37 @@ function caso(...cmds: Comando[]): Caso {
     return t.caso;
   }, r.caso);
 }
-const certidao: Comando = { tipo: "enviar-documento", documento: "Certidão de óbito", por: "bruno", data: "2026-12-02" };
+const certidao: Comando = { tipo: "conferir-certidao", codigo: CODIGO_DA_CERTIDAO, registro: certidaoDoCarlos("2026-12-02"), por: "bruno", data: "2026-12-02" };
 const bio: Comando = { tipo: "biometria", por: "bruno", data: "2026-12-02" };
 const conf = (por: string): Comando => ({ tipo: "confirmar", por, data: "2026-12-03" });
 
 describe("textos do cartório", () => {
+  it("diz quantas pessoas de confiança bastam e o que acontece se uma faltar", () => {
+    expect(quantasBastam(2, 3)).toBe("Duas de três bastam: se uma pessoa não puder confirmar, o inventário segue com as outras duas.");
+    expect(quantasBastam(3, 3)).toBe("As três precisam confirmar.");
+    expect(quantasBastam(2, 4)).toBe("Duas de quatro bastam: se duas pessoas não puderem confirmar, o inventário segue com as outras duas.");
+  });
+
   it("lista o que falta para a verificação, com a contagem de confirmações", () => {
     expect(faltasDoCaso(caso(), nomeDe)).toEqual(["a certidão de óbito", "a biometria de Bruno", "2 confirmações"]);
-    expect(faltasDoCaso(caso(certidao, conf("helena")), nomeDe)).toEqual(["a biometria de Bruno", "1 confirmação"]);
+    expect(faltasDoCaso(caso(certidao, conf("jorge")), nomeDe)).toEqual(["a biometria de Bruno", "1 confirmação"]);
   });
 
   it("resume o caso em uma frase por estado", () => {
     expect(resumoDoCaso(caso(), nomeDe)).toBe("Faltam a certidão de óbito, a biometria de Bruno e 2 confirmações.");
     expect(resumoDoCaso(caso(certidao), nomeDe)).toBe("Faltam a biometria de Bruno e 2 confirmações.");
-    expect(resumoDoCaso(caso(certidao, bio, conf("helena")), nomeDe)).toBe("Falta 1 confirmação.");
+    expect(resumoDoCaso(caso(certidao, bio, conf("jorge")), nomeDe)).toBe("Falta 1 confirmação.");
     expect(resumoDoCaso(caso(certidao, bio), nomeDe)).toBe("Faltam 2 confirmações.");
-    expect(resumoDoCaso(caso(certidao, bio, conf("helena"), conf("marta")), nomeDe)).toBe("Qualquer interessado pode contestar até 02/01/2027.");
-    expect(resumoDoCaso(caso(certidao, bio, conf("helena"), conf("marta")), nomeDe, "2027-01-03")).toBe(
+    expect(resumoDoCaso(caso(certidao, bio, conf("jorge"), conf("marta")), nomeDe)).toBe("Qualquer interessado pode contestar até 02/01/2027.");
+    expect(resumoDoCaso(caso(certidao, bio, conf("jorge"), conf("marta")), nomeDe, "2027-01-03")).toBe(
       "O prazo para contestar acabou em 02/01/2027. Já pode ir para os pareceres.",
     );
-    const contestado = caso(certidao, bio, conf("helena"), conf("marta"), { tipo: "contestar", por: "ana", motivo: "Quero conferir", data: "2026-12-05" });
+    const contestado = caso(certidao, bio, conf("jorge"), conf("marta"), { tipo: "contestar", por: "ana", motivo: "Quero conferir", data: "2026-12-05" });
     expect(resumoDoCaso(contestado, nomeDe)).toBe("Ana contestou. O prazo fica parado até o analista decidir.");
     const deFora: Comando = { tipo: "contestar", fundamento: "parentesco", por: "renato", motivo: "Sou filho de Carlos", data: "2026-12-05" };
-    const disputa = caso(certidao, bio, conf("helena"), conf("marta"), deFora);
+    const disputa = caso(certidao, bio, conf("jorge"), conf("marta"), deFora);
     expect(resumoDoCaso(disputa, nomeDe)).toBe("Renato diz ter parte na herança. Nada é pago até o analista decidir.");
-    const aceita = caso(certidao, bio, conf("helena"), conf("marta"), deFora, { tipo: "decidir-contestacao", contestacao: 1, procedente: true, por: "analista", data: "2026-12-06" });
+    const aceita = caso(certidao, bio, conf("jorge"), conf("marta"), deFora, { tipo: "decidir-contestacao", contestacao: 1, procedente: true, por: "analista", data: "2026-12-06" });
     expect(resumoDoCaso(aceita, nomeDe)).toBe("O analista aceitou a contestação de Renato em 06/12/2026. Nada foi pago. Quem é herdeiro, a Justiça decide.");
     const revogado = caso({ tipo: "revogar", por: "carlos", motivo: "Estou vivo", data: "2026-12-04" });
     expect(resumoDoCaso(revogado, nomeDe)).toBe('Carlos revogou o inventário em 04/12/2026 ("Estou vivo"). O plano pode mudar de novo.');
@@ -73,7 +79,7 @@ describe("textos do cartório", () => {
 });
 
 describe("textos da decisão, da saída e da auditoria", () => {
-  const emDecisao = () => caso(certidao, bio, conf("helena"), conf("marta"), { tipo: "encerrar-prazo", data: "2027-01-03" });
+  const emDecisao = () => caso(certidao, bio, conf("jorge"), conf("marta"), { tipo: "encerrar-prazo", data: "2027-01-03" });
   const regra = (id: string) => regrasDemo.find((r) => r.id === id)!;
 
   it("a justificativa do parecer cita as regras pelo id, em uma frase curta, sem recomendar nada", () => {
@@ -107,7 +113,7 @@ describe("textos da decisão, da saída e da auditoria", () => {
     if (!n.ok) throw new Error(n.motivo);
     expect(resumoDoCaso(n.caso, nomeDe)).toBe("O país B negou em 05/01/2027. Nada foi pago.");
     // Na tela, o processo é "inventário" e o fim é "pago": nunca "caso" nem "executado" (glossário de design.md).
-    for (const k of [emDecisao(), c, x.caso, n.caso, caso(), caso(certidao, bio, conf("helena"), conf("marta"))])
+    for (const k of [emDecisao(), c, x.caso, n.caso, caso(), caso(certidao, bio, conf("jorge"), conf("marta"))])
       expect(resumoDoCaso(k, nomeDe, "2027-01-10")).not.toMatch(/\bcaso\b|xecut/i);
   });
 

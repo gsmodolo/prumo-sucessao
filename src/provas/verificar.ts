@@ -30,6 +30,9 @@ import {
 } from "../dominio";
 import { ABERTURA, ANALISTA, CONFIRMADORES, type Cenario, EXECUTOR, type Passo, SOLICITANTE } from "./geradores";
 
+/** O código da certidão do titular no registro civil gerado. */
+const CODIGO_GERADO = "RC-GERADA";
+
 export interface Rodada {
   cenario: Cenario;
   /** O ensaio "e se fosse hoje?" na data do óbito, antes de o caso existir: o que o assessor viu. */
@@ -112,6 +115,13 @@ export function rodar(cenario: Cenario): Rodada {
 function aplicar(caso: Caso, p: Passo, data: string, familia: Familia, plano: Plano | null, regras: Regra[]): ResultadoCaso | null {
   const cmd = (c: Comando) => transicionar(caso, c);
   switch (p.tipo) {
+    case "certidao": {
+      const t = familia.titular;
+      const registro = p.verdadeira
+        ? { codigo: CODIGO_GERADO, pais: t.residencia, pessoa: { nome: t.nome, nascimento: t.nascimento }, dataDoObito: ABERTURA, cartorio: "Registro civil gerado (FICTÍCIO)" }
+        : null;
+      return cmd({ tipo: "conferir-certidao", codigo: p.verdadeira ? CODIGO_GERADO : "RC-FALSA", registro, por: p.por, data });
+    }
     case "documento-exigido":
       return cmd({ tipo: "enviar-documento", documento: caso.documentosExigidos[0] ?? "", por: p.por, data });
     case "documento-qualquer":
@@ -229,6 +239,9 @@ export function violacoesForaDasRegras(r: Rodada): string[] {
   const verificacao = doJson(f.titular.residencia, "verificacao-do-obito")[0]!.efeito;
   for (const doc of verificacao.documentos as string[]) {
     if (!antes.some((e) => e.tipo === "DocumentoRecebido" && e.documento === doc)) v.push(`executou sem o documento "${doc}"`);
+  }
+  if (!antes.some((e) => e.tipo === "CertidaoConferida" && e.codigo === CODIGO_GERADO && e.pais === f.titular.residencia)) {
+    v.push("executou sem a certidão conferida no registro do país do titular");
   }
   if (!antes.some((e) => e.tipo === "BiometriaConfirmada" && e.por === SOLICITANTE)) v.push("executou sem a biometria de quem pediu");
   const confirmaram = new Set(

@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { familiaRivera, planoRiveraV1, regrasDemo } from "../../dados";
+import { CODIGO_DA_CERTIDAO, certidaoDoCarlos, familiaRivera, planoRiveraV1, regrasDemo } from "../../dados";
 import {
   type Caso,
   type Comando,
@@ -35,7 +35,7 @@ function historiaCompleta(): { caso: Caso; eventos: EventoCaso[]; estados: Estad
     regras: regrasDemo,
     data: "2026-12-02",
     solicitanteId: "bruno",
-    confirmadores: ["helena", "ana", "marta"],
+    confirmadores: ["marta", "jorge", "paulo"],
     analistaId: "analista",
     executorId: "operacoes",
     canal: "assessor",
@@ -51,11 +51,11 @@ function historiaCompleta(): { caso: Caso; eventos: EventoCaso[]; estados: Estad
     estados.push(caso.estado);
   };
   const comandos: Comando[] = [
-    { tipo: "enviar-documento", documento: "Certidão de óbito", por: "bruno", data: "2026-12-02" },
+    { tipo: "conferir-certidao", codigo: CODIGO_DA_CERTIDAO, registro: certidaoDoCarlos("2026-12-02"), por: "bruno", data: "2026-12-02" },
     { tipo: "pedir-documento", documento: "Procuração da Ana", por: "analista", data: "2026-12-03" },
     { tipo: "enviar-documento", documento: "Procuração da Ana", por: "ana", data: "2026-12-04" },
     { tipo: "biometria", por: "bruno", data: "2026-12-04" },
-    { tipo: "confirmar", por: "helena", data: "2026-12-05" },
+    { tipo: "confirmar", por: "jorge", data: "2026-12-05" },
     { tipo: "confirmar", por: "marta", data: "2026-12-05" },
     { tipo: "contestar", motivo: "Quero conferir a certidão do meu pai", por: "ana", data: "2026-12-10" },
     { tipo: "decidir-contestacao", contestacao: 1, procedente: false, por: "analista", data: "2026-12-12" },

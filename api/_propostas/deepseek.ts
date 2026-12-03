@@ -20,7 +20,7 @@ Cada regra tem um "efeito", e só existem estes (use exatamente os nomes dos cam
 - {"tipo":"prazo-de-recebimento","tiposDeBem":["conta","investimento","imovel","previdencia"],"comBeneficiarioDesignado":false,"prazoMeses":{"min":6,"max":12},"custoPercentual":{"min":6,"max":10}}: prazo e custo para bens que estão no país.
 - {"tipo":"uniao-sem-escritura","prazoExtraMeses":{...},"custoExtraPercentual":{...},"documento":"..."}
 - {"tipo":"menor-exige-tutor","maioridade":18,"prazoExtraSemTutorMeses":{...}}
-- {"tipo":"verificacao-do-obito","confirmacoesExigidas":2,"confirmadores":3,"prazoContestacaoDias":30,"documentos":["..."]}
+- {"tipo":"verificacao-do-obito","fonte":"registro civil do país C","confirmacoesExigidas":2,"confirmadores":3,"prazoContestacaoDias":30,"documentos":[]}: "fonte" é o registro oficial que confere a certidão de óbito; "documentos" lista só o que a lei pede além dela.
 - {"tipo":"penalidade-de-resgate","tiposDeBem":["previdencia"],"percentual":3}
 
 Regras:

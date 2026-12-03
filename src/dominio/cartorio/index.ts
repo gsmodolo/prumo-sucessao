@@ -1,9 +1,10 @@
-// Contexto cartorio: Caso sucessório, Confirmação, Contestação, Parecer e Saída.
+// Contexto cartorio: Caso sucessório, Certidão, Confirmação, Contestação, Parecer e Saída.
 // Interface pública do contexto: outros contextos importam só deste arquivo.
 export type {
   Aviso,
   Canal,
   Caso,
+  CertidaoConferida,
   Comando,
   Confirmacao,
   Contestacao,
@@ -13,6 +14,8 @@ export type {
   EventoCaso,
   Execucao,
   Parecer,
+  RegistroCivil,
+  RegistroDeObito,
   ResultadoCaso,
   Saida,
   TipoSaida,

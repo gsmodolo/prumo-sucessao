@@ -58,14 +58,15 @@
     {
       "id": "B-6", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Verificação do óbito",
-      "texto": "O caso sucessório só segue com a certidão de óbito apostilada, a biometria de quem pediu a abertura e a confirmação das 3 pessoas de confiança indicadas. Depois, 60 dias para contestar.",
+      "texto": "O inventário só segue com a certidão de óbito apostilada e conferida no registro civil do país B, a biometria de quem pediu a abertura e a confirmação das 3 pessoas de confiança, cada pessoa contada uma vez. Depois, qualquer interessado tem 60 dias para contestar.",
       "inspiracao": "Exigência do desafio D-6 (confirmações e prazo para contestar), sem paralelo na lei. A certidão apostilada é real: é como um documento vale em outro país (Convenção da Apostila de Haia).",
       "efeito": {
         "tipo": "verificacao-do-obito",
+        "fonte": "registro civil do país B",
         "confirmacoesExigidas": 3,
         "confirmadores": 3,
         "prazoContestacaoDias": 60,
-        "documentos": ["Certidão de óbito apostilada"]
+        "documentos": []
       }
     },
     {

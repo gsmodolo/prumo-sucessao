@@ -214,7 +214,8 @@ function doTema(tema: TemaDaAjuda, p: PedidoDeAjuda, c: ContextoDaAjuda): Corpo 
       if (!verificacao) return { texto: "Pessoas de confiança confirmam o óbito. O número sai da regra do país.", ir: processo };
       const { confirmacoesExigidas: n, confirmadores: de } = verificacao.efeito;
       const exigidas = n === de ? `As ${de} pessoas de confiança precisam confirmar o óbito.` : `${n} das ${de} pessoas de confiança precisam confirmar o óbito.`;
-      return { texto: `${exigidas} A mesma pessoa conta uma vez, e quem abriu o inventário não confirma.`, regras: [verificacao], ir: processo };
+      const certidao = `A certidão de óbito é conferida no ${verificacao.efeito.fonte}.`;
+      return { texto: `${certidao} ${exigidas} A mesma pessoa conta uma vez, e quem abriu o inventário não confirma.`, regras: [verificacao], ir: processo };
     }
     case "contestar": {
       const prazo = verificacao ? `, por ${verificacao.efeito.prazoContestacaoDias} dias` : "";

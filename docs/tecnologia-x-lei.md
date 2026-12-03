@@ -7,7 +7,7 @@ O que o software do Prumo garante sozinho, como isso se prova e o que continua d
 - **A IA suspeita e explica.** Ela aponta que a vida pode ter mudado e explica o ensaio em linguagem simples. Nunca decide, nunca recomenda.
 - **O motor calcula.** É uma função pura, `ensaiar(família, plano, regras, data)`, sem rede, relógio ou sorteio. Um teste de arquitetura garante isso.
 - **O humano decide.** O assessor confirma o evento de vida. A regra nova só vale depois de aprovada. O analista emite o parecer, e Operações executa.
-- **Funções separadas.** Quem pede a abertura não confirma o óbito; quem decide não pede, não confirma e não executa. O caso recusa a abertura que misture os papéis.
+- **Funções separadas.** Quem pede a abertura não confirma o óbito; quem decide não pede, não confirma e não executa. O caso recusa a abertura que misture os papéis. Na Rivera, as pessoas de confiança são de fora do plano: quem herda não confirma o próprio inventário.
 
 ## O que a tecnologia garante, e como se prova
 Cada linha é uma invariante de [`dominio.md`](dominio.md), testada a cada envio pelo CI. Uma propriedade roda centenas ou milhares de casos gerados ao acaso. Se um falhar, o fast-check mostra o menor contraexemplo.
@@ -19,6 +19,7 @@ Cada linha é uma invariante de [`dominio.md`](dominio.md), testada a cada envio
 | **Nenhuma transferência fora das regras** (inv. 13): nada sai antes da certidão, da biometria, das confirmações, do prazo de contestação e do parecer de cada país. Cada centavo vai para quem o plano ou a regra indica, com o custo da regra do país do bem. | 1000 casos gerados. O oráculo lê as regras direto do JSON, sem passar pelo motor. Testes de dente: transferência a quem não herda, um centavo trocado, custo errado e execução antes do prazo são todos pegos. | A transferência de verdade depende de alvará, escritura ou ordem da instituição. Na demo, ela é simulada. |
 | Alguém de fora contesta por parentesco: nada é pago até o analista decidir e, se ele aceita, o inventário termina sem pagamento. | 1000 casos gerados ([`propriedades.test.ts`](../src/dominio/cartorio/propriedades.test.ts)). | Dizer quem é filho ou herdeiro é da Justiça. No Brasil, um descendente que o testador não conhecia pode romper o testamento inteiro (Código Civil, art. 1.973). |
 | A mesma pessoa confirmando duas vezes conta uma (inv. 3). | 300 casos. | A identidade de quem confirma (biometria, certificado digital) é simulada. |
+| O prazo de contestação só abre com a certidão conferida no registro oficial do país do titular (inv. 18). A certidão falsa é recusada e fica no registro. | 300 casos com certidão verdadeira, falsa, de outra pessoa, de outro país e com código trocado, em qualquer ordem ([`propriedades.test.ts`](../src/dominio/cartorio/propriedades.test.ts)). | O registro civil é simulado. A conferência real seria o QR code da certidão digital, com assinatura ICP-Brasil, conferido no site do registro civil que a emitiu (CRC Nacional), mais a situação "titular falecido" do CPF, consulta pública na Receita. Consultar por sistema exige convênio: banco não acessa o SIRC. |
 | O plano não muda depois de iniciada a análise (inv. 5). | 300 casos. | Se a mudança foi válida em vida é questão do caso concreto. |
 | Todo parecer e todo alerta citam uma regra que existe, na versão vigente (inv. 7). | 200 a 300 casos. | Se a regra está certa: ver "Regras" abaixo. |
 | Nenhum texto recomenda investimento (inv. 8). | Checagem estática em todo o código, mais teste da Lina. | Revisão humana dos textos antes de produção. |
@@ -44,10 +45,10 @@ O teste confere o plano **contra** a regra, e não a regra em si. As regras de A
 Numa versão real, cada regra cita a fonte (lei, artigo, data) e passa por revisão de advogado antes de entrar. É o mesmo fluxo da lei nova: a regra é proposta, validada, aprovada por um humano e só então vale.
 
 ## O que a demo simula
-- O óbito, a certidão, a biometria, as confirmações e os avisos.
+- O óbito, o registro civil que confere a certidão, a biometria, as confirmações e os avisos.
 - A execução da saída (manter o investimento ou receber em dinheiro). Nenhum dinheiro se move.
 - O custo de receber em dinheiro é um percentual fictício. O motor **não** calcula imposto real (ITCMD, IR): os custos são faixas fictícias.
-- Integrações citadas como futuro e não implementadas: certidões do registro civil, CENSEC (testamentos), Open Finance e assinatura digital.
+- Integrações citadas como futuro e não implementadas: consulta por sistema ao registro civil (convênio), CENSEC (testamentos), Open Finance e assinatura digital.
 
 ## Dados pessoais
 A demo não guarda dado pessoal real. A família Rivera e as famílias das provas são inventadas, e o que se cria fica só no navegador de quem usa, com um botão para reiniciar. Uma versão real trataria dados de saúde e de família de pessoas vivas e mortas, e precisaria de base legal na LGPD (Lei 13.709/2018), consentimento do titular para o ensaio e sigilo do caso entre os papéis.

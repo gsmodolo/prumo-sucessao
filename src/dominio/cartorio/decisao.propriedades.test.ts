@@ -3,7 +3,7 @@
 // registro de eventos. numRuns: 1000 nas invariantes 4 e 6; 300 nas demais.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { familiaRivera, regrasDemo } from "../../dados";
+import { CODIGO_DA_CERTIDAO, certidaoDoCarlos, familiaRivera, regrasDemo } from "../../dados";
 import paisA from "../../dados/regras/A.json";
 import paisB from "../../dados/regras/B.json";
 import {
@@ -71,7 +71,7 @@ function emDecisao(f: Familia, p: Plano): Caso {
     regras: regrasDemo,
     data: ABERTURA,
     solicitanteId: "bruno",
-    confirmadores: ["helena", "ana", "marta"],
+    confirmadores: ["marta", "jorge", "paulo"],
     analistaId: "analista",
     executorId: "operacoes",
     canal: "assessor",
@@ -79,9 +79,9 @@ function emDecisao(f: Familia, p: Plano): Caso {
   if (!r.ok) throw new Error(r.motivo);
   let caso = r.caso;
   for (const cmd of [
-    { tipo: "enviar-documento", documento: "Certidão de óbito", por: "bruno", data: ABERTURA },
+    { tipo: "conferir-certidao", codigo: CODIGO_DA_CERTIDAO, registro: certidaoDoCarlos("2026-12-02"), por: "bruno", data: ABERTURA },
     { tipo: "biometria", por: "bruno", data: ABERTURA },
-    { tipo: "confirmar", por: "helena", data: ABERTURA },
+    { tipo: "confirmar", por: "jorge", data: ABERTURA },
     { tipo: "confirmar", por: "marta", data: ABERTURA },
     { tipo: "encerrar-prazo", data: "2027-01-02" },
   ] as const) {

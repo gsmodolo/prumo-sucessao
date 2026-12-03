@@ -2,13 +2,13 @@
 // "caso sucessório"; na tela, "inventário" (glossário de docs/design.md). A tela não decide nada: mostra o caso que
 // o motor devolveu. As alavancas tracejadas simulam o que as outras pessoas fariam; o motor aceita ou recusa.
 import { type ReactNode, useId, useState } from "react";
-import { cartorioRivera } from "../dados";
+import { CODIGO_DA_CERTIDAO, CODIGO_FALSO, cartorioRivera } from "../dados";
 import type { Caso, Comando, EstadoCaso, EventoCaso, Familia, Plano, Regra } from "../dominio";
 import type { Papel } from "./rota";
-import { abrirCasoDemo, adiantarDias, executar, nomeNoCaso, reiniciarCaso, useCasoDemo } from "./casoDemo";
+import { abrirCasoDemo, adiantarDias, enviarCertidaoDemo, executar, nomeNoCaso, reiniciarCaso, useCasoDemo } from "./casoDemo";
 import { Alavancas, DecisaoDoCaso } from "./Decisao";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
-import { contestacaoQueEncerrou, diasEntre, ENTRADA_NA_ETAPA, eventoPorExtenso, faltasDoCaso, NOME_DO_CANAL, NOME_DO_ESTADO, resumoDoCaso } from "./formatoCartorio";
+import { contestacaoQueEncerrou, diasEntre, ENTRADA_NA_ETAPA, eventoPorExtenso, faltasDoCaso, NOME_DO_CANAL, NOME_DO_ESTADO, quantasBastam, resumoDoCaso } from "./formatoCartorio";
 import { dataPorExtenso, juntar, vinculoPorExtenso } from "./formato";
 
 const nomeDe = nomeNoCaso;
@@ -88,6 +88,7 @@ function ParaPessoaDeConfianca({ familia }: { familia: Familia }) {
             Bastam {caso.confirmacoesExigidas} de {caso.confirmadores.length}
           </p>
         </div>
+        <p className="caso__texto">{quantasBastam(caso.confirmacoesExigidas, caso.confirmadores.length)}</p>
         <ul className="pendencias__lista">
           {caso.confirmadores.map((p) => {
             const em = quando.get(p);
@@ -188,7 +189,7 @@ function CartorioDoAssessor({ familia, plano, regras, data }: { familia: Familia
 
       <div className="caso__colunas">
         <div>
-          <Verificacao caso={caso} regra={regra} />
+          <Verificacao caso={caso} eventos={eventos} regra={regra} />
           <Contestacao caso={caso} dia={dia} />
           <Avisos caso={caso} familia={familia} />
         </div>
@@ -309,7 +310,25 @@ function casosDeRevogacao(caso: Caso): ReactNode[] {
   ];
 }
 
-function Verificacao({ caso, regra }: { caso: Caso; regra: Regra | undefined }) {
+/** Botão da demonstração que não é um comando pronto (a tela consulta o registro civil antes). */
+function AlavancaDe({ acao, forte = false, children }: { acao: () => void; forte?: boolean; children: string }) {
+  return (
+    <button type="button" className={`alavanca${forte ? " alavanca--forte" : ""}`} onClick={acao}>
+      {children}
+    </button>
+  );
+}
+
+/** O item da certidão: conferida no registro oficial, recusada por ele, ou ainda por enviar. */
+function itemDaCertidao(caso: Caso, eventos: EventoCaso[], solicitante: string): { ok: boolean; detalhe: string } {
+  const c = caso.certidao;
+  if (c) return { ok: true, detalhe: `Conferida no ${caso.fonteDoObito}: nº ${c.codigo}, falecimento em ${dataPorExtenso(c.dataDoObito)}.` };
+  const recusada = eventos.findLast((e) => e.tipo === "CertidaoRecusada");
+  if (recusada?.tipo === "CertidaoRecusada") return { ok: false, detalhe: `A certidão nº ${recusada.codigo} foi recusada. ${recusada.motivo}` };
+  return { ok: false, detalhe: `${solicitante} envia o número da certidão, e o ${caso.fonteDoObito} confere.` };
+}
+
+function Verificacao({ caso, eventos, regra }: { caso: Caso; eventos: EventoCaso[]; regra: Regra | undefined }) {
   const [aberta, setAberta] = useState(false);
   const id = useId();
   const emVerificacao = ["aberto", "em-verificacao", "pendente"].includes(caso.estado);
@@ -323,20 +342,24 @@ function Verificacao({ caso, regra }: { caso: Caso; regra: Regra | undefined }) 
   const docsFaltando = caso.documentosExigidos.filter((d) => !caso.documentosRecebidos.includes(d));
 
   // A ação seguinte da história fica à vista (a primeira em destaque); as recusas do cartório, nos casos-limite.
-  const proximas: { cmd: Comando; texto: string }[] = [
-    ...docsFaltando.map((d) => ({ cmd: { tipo: "enviar-documento", documento: d, por: caso.solicitanteId, data: SEM_DATA } as Comando, texto: `${solicitante} envia a ${minuscula(d)}` })),
-    ...(caso.biometria ? [] : [{ cmd: { tipo: "biometria", por: caso.solicitanteId, data: SEM_DATA } as Comando, texto: `${solicitante} faz a biometria` }]),
-    ...faltam.map((p) => ({ cmd: { tipo: "confirmar", por: p, data: SEM_DATA } as Comando, texto: `${nomeDe(p)} confirma` })),
-    ...(pedidaProcuracao ? [{ cmd: { tipo: "enviar-documento", documento: procuracao, por: "ana", data: SEM_DATA } as Comando, texto: "Ana envia a procuração" }] : []),
+  const comando = (cmd: Comando) => () => executar(cmd);
+  const proximas: { acao: () => void; texto: string }[] = [
+    ...(caso.certidao ? [] : [{ acao: () => enviarCertidaoDemo(CODIGO_DA_CERTIDAO), texto: `${solicitante} envia a certidão de óbito` }]),
+    ...docsFaltando.map((d) => ({ acao: comando({ tipo: "enviar-documento", documento: d, por: caso.solicitanteId, data: SEM_DATA }), texto: `${solicitante} envia a ${minuscula(d)}` })),
+    ...(caso.biometria ? [] : [{ acao: comando({ tipo: "biometria", por: caso.solicitanteId, data: SEM_DATA }), texto: `${solicitante} faz a biometria` }]),
+    ...faltam.map((p) => ({ acao: comando({ tipo: "confirmar", por: p, data: SEM_DATA }), texto: `${nomeDe(p)} confirma` })),
+    ...(pedidaProcuracao ? [{ acao: comando({ tipo: "enviar-documento", documento: procuracao, por: "ana", data: SEM_DATA }), texto: "Ana envia a procuração" }] : []),
   ];
   const principal = proximas.map((p, i) => (
-    <Alavanca key={p.texto} forte={i === 0} cmd={p.cmd}>
+    <AlavancaDe key={p.texto} forte={i === 0} acao={p.acao}>
       {p.texto}
-    </Alavanca>
+    </AlavancaDe>
   ));
+  const certidao = itemDaCertidao(caso, eventos, solicitante);
 
   const lista = (
     <ul className="pendencias__lista">
+      <Item ok={certidao.ok} rotuloOk="Conferida" titulo="Certidão de óbito" detalhe={certidao.detalhe} />
       {caso.documentosExigidos.map((d) => {
         const ok = caso.documentosRecebidos.includes(d);
         return <Item key={d} ok={ok} titulo={d} detalhe={ok ? "Recebida." : `${solicitante} envia pela página do inventário.`} />;
@@ -377,6 +400,7 @@ function Verificacao({ caso, regra }: { caso: Caso; regra: Regra | undefined }) 
       </Recolhivel>
       {emVerificacao && (
         <Alavancas principal={principal}>
+          <AlavancaDe acao={() => enviarCertidaoDemo(CODIGO_FALSO)}>{`${solicitante} envia uma certidão falsa`}</AlavancaDe>
           {confirmados.map((p) => (
             <Alavanca key={p} cmd={{ tipo: "confirmar", por: p, data: SEM_DATA }}>
               {`${nomeDe(p)} confirma de novo`}

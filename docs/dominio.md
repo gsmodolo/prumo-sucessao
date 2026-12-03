@@ -12,13 +12,13 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Plano** | O que o titular quer: beneficiários com %, instruções, tutores em ordem. É **versionado** |
 | **Sem plano** | A família ainda não tem plano. O ensaio usa a **regra padrão** da jurisdição |
 | **Jurisdição** | País fictício A, B ou C, com as suas **regras** |
-| **Regra** | Um dado, não código: id (ex.: `B-3`), versão, texto, condição e efeito (documentos, confirmações, prazo de contestação, prazo de recebimento por tipo de bem, exige representante local, reconhece união sem escritura, custo de receber em dinheiro) |
+| **Regra** | Um dado, não código: id (ex.: `B-3`), versão, texto, condição e efeito (registro que confere a certidão, documentos, confirmações, prazo de contestação, prazo de recebimento por tipo de bem, exige representante local, reconhece união sem escritura, custo de receber em dinheiro) |
 | **Proposta de regra** | As regras sugeridas (pela LLM ou a proposta de exemplo, gravada) a partir do texto de uma lei. Estados: `pendente → aprovada | recusada`, uma vez só. Só a regra de uma proposta aprovada entra no motor |
 | **Ensaio** | O resultado de aplicar as regras a (família, plano em uma versão, data-base). Lista **recebimentos** e **alertas** |
 | **Recebimento** | Por herdeiro: o que recebe, **quando** (faixa), custo (faixa), documentos que faltam, regra citada |
 | **Parcela** | A parte de um bem que chega a um herdeiro: fração, valor, prazo e custo em faixa, regras citadas. Um recebimento soma as parcelas |
 | **Faixa** | Intervalo `{ min, max }` de prazo (meses) ou de custo. O ensaio nunca promete número exato |
-| **Efeito** | O que uma regra faz, num vocabulário fixo que o motor interpreta: `partilha-padrao`, `prazo-de-recebimento`, `exige-representante-local`, `imposto-de-entrada`, `uniao-sem-escritura`, `menor-exige-tutor`, `verificacao-do-obito` (documentos, confirmações e prazo de contestação do caso). Vale no país do titular, do bem ou de residência do herdeiro, conforme o efeito. Um país novo combina esses efeitos em JSON (invariante 11) |
+| **Efeito** | O que uma regra faz, num vocabulário fixo que o motor interpreta: `partilha-padrao`, `prazo-de-recebimento`, `exige-representante-local`, `imposto-de-entrada`, `uniao-sem-escritura`, `menor-exige-tutor`, `verificacao-do-obito` (registro oficial que confere a certidão, documentos a mais, confirmações e prazo de contestação do caso). Vale no país do titular, do bem ou de residência do herdeiro, conforme o efeito. Um país novo combina esses efeitos em JSON (invariante 11) |
 | **Alerta** | Um problema achado pelo ensaio ou por uma checagem: tipo, gravidade, regra citada, explicação |
 | **Checagem "e se"** | Uma propriedade testada sobre futuros de morte simultânea (tutor único, herdeiro no exterior, união, parte sem destino). Só aparece quando quebra |
 | **Sinal** | Algo que pode indicar mudança de vida. Fonte: `suitability`, `reunião`, `cliente`, `lei` |
@@ -29,7 +29,9 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Rascunho lido de um texto** | O que a IA leu no texto do assessor, conferido pelo motor (`conferirRascunho`): só entra o que está copiado no texto. Traz lacunas, os campos **a conferir** e o que ficou **de fora** (vontade do titular, outro assunto, acima do limite). Preenche o formulário do cadastro; nunca vira Família sozinho |
 | **Pedido de ajuda** | A pergunta entendida, só por ids: **tema**, pessoa, regra e **recado** (`conselho`, `acao` ou `fora`, o que a ajuda não responde nem faz). Quem responde é o motor (`responder`), com o contexto recortado pelo papel (`contextoDaAjuda`) |
 | **Caso sucessório** | A execução no cartório depois do óbito (simulado) |
-| **Confirmador** | Uma das pessoas de confiança indicadas, que confirma o óbito. **A mesma pessoa conta 1**; quem pediu a abertura não confirma |
+| **Registro civil** | O registro oficial de óbitos do país do titular (a `fonte` da regra de verificação). O cartório o consulta pela porta `RegistroCivil`, pelo código da certidão; na demo, um registro simulado, sem rede, com dados FICTÍCIOS |
+| **Certidão conferida** | A certidão de óbito que o registro civil do país do titular devolveu: o código existe, é do país do titular e é do titular (nome e nascimento). A que não passa é **recusada** e fica no registro |
+| **Confirmador** | Uma das pessoas de confiança indicadas, que confirma o óbito. **A mesma pessoa conta 1**; quem pediu a abertura não confirma. Na Rivera, são de fora do plano (Marta, amiga; Jorge, contador; Paulo, sócio), porque quem herda não confirma o próprio inventário |
 | **Contestação** | Uma objeção feita dentro do prazo da regra. Suspende o caso. Fundamento **parentesco**: quem não está entre os herdeiros diz ter parte na herança |
 | **Parecer** | A decisão por jurisdição: `aprova | nega | pede-documentos`, com a justificativa citando regra e versão |
 | **Saída** | manter o investimento (`portabilidade` no código: a parte continua aplicada, no nome do herdeiro, sem custo) ou receber em dinheiro (`resgate` no código: o investimento é vendido, com custo fictício calculado pela regra `penalidade-de-resgate` do país do bem) |
@@ -41,7 +43,7 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 3. **Ensaio** (Ensaio, Recebimento, Alerta, Checagens)
 4. **Sinais** (Sinal, Suspeita, Evento de vida). A LLM só aparece aqui, na proposta de regra, no rascunho lido de um texto (Cadastro) e para entender a pergunta da ajuda (Explicação), sempre atrás de uma interface com reserva sem rede
 5. **Carteira** (estado de cada família)
-6. **Cartório** (Caso sucessório, Confirmação, Contestação, Parecer, Saída)
+6. **Cartório** (Caso sucessório, Certidão conferida, Confirmação, Contestação, Parecer, Saída)
 7. **Auditoria** (cadeia de registros)
 8. **Explicação** (Lina: transforma o resultado em texto e responde à ajuda, sem recomendar)
 
@@ -56,9 +58,10 @@ qualquer estado antes de "executado" ou "negado" → revogado (só se o titular 
 Papéis separados: **quem solicita ≠ quem confirma ≠ quem decide (analista) ≠ quem executa (Operações).**
 
 Precisões (fatia 4, `src/dominio/cartorio/`):
-- **A regra manda:** documentos, quantas confirmações e o prazo de contestação vêm da regra `verificacao-do-obito` do país do titular (A-6: 2 de 3 e 30 dias; B-6: 3 de 3 e 60 dias), não do código.
+- **A regra manda:** o registro que confere a certidão, os documentos a mais, quantas confirmações e o prazo de contestação vêm da regra `verificacao-do-obito` do país do titular (A-6: registro civil do país A, 2 de 3 e 30 dias; B-6: registro civil do país B, 3 de 3 e 60 dias), não do código.
+- **Certidão conferida** (fatia 15): quem envia manda o código; a tela consulta o registro civil (porta `RegistroCivil`) e manda o que ele devolveu no comando `conferir-certidao`. O motor continua puro e só confere: o registro existe e tem o mesmo código, é do país do titular e é do titular (nome e nascimento). Se passa, `CertidaoConferida`; se não, `CertidaoRecusada` com o motivo, **sem mudar a etapa** (a tentativa de fraude também é fato e vai para a auditoria). O analista não envia certidão. Sem certidão conferida, a verificação não conclui (invariante 18).
 - **Mudar o plano** com o caso aberto é recusado pela própria transição (`versionar-plano`).
-- **aberto → em-verificação** na primeira prova (documento, biometria de quem pediu ou confirmação). Com tudo o que a regra pede, a verificação conclui e abre o prazo (`em-contestação`, até a data + N dias, inclusive).
+- **aberto → em-verificação** na primeira prova (certidão conferida, documento, biometria de quem pediu ou confirmação). Com tudo o que a regra pede, a verificação conclui e abre o prazo (`em-contestação`, até a data + N dias, inclusive).
 - **pendente:** o analista pediu um documento; volta para em-verificação quando ele chega.
 - **Contestação** suspende sem mudar de estado: o prazo não se encerra enquanto houver uma aberta. Procedente → revogado; improcedente → o prazo segue. **Por parentesco** (só de quem não é herdeiro), procedente → **negado**: nada se paga e o plano segue travado, porque o óbito não foi desmentido e o cartório não decide filiação.
 - **A análise começa na abertura:** do caso aberto até a revogação, o plano fica travado (`planoTravado`), e o caso guarda a versão em que abriu.
@@ -106,7 +109,7 @@ Precisões (fatia 13, `src/dominio/cadastro/rascunhoDeTexto.ts`):
 - **Dado pessoal:** texto com CPF, e-mail ou telefone não sai do navegador (`dadoPessoalNoTexto`), e o servidor também recusa.
 
 ## Eventos
-`PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `HerdeiroIdentificado` · `DocumentoRecebido` · `BiometriaConfirmada` · `ConfirmaçãoRecebida` · `DocumentoPedido` · `VerificacaoConcluida` · `ContestaçãoAberta` · `ContestacaoDecidida` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`
+`PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `HerdeiroIdentificado` · `CertidaoConferida` · `CertidaoRecusada` · `DocumentoRecebido` · `BiometriaConfirmada` · `ConfirmaçãoRecebida` · `DocumentoPedido` · `VerificacaoConcluida` · `ContestaçãoAberta` · `ContestacaoDecidida` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`
 
 ## Invariantes (viram testes)
 1. A soma dos % do plano é 100; não há beneficiário duplicado.
@@ -126,3 +129,4 @@ Precisões (fatia 13, `src/dominio/cadastro/rascunhoDeTexto.ts`):
 15. O rascunho lido de um texto nunca entra sozinho na carteira, e todo nome, data e valor dele está no texto.
 16. A ajuda só diz texto do time ou do motor, e só do que o papel pode ver: a assessora e o titular, a família; a herdeira, a própria parte; a pessoa de confiança, o processo; o analista, processo e regras. Toda regra citada existe e está em vigor (inv. 7). Nenhuma IA escreve a resposta, e a ajuda não grava, confirma, aprova nem paga.
 17. Sem provar quem é, o herdeiro não vê valor na página nem na ajuda. Só quem foi avisado prova (`identificar` → `HerdeiroIdentificado`, uma vez por pessoa, sem mudar a etapa; vale até depois do pagamento, não no inventário revogado ou negado). A identidade libera a visão, não trava o pagamento: Operações paga conforme os pareceres.
+18. O prazo de contestação só abre com a certidão conferida no registro oficial do país do titular.
