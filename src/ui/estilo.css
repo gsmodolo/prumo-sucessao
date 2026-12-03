@@ -1570,6 +1570,21 @@ select,
 .indicado__escrito li + li {
   margin-top: 6px;
 }
+.indicado__partes {
+  max-width: 64ch;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.indicado__parte {
+  display: grid;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--linha);
+}
+.indicado__parte-titulo {
+  font-weight: 650;
+}
 .indicado__numeros {
   display: flex;
   flex-wrap: wrap;

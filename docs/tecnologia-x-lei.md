@@ -6,7 +6,7 @@ O que o software do Prumo garante sozinho, como isso se prova e o que continua d
 ## A divisão de trabalho
 - **A IA suspeita e explica.** Ela aponta que a vida pode ter mudado e explica o ensaio em linguagem simples. Nunca decide, nunca recomenda.
 - **O motor calcula.** É uma função pura, `ensaiar(família, plano, regras, data)`, sem rede, relógio ou sorteio. Um teste de arquitetura garante isso.
-- **O humano decide.** O assessor confirma o evento de vida. A regra nova só vale depois de aprovada. O analista emite o parecer, e Operações executa.
+- **O humano decide.** O assessor confirma o evento de vida. A regra nova só vale depois de aprovada. As regras geram o parecer de cada país (pedir o documento que falta ou aprovar); o analista confere e assina, e Operações executa.
 - **Funções separadas.** Quem pede a abertura não confirma o óbito; quem decide não pede, não confirma e não executa. O caso recusa a abertura que misture os papéis. Na Rivera, as pessoas de confiança são de fora do plano: quem herda não confirma o próprio inventário.
 
 ## O que a tecnologia garante, e como se prova
@@ -26,9 +26,18 @@ Cada linha é uma invariante de [`dominio.md`](dominio.md), testada a cada envio
 | Adulterar um registro de auditoria quebra a cadeia (inv. 9). | 300 casos; SHA-256 com âncora fora da trilha. | Guarda da âncora em lugar independente (cartório, carimbo de tempo). |
 | País novo entra como dado, sem mudar código (inv. 11). | Teste com o país C só em JSON. | Alguém precisa escrever e aprovar a regra do país novo. |
 | Todo herdeiro recebe exatamente um aviso por caso (inv. 12). A mensagem fica pronta para o WhatsApp, e o herdeiro menor recebe pelo tutor do plano. | 200 casos, mais teste da mensagem ([`formatoAviso.test.ts`](../src/ui/formatoAviso.test.ts)). | Achar e contatar o herdeiro de verdade. Na demo, o botão abre o WhatsApp de quem usa com o texto pronto (`wa.me`), e a pessoa escolhe o contato. O WhatsApp oficial da corretora (Cloud API) exige a verificação da empresa pela Meta, que leva dias. |
-| Sem provar quem é, o herdeiro não vê valor na página nem na ajuda (inv. 17). Provar não muda etapa, prazo nem pagamento. | 300 casos com a prova em qualquer ordem ([`propriedades.test.ts`](../src/dominio/cartorio/propriedades.test.ts)), mais teste da página e da ajuda. | Documento e biometria são simulados. A identidade libera a visão, não trava o pagamento: quem paga segue os pareceres. Uma versão real usaria certificado digital ou a identidade do governo. |
+| Sem provar quem é, o herdeiro não vê valor na página nem na ajuda (inv. 17). Provar não muda etapa nem prazo, mas **ninguém recebe sem provar quem é**: o pagamento espera todos os herdeiros. Depois de provar, cada um escolhe na própria página como receber. | 300 casos com a prova em qualquer ordem ([`propriedades.test.ts`](../src/dominio/cartorio/propriedades.test.ts)), mais teste da página e da ajuda. | Documento e biometria são simulados. A identidade libera a visão, não trava o pagamento: quem paga segue os pareceres. Uma versão real usaria certificado digital ou a identidade do governo. |
 
 A aba **Testes** da demo roda as três primeiras garantias no navegador de quem avalia: 1000 inventários novos a cada clique, com semente para reproduzir. Na tela, cada garantia aparece como o que nunca pode acontecer ("Pagar diferente do simulado", "Pagar duas vezes", "Pagar fora das regras").
+
+## Três perguntas diferentes (o guia do D-6)
+| Pergunta | Quem responde no Prumo | O que a tecnologia não resolve |
+|---|---|---|
+| **O documento é verdadeiro?** | A certidão é conferida no registro civil do país do titular (simulado); a falsa é recusada e fica no registro. A identidade do herdeiro é a prova simulada de documento e biometria. | Fraude sofisticada e documento de outro país sem convênio. |
+| **A regra vale para este caso?** | A regra é um dado com versão e data de vigência; o parecer cita a regra e a versão do dia do óbito. | Se a regra está certa, ou qual lei vale num conflito entre países: isso é do jurista. |
+| **A operação está autorizada?** | Papéis separados (quem pede, quem confirma, quem decide e quem paga), 2 de 3 confirmações, prazo de contestação, parecer de cada país e prova de quem recebe. | Disputa de herança: o Prumo segura o pagamento e registra; quem é herdeiro, a Justiça decide. |
+
+Uma assinatura digital prova quem assinou, não quem tem direito à herança.
 
 ## Regras: inventadas, mas com inspiração real
 O teste confere o plano **contra** a regra, e não a regra em si. As regras de A e B são fictícias, como o D-6 exige. Cada uma diz na tela **de onde vem** (campo `inspiracao` do JSON): a lei brasileira que a inspirou ou, quando não há nenhuma, a exigência do desafio. As confirmações 2 de 3, o prazo para contestar e as penalidades de resgate vêm do D-6 e não têm paralelo na lei. Algumas inspirações, que o time conferiu:

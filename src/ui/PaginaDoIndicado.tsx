@@ -1,14 +1,16 @@
 // Página de entrada do herdeiro, aberta pelo link do aviso: sem conta, sem download, sem senha.
 // O que a pessoa recebe vem do mesmo `ensaiar` que o assessor usa; o andamento vem do caso do motor.
 import { familiaRivera } from "../dados";
-import type { Regra } from "../dominio";
-import { executar, nomeNoCaso, useCasoDemo } from "./casoDemo";
+import { useId } from "react";
+import { type Ensaio, type EscolhaDeSaida, type Regra, type Saida, calcularSaidas } from "../dominio";
+import { escolherSaida, executar, nomeNoCaso, useCasoDemo } from "./casoDemo";
 import { ensaioDoCaso, instrucoesDoCaso } from "./ensaioDoCaso";
 import { Trilho } from "./Cartorio";
-import { andamentoParaOHerdeiro, faltaParaOHerdeiro, NOME_DO_CANAL, quandoParaOHerdeiro } from "./formatoCartorio";
+import { andamentoParaOHerdeiro, dinheiro, faltaParaOHerdeiro, NOME_DO_CANAL, quandoParaOHerdeiro } from "./formatoCartorio";
 import { dataPorExtenso, faixaDeReais, reais } from "./formato";
 import lina from "./imagens/lina-ola.png";
 import { Barra } from "./Barra";
+import "./decisao.css";
 
 export function PaginaDoIndicado({ herdeiroId, regras }: { herdeiroId: string; regras: readonly Regra[] }) {
   const demo = useCasoDemo();
@@ -84,11 +86,12 @@ function SoOAviso({ herdeiroId, titular, encerrado }: { herdeiroId: string; titu
 }
 
 function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular: string; regras: readonly Regra[] }) {
-  const { caso, eventos, dia } = useCasoDemo()!;
+  const { caso, eventos, dia, escolhas } = useCasoDemo()!;
   const aviso = caso.avisos.find((a) => a.herdeiroId === herdeiroId)!;
   const nome = nomeNoCaso(herdeiroId);
   const genero = familiaRivera.pessoas.find((p) => p.id === herdeiroId)?.genero;
-  const r = ensaioDoCaso(caso, regras)?.recebimentos.find((x) => x.herdeiroId === herdeiroId);
+  const ensaio = ensaioDoCaso(caso, regras);
+  const r = ensaio?.recebimentos.find((x) => x.herdeiroId === herdeiroId);
   const prazo = caso.prazoContestacaoAte;
   const minhas = caso.contestacoes.filter((c) => c.pessoaId === herdeiroId);
   // Depois de pago, o prazo da simulação não pode parecer o desta página: é o de um inventário de verdade.
@@ -137,6 +140,10 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
           </dl>
           {falta && <p className="falta">{falta}</p>}
         </section>
+      )}
+
+      {ensaio && r && ["aberto", "em-verificacao", "pendente", "em-contestacao", "em-decisao"].includes(caso.estado) && (
+        <ComoReceber herdeiroId={herdeiroId} ensaio={ensaio} regras={regras} escolhas={escolhas} />
       )}
 
       {instrucoes.length > 0 && (
@@ -195,5 +202,69 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
         )}
       </section>
     </>
+  );
+}
+
+/**
+ * O herdeiro escolhe, parte por parte, entre manter o investimento (portabilidade) e receber em dinheiro (resgate).
+ * A taxa sai da regra do país do bem, pela mesma conta do pagamento (`calcularSaidas`). A tela não recomenda nada.
+ */
+function ComoReceber({ herdeiroId, ensaio, regras, escolhas }: { herdeiroId: string; ensaio: Ensaio; regras: readonly Regra[]; escolhas: readonly EscolhaDeSaida[] }) {
+  const minhas = escolhas.filter((e) => e.herdeiroId === herdeiroId);
+  const so = { ...ensaio, recebimentos: ensaio.recebimentos.filter((x) => x.herdeiroId === herdeiroId) };
+  const conta = calcularSaidas(so, familiaRivera, regras, minhas);
+  if (!conta.ok) return null;
+  const podeVender = (s: Saida) => calcularSaidas(so, familiaRivera, regras, [{ herdeiroId, bemId: s.bemId, tipo: "resgate" }]).ok;
+  return (
+    <section className="caso__secao" aria-labelledby="indicado-como">
+      <div className="secao__topo">
+        <h2 id="indicado-como">Como você quer receber</h2>
+        <p className="secao__nota">Você pode mudar até o pagamento</p>
+      </div>
+      <p className="indicado__lina-fala">
+        <b>Lina:</b> a escolha é sua. Eu só mostro a conta de cada caminho.
+      </p>
+      <ul className="indicado__partes">
+        {conta.saidas.map((s) => {
+          const bem = familiaRivera.bens.find((b) => b.id === s.bemId)!;
+          return (
+            <li key={s.bemId} className="indicado__parte">
+              <p className="indicado__parte-titulo">
+                {bem.descricao}, {dinheiro(s.posicao)}
+              </p>
+              {podeVender(s) ? (
+                <>
+                  <EscolhaDaParte saida={s} rotulo={bem.descricao} />
+                  <p className="caso__texto">
+                    {s.tipo === "resgate"
+                      ? `O investimento é vendido. Taxa de ${String(s.percentual).replace(".", ",")}% pela regra ${s.regra!.id}: ${dinheiro(s.penalidade)}. Você recebe ${dinheiro(s.liquido)}.`
+                      : "Continua aplicado, agora no seu nome. Sem taxa."}
+                  </p>
+                </>
+              ) : (
+                <p className="caso__texto">
+                  {bem.tipo === "imovel" ? "A sua parte do imóvel passa para o seu nome." : `Continua aplicado, agora no seu nome. No país ${s.pais}, não há como receber em dinheiro.`}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function EscolhaDaParte({ saida, rotulo }: { saida: Saida; rotulo: string }) {
+  const nome = useId();
+  return (
+    <fieldset className="escolha">
+      <legend className="so-leitor">Como receber: {rotulo}</legend>
+      {(["portabilidade", "resgate"] as const).map((tipo) => (
+        <label key={tipo} className="escolha__opcao">
+          <input type="radio" name={nome} checked={saida.tipo === tipo} onChange={() => escolherSaida({ herdeiroId: saida.herdeiroId, bemId: saida.bemId, tipo })} />
+          {tipo === "portabilidade" ? "Manter o investimento" : "Receber em dinheiro"}
+        </label>
+      ))}
+    </fieldset>
   );
 }
