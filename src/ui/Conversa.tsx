@@ -117,7 +117,7 @@ export function Conversa({ rota, aba, regras, aoIr, cadastroEscrito, aoLerTexto 
     }
     // Nenhum tema serve, e não é conselho nem ordem: a IA tenta redigir com os fatos da conta.
     const livre = r.origem === "llm" && r.pedido.tema === null && r.pedido.recado !== "conselho" && r.pedido.recado !== "acao";
-    const redacao = livre && redigir ? await redigir(texto, lerContexto(rota, regras)) : null;
+    const redacao = livre && redigir ? await redigir(texto, lerContexto(rota, regras, true)) : null;
     if (!viva.current) return;
     setLendo(false);
     setPergunta("");

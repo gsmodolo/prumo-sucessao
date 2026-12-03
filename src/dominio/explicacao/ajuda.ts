@@ -2,6 +2,7 @@
 // time (as frases daqui) ou do motor (o ensaio e o texto da regra), e nunca escrita por uma IA. O contexto chega
 // recortado pelo papel: o que a pessoa não pode ver nem entra nele.
 import type { Familia } from "../cadastro";
+import type { EstadoDoPlano } from "../carteira";
 import type { Alerta, Ensaio } from "../ensaio";
 import { type Citacao, type Efeito, type Faixa, type Regra, regrasVigentes } from "../regras";
 import { faixaDeReais, prazoPorExtenso, primeiroNome, reais, vinculoCurto } from "./texto";
@@ -67,6 +68,12 @@ interface Parte {
   parcelas: { descricao: string; pais: string; valor: number }[];
 }
 
+/** A carteira de famílias, só para a assessora: o nome e o estado de cada uma, e o patrimônio somado. */
+export interface CarteiraDaAjuda {
+  familias: readonly { nome: string; estado: EstadoDoPlano }[];
+  patrimonio: number;
+}
+
 export interface DadosDaAjuda {
   papel: PapelNaAjuda;
   /** As telas que o papel abre. */
@@ -81,6 +88,8 @@ export interface DadosDaAjuda {
   herdeiroId?: string;
   /** A pergunta vem de uma tela que não é a da família: a resposta diz de qual família fala. */
   dizerFamilia?: boolean;
+  /** A carteira inteira; só entra no contexto da assessora. */
+  carteira?: CarteiraDaAjuda;
 }
 
 export interface ContextoDaAjuda {
@@ -99,6 +108,8 @@ export interface ContextoDaAjuda {
   pais: string;
   regras: Regra[];
   assessora: string;
+  /** Só para a assessora; `null` para os outros papéis. */
+  carteira: CarteiraDaAjuda | null;
 }
 
 const PENDENCIA_DO_HERDEIRO: Record<Alerta["tipo"], string> = {
@@ -164,6 +175,7 @@ export function contextoDaAjuda(d: DadosDaAjuda): ContextoDaAjuda {
     pais,
     regras: regrasVigentes(d.regras, d.data).filter(veRegra),
     assessora: d.assessora,
+    carteira: papel === "assessor" ? (d.carteira ?? null) : null,
   };
 }
 

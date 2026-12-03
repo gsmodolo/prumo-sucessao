@@ -4,8 +4,9 @@
 // O verificador é determinístico: todo número, todo número por extenso e todo nome do texto têm de estar
 // escritos num fato que a resposta cita, e não pode haver linguagem de recomendação. Se algo falha, a tela diz
 // "não sei", como antes.
+import type { EstadoDoPlano } from "../carteira";
 import type { Regra } from "../regras";
-import { type ContextoDaAjuda, type PedidoDeAjuda, type TelaDaAjuda, type TemaDaAjuda, responder } from "./ajuda";
+import { type CarteiraDaAjuda, type ContextoDaAjuda, type PedidoDeAjuda, type TelaDaAjuda, type TemaDaAjuda, responder } from "./ajuda";
 import { linguagemDeRecomendacao } from "./lina";
 import { faixaDeReais, prazoPorExtenso, reais } from "./texto";
 
@@ -69,6 +70,7 @@ export function fatosDaAjuda(c: ContextoDaAjuda): Fato[] {
     const modo = !c.temSimulacao ? "Não deu para simular esta família." : c.semPlano ? "A família está sem plano: a divisão segue a regra padrão do país." : "A simulação segue o plano da família.";
     linhas.push({ texto: `Família ${c.nomeDaFamilia}. Titular: ${titular?.nome ?? "sem nome"}, mora no país ${c.pais}. ${modo}` });
   }
+  if (c.carteira) linhas.push(...fatosDaCarteira(c.carteira));
   const titular = c.pessoas.find((p) => p.id === c.titularId)?.nome;
   for (const p of c.pessoas) {
     if (p.id === c.titularId) continue;
@@ -97,13 +99,51 @@ export function fatosDaAjuda(c: ContextoDaAjuda): Fato[] {
     const r = responder(pedido(tema), c);
     if (r.texto) linhas.push({ texto: `${titulo}: ${r.texto}`, regras: r.regras });
   }
-  // As regras da conta: as do país da família e as que a própria parte cita.
-  const paises = new Set([c.pais, ...c.partes.flatMap((p) => p.parcelas.map((x) => x.pais)), ...c.pessoas.map((p) => p.pais)]);
-  for (const r of c.regras.filter((x) => paises.has(x.pais))) {
-    const origem = r.inspiracao ? ` De onde vem: ${r.inspiracao}` : "";
-    linhas.push({ texto: `Regra ${r.id} (país ${r.pais}, versão ${r.versao}${r.ficticia ? ", FICTÍCIA" : ""}): ${r.titulo}. ${r.texto}${origem}`, regras: [r] });
+  // As regras que a conta vê (o contexto já vem recortado pelo papel), país a país: primeiro a lista, para a
+  // pergunta "qual é a lei do país A?", depois cada regra inteira.
+  for (const pais of [...new Set(c.regras.map((r) => r.pais))].sort()) {
+    const doPais = c.regras.filter((r) => r.pais === pais);
+    const todas = doPais.every((r) => r.ficticia) ? ", todas FICTÍCIAS" : "";
+    linhas.push({ texto: `Leis do país ${pais}${todas}, ${doPais.length} regras em vigor: ${doPais.map((r) => `${r.id} ${r.titulo}`).join("; ")}.`, regras: doPais });
+    for (const r of doPais) {
+      const origem = r.inspiracao ? ` De onde vem: ${r.inspiracao}` : "";
+      linhas.push({ texto: `Regra ${r.id} (país ${r.pais}, versão ${r.versao}${r.ficticia ? ", FICTÍCIA" : ""}): ${r.titulo}. ${r.texto}${origem}`, regras: [r] });
+    }
   }
   return linhas.map((l, i) => ({ id: `F${i + 1}`, texto: l.texto.replace(/\s+/g, " ").trim(), regras: l.regras ?? [] }));
+}
+
+const ESTADO_NA_CARTEIRA: Record<Exclude<EstadoDoPlano, "ok-ate-ultimo-evento">, [um: string, varios: string]> = {
+  "sem-plano": ["está sem plano", "estão sem plano"],
+  "pode-estar-velho": ["tem mudança por conferir", "têm mudança por conferir"],
+  quebrado: ["tem pendência grave", "têm pendência grave"],
+};
+const NOMES_POR_FATO = 60;
+
+/** A carteira em frases: o total, quantas pedem atenção e por quê, e os nomes de cada grupo. */
+function fatosDaCarteira(k: CarteiraDaAjuda): { texto: string }[] {
+  const total = k.familias.length;
+  const grupos = (Object.keys(ESTADO_NA_CARTEIRA) as (keyof typeof ESTADO_NA_CARTEIRA)[])
+    .map((estado) => ({ estado, nomes: k.familias.filter((f) => f.estado === estado).map((f) => f.nome) }))
+    .filter((g) => g.nomes.length > 0);
+  const atencao = grupos.reduce((s, g) => s + g.nomes.length, 0);
+  const verbo = (n: number, [um, varios]: [string, string]) => `${n} ${n === 1 ? um : varios}`;
+  const porque = grupos.map((g) => verbo(g.nomes.length, ESTADO_NA_CARTEIRA[g.estado])).join(", ");
+  const resumo =
+    atencao === 0
+      ? "Nenhuma pede atenção."
+      : `${atencao} de ${total} ${atencao === 1 ? "pede" : "pedem"} atenção: ${porque}. As outras ${total - atencao} estão em dia até a última mudança.`;
+  const nenhuma = (Object.keys(ESTADO_NA_CARTEIRA) as (keyof typeof ESTADO_NA_CARTEIRA)[])
+    .filter((e) => !grupos.some((g) => g.estado === e))
+    .map((e) => `Nenhuma ${ESTADO_NA_CARTEIRA[e][0]}.`)
+    .join(" ");
+  const fatos = [{ texto: `A carteira da assessora tem ${total} famílias, todas FICTÍCIAS, com patrimônio somado de ${reais(k.patrimonio)}. ${resumo} ${nenhuma} A lista fica na tela Carteira.` }];
+  for (const g of grupos) {
+    const mais = g.nomes.length > NOMES_POR_FATO ? `, e mais ${g.nomes.length - NOMES_POR_FATO}` : "";
+    const [um, varios] = ESTADO_NA_CARTEIRA[g.estado];
+    fatos.push({ texto: `Na carteira, ${g.nomes.length === 1 ? `a família que ${um}` : `as famílias que ${varios}`}: ${g.nomes.slice(0, NOMES_POR_FATO).join(", ")}${mais}.` });
+  }
+  return fatos;
 }
 
 export const RECADOS_DA_REDACAO = ["conselho", "acao", "fora", "sem-fato"] as const;

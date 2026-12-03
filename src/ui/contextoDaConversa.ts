@@ -2,7 +2,7 @@
 // (`contextoDaAjuda`). Só lê: nenhum adaptador que grave entra aqui (guarda em arquitetura.test.ts).
 import { hoje } from "../adaptadores/relogio";
 import { familiaRivera } from "../dados";
-import { type ContextoDaAjuda, type Ensaio, type Familia, type Plano, type Regra, type TelaDaAjuda, EnsaioImpossivel, contextoDaAjuda, ensaiar, primeiroNome } from "../dominio";
+import { type ContextoDaAjuda, type Ensaio, type Familia, type Plano, type Regra, type TelaDaAjuda, EnsaioImpossivel, avaliarCarteira, contextoDaAjuda, ensaiar, primeiroNome } from "../dominio";
 import { lerEntradasDaCarteira } from "./carteiraDemo";
 import { casoAgora } from "./casoDemo";
 import { ensaioDoCaso } from "./ensaioDoCaso";
@@ -47,7 +47,8 @@ function tentarEnsaio(familia: Familia, plano: Plano | null, regras: readonly Re
   }
 }
 
-export function lerContexto(r: RotaComConta, regras: readonly Regra[]): ContextoDaAjuda {
+/** `comCarteira`: a assessora leva a carteira inteira (só na pergunta livre, que precisa dela; custa um ensaio por família). */
+export function lerContexto(r: RotaComConta, regras: readonly Regra[], comCarteira = false): ContextoDaAjuda {
   const base = { telas: telasDaRota(r), regras, data: hoje(), assessora: primeiroNome(contaDe("assessor").nome) };
   if (r.papel === "assessor" || r.papel === "titular") {
     const entradas = lerEntradasDaCarteira(regras);
@@ -59,6 +60,13 @@ export function lerContexto(r: RotaComConta, regras: readonly Regra[]): Contexto
       familia: e.familia,
       ensaio: tentarEnsaio(e.familia, e.plano, regras, base.data),
       dizerFamilia: r.tela !== "familia",
+      carteira:
+        comCarteira && r.papel === "assessor"
+          ? {
+              familias: avaliarCarteira(entradas, regras, base.data).linhas.map(({ nome, estado }) => ({ nome, estado })),
+              patrimonio: entradas.reduce((s, x) => s + x.familia.bens.reduce((t, b) => t + b.valor, 0), 0),
+            }
+          : undefined,
     });
   }
   if (r.tela === "indicado") {
