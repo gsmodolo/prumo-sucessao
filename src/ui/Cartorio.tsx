@@ -479,11 +479,6 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
       <button type="button" className="alavanca alavanca--forte" onClick={() => adiantarDias(caso.prazoContestacaoDias + 1)}>
         Passar {caso.prazoContestacaoDias + 1} dias
       </button>
-      {!caso.contestacoes.some((c) => c.pessoaId === "renato") && (
-        <Alavanca cmd={{ tipo: "contestar", fundamento: "parentesco", motivo: "Sou filho de Carlos e não estou no plano", por: "renato", data: SEM_DATA }}>
-          Renato diz ser filho de Carlos
-        </Alavanca>
-      )}
     </>
   ) : (
     <Alavanca forte cmd={{ tipo: "encerrar-prazo", data: SEM_DATA }}>
@@ -498,6 +493,10 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
         <p className="secao__nota">{n === 0 ? "Nenhuma" : n === 1 ? "1 contestação" : `${n} contestações`}</p>
       </div>
       <p className="caso__texto">{situacao}</p>
+      {/* Quem não foi avisado e acha que tem direito pede pelo edital público, sem conta (ex.: Renato). */}
+      <a className="link-texto" href="#/edital">
+        Ver o edital público
+      </a>
       {n > 0 && (
         <ul className="caso__contestacoes">
           {caso.contestacoes.map((c) => (

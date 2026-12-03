@@ -50,7 +50,7 @@
    - **no máximo uma execução**.
 8. **Auditoria.** Uma cadeia de registros com hash, com os campos: caso, ator, papel, ação, instante, estado anterior e novo, versão da regra. Os dados pessoais ficam fora do registro público.
 9. **Lina.** Explica o ensaio e o parecer em português simples. **Nunca recomenda** e nunca inventa regra: ela só lê o que o motor produziu. Na aba **Ajuda da Lina**, em toda conta, a IA só entende a pergunta; a resposta vem do motor ou de frases do time, com a regra à vista, só do que a conta pode ver, e leva à tela (invariante 16).
-10. **Demo sem senha.** A entrada (`#/`) mostra cinco contas (assessora, titular, pessoa de confiança, analista, herdeira), na ordem em que a herança acontece; entrar é 1 clique, sem senha nem cadastro. O menu da conta, no cabeçalho, troca de conta, reinicia a demonstração e sai para a entrada. O link direto (`#/carteira`, `#/analista`) continua abrindo a tela.
+10. **Demo sem senha.** A entrada (`#/`) mostra seis contas (assessora, titular, pessoa de confiança, Renato pelo edital, analista, herdeira), na ordem em que a herança acontece; entrar é 1 clique, sem senha nem cadastro. O menu da conta, no cabeçalho, troca de conta, reinicia a demonstração e sai para a entrada. O link direto (`#/carteira`, `#/analista`) continua abrindo a tela. O **edital público** (`#/edital`) abre sem conta: mostra os inventários com prazo correndo e recebe o pedido de quem acha que tem direito e não foi avisado.
 
 ## 4. Fora do escopo (citado como futuro, com rótulo)
 - CENSEC, Open Finance, SIRC: conectores reais com o governo ou com cartórios.

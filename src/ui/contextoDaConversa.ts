@@ -8,7 +8,8 @@ import { casoAgora } from "./casoDemo";
 import { ensaioDoCaso } from "./ensaioDoCaso";
 import { type Aba, type Rota, ABAS, ABAS_DO_PAPEL, contaDe } from "./rota";
 
-export type RotaComConta = Exclude<Rota, { tela: "entrada" }>;
+/** O edital é público e não tem a ajuda: fica de fora, como a entrada. */
+export type RotaComConta = Exclude<Rota, { tela: "entrada" } | { tela: "edital" }>;
 
 /** Quem está dentro: trocar de conta recomeça a conversa. */
 export const contaDaRota = (r: RotaComConta) => (r.tela === "indicado" ? `${r.papel}:${r.herdeiroId}` : r.papel);

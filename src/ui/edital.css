@@ -1,0 +1,30 @@
+/* Edital público: a página do herdeiro, com um formulário curto. Reaproveita .campo, .escolha e .botao. */
+.edital .edital__abertura {
+  grid-template-columns: 1fr;
+}
+.edital__vazio {
+  margin-top: var(--espaco-secao);
+}
+.edital__form {
+  max-width: 640px;
+}
+.edital__vinculo {
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+.edital__vinculo legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.edital__vinculo .escolha {
+  flex-wrap: wrap;
+}
+.edital__campo {
+  margin-top: 16px;
+}
+.edital__acoes {
+  margin-top: 20px;
+}
