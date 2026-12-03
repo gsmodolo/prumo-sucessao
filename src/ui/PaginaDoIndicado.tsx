@@ -142,7 +142,7 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
         </section>
       )}
 
-      {ensaio && r && ["aberto", "em-verificacao", "pendente", "em-contestacao", "em-decisao"].includes(caso.estado) && (
+      {ensaio && r && !["executado", "negado", "revogado"].includes(caso.estado) && (
         <ComoReceber herdeiroId={herdeiroId} ensaio={ensaio} regras={regras} escolhas={escolhas} />
       )}
 

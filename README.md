@@ -71,6 +71,7 @@ Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda nã
 ## Limitações
 - O óbito, a biometria, os documentos e o registro civil que confere a certidão são **simulados**. O aviso abre o WhatsApp de quem usa com o texto pronto; o envio automático pelo WhatsApp oficial fica para a versão real.
 - A separação confirmada fica registrada e a tela diz o que o plano ainda dá a quem se separou, mas a simulação não se refaz sozinha. Só a mudança de país faz isso.
+- A escolha de como receber é feita pelo herdeiro na página dele e guardada no navegador. O pagamento registra o que cada parte recebeu, mas o motor ainda não grava quem fez a escolha.
 - A disputa de herança não é resolvida pelo Prumo: ele segura o pagamento e registra. Quem é herdeiro, a Justiça decide.
 - Na tela, o cartório roda só para a família Rivera.
 - Não há conexão com CENSEC, Open Finance ou SIRC (citados como futuro).

@@ -22,6 +22,7 @@ import {
 import { emitirParecerDemo, executar, executarSaidaDemo, nomeNoCaso } from "./casoDemo";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
 import { dataPorExtenso, juntar } from "./formato";
+import { destinatarioDoAviso } from "./formatoAviso";
 import { NOME_DA_DECISAO, dinheiro, justificativaDoParecer, pagoComoSimulado, partesParadas, prazoDaSimulacao, somarEmCentavos } from "./formatoCartorio";
 import "./decisao.css";
 
@@ -227,6 +228,8 @@ function SaidaDoCaso({
   const podeExecutar = caso.estado === "em-decisao";
   // Ninguém recebe sem provar quem é: cada herdeiro prova na própria página (documento e biometria simulados).
   const semProva = caso.herdeiros.filter((h) => !caso.identificados.includes(h));
+  // O menor prova pelo responsável, o mesmo que recebeu o aviso por ele.
+  const quemProva = semProva.map((h) => (destinatarioDoAviso(h, familia, caso.planoVersao === null ? null : plano, regras, caso.abertoEm).responsavel ? `${nomeDe(h)} (pelo responsável)` : nomeDe(h)));
   // O calendário é simulado: o prazo e os documentos que faltavam saem da simulação guardada (ou da paga, que é a mesma conta).
   const simulacao = executado ? (ensaioNaAbertura ?? executado.distribuicao) : null;
   const relogio = simulacao && prazoDaSimulacao(simulacao, nomeDe);
@@ -344,7 +347,7 @@ function SaidaDoCaso({
                 className="alavanca alavanca--forte"
                 onClick={() => semProva.forEach((por) => executar({ tipo: "identificar", por, data: "" }))}
               >
-                {juntar(semProva.map(nomeDe))} {semProva.length === 1 ? "prova quem é" : "provam quem são"}
+                {juntar(quemProva)} {semProva.length === 1 ? "prova quem é" : "provam quem são"}
               </button>
             ) : (
               <button type="button" className="alavanca alavanca--forte" onClick={() => executarSaidaDemo(familia, plano, regras, caso.executorId)}>
