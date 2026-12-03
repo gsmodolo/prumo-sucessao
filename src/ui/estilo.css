@@ -1,21 +1,23 @@
-/* Prumo: instrumento de precisão para o assessor. Cabeçalho do cliente em petróleo profundo, página em branco,
-   seções separadas por espaço e filete (sem caixas), uma fonte só (a do sistema) com números tabulares.
-   A cor aparece só onde pede atenção. O desenho que manda é a régua do tempo, com o fio de prumo. */
+/* Prumo: instrumento de precisão para o assessor, no tom sóbrio de private bank da Glina (03/12): cabeçalho em
+   carvão quente, página em branco, filetes e cinzas quentes, bronze só no peso do prumo. Seções separadas por espaço
+   e filete (sem caixas), uma fonte só (a do sistema) com números tabulares. A cor aparece só onde pede atenção.
+   O desenho que manda é a régua do tempo, com o fio de prumo.
+   Os tokens --petroleo-* guardam o nome antigo para não espalhar a troca pelo código: hoje são carvão e grafite. */
 :root {
   --papel: #ffffff;
-  --papel-2: #f5f7f7;
-  --tinta: #15232a;
-  --tinta-2: #4c5c65;
-  --tinta-3: #5f6e77;
-  --linha: #e3e8ea;
-  --linha-forte: #c5ced3;
-  --linha-controle: #9aa9b0; /* borda de controle clicável: precisa se ver sem depender do texto */
+  --papel-2: #f4f2ed;
+  --tinta: #1f1d1a;
+  --tinta-2: #57534c;
+  --tinta-3: #6a655d;
+  --linha: #e8e4dc;
+  --linha-forte: #d3ccbf;
+  --linha-controle: #948d81; /* borda de controle clicável: precisa se ver sem depender do texto */
 
-  --petroleo-900: #0d2e37;
-  --petroleo-700: #1a5563;
-  --petroleo-500: #3f7a87;
-  --petroleo-50: #eef5f6;
-  --marca: #e08a4c;
+  --petroleo-900: #2c2924; /* carvão: cabeçalho, entrada, botão principal */
+  --petroleo-700: #3d3934; /* grafite: o normal (barra no prazo, link, seleção) */
+  --petroleo-500: #8a8174;
+  --petroleo-50: #f4f2ed;
+  --marca: #b38b5d; /* bronze: só o peso do prumo */
   --sobre-escuro: #ffffff;
   --sobre-escuro-2: rgb(255 255 255 / 0.74);
   --sobre-escuro-3: rgb(255 255 255 / 0.64);
@@ -187,7 +189,7 @@ h2[tabindex="-1"]:focus-visible {
   margin-top: 26px;
   font-size: 34px;
   line-height: 1.15;
-  font-weight: 650;
+  font-weight: 500;
   letter-spacing: -0.015em;
 }
 .mastro__dados {
@@ -355,7 +357,7 @@ h2[tabindex="-1"]:focus-visible {
   text-wrap: pretty;
 }
 .veredito__resumo b {
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 .veredito__atencao {
