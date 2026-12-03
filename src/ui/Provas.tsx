@@ -1,5 +1,5 @@
-// Aba "Provas": os mesmos testes de propriedade do CI, rodando no navegador de quem avalia.
-// Cada traço da régua é uma família inventada; a tela só conta o que os oráculos de src/provas/ disseram.
+// Aba "Testes" (id "provas"): os mesmos testes de propriedade do CI, rodando no navegador de quem avalia.
+// Cada traço da régua é um inventário inventado; a tela só conta o que os oráculos de src/provas/ disseram.
 // Carregada sob demanda (o fast-check só baixa quando a aba abre).
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CASOS_NO_CI, type Marca, type Resumo, resumoVazio, rodarProvas } from "../provas";
@@ -44,8 +44,8 @@ function Regua({ resumo, total }: { resumo: Resumo; total: number }) {
   const parados = resumo.marcas.filter((m) => m === "parado").length;
   const falhas = resumo.marcas.filter((m) => m === "falha").length;
   const rotulo =
-    `${numero(resumo.casos)} de ${numero(total)} famílias conferidas. ${numero(resumo.executados)} chegaram ao pagamento, ` +
-    `${numero(parados)} pararam antes e ${numero(falhas)} falharam numa garantia.`;
+    `${numero(resumo.casos)} de ${numero(total)} inventários testados. ${numero(resumo.executados)} terminaram pagos, ` +
+    `${numero(parados)} pararam antes e ${numero(falhas)} tiveram pagamento errado.`;
   return (
     <figure className="tapete">
       <svg className="tapete__regua" viewBox={`0 0 ${porLinha * PASSO} ${linhas * ALTURA_LINHA}`} role="img" aria-label={rotulo}>
@@ -57,25 +57,25 @@ function Regua({ resumo, total }: { resumo: Resumo; total: number }) {
         <path className="tapete__traco tapete__traco--falha" d={t.falha} />
       </svg>
       <figcaption className="tapete__legenda">
-        <span>Cada traço é uma família inventada.</span>
+        <span>Cada traço é um inventário.</span>
         <span>
           <svg width="6" height="16" viewBox="0 0 6 16" aria-hidden="true">
             <path className="tapete__traco tapete__traco--executado" d="M3 16V2" />
           </svg>
-          Alto: chegou ao pagamento.
+          Alto: terminou pago.
         </span>
         <span>
           <svg width="6" height="16" viewBox="0 0 6 16" aria-hidden="true">
             <path className="tapete__traco tapete__traco--parado" d="M3 16V10" />
           </svg>
-          Baixo: parou antes, revogado, negado ou incompleto.
+          Baixo: parou antes do pagamento.
         </span>
         {falhas > 0 && (
           <span className="tapete__legenda-falha">
             <svg width="6" height="16" viewBox="0 0 6 16" aria-hidden="true">
               <path className="tapete__traco tapete__traco--falha" d="M3 16V0" />
             </svg>
-            Vermelho: falhou numa garantia.
+            Vermelho: pagamento errado.
           </span>
         )}
       </figcaption>
@@ -122,28 +122,33 @@ export default function Provas({ ativo }: { ativo: boolean }) {
   return (
     <div className="provas">
       <div className="secao__topo">
-        <h2>Provas do cartório</h2>
-        <p className="secao__nota">Os testes automáticos do repositório, rodando no seu navegador</p>
+        <h2>Teste do cartório</h2>
+        <p className="secao__nota">O mesmo teste que roda a cada mudança no código, aqui no seu navegador</p>
       </div>
+      <p className="provas__intro">
+        O computador inventa {numero(total)} inventários e passa cada um pelo cartório desta demonstração. No meio, põe o que dá errado
+        na vida real: certidão falsa, pedido de pagamento repetido, contestação, pessoa sem permissão, regra que muda depois do óbito.
+      </p>
 
       <p className="veredito__resumo provas__frase">{comDados(frase.resumo, frase.dados)}</p>
+      {frase.detalhe && <p className="provas__detalhe">{frase.detalhe}</p>}
       <p className="so-leitor" aria-live="polite">
-        {terminou ? frase.resumo : ""}
+        {terminou ? `${frase.resumo} ${frase.detalhe}` : ""}
       </p>
 
       <Regua resumo={atual} total={total} />
 
       <div className="provas__acoes">
         <button type="button" className="botao botao--principal" onClick={() => void rodar()} disabled={rodando}>
-          {rodando ? "Conferindo…" : `Rodar outras ${numero(total)} famílias`}
+          {rodando ? "Testando…" : `Testar outros ${numero(total)}`}
         </button>
-        {resumo && <p className="secao__nota num">Semente {resumo.semente}</p>}
+        {resumo && <p className="secao__nota num">Sorteio {resumo.semente}</p>}
       </div>
 
       <section className="pendencias" aria-labelledby="provas-garantias">
         <div className="secao__topo">
-          <h2 id="provas-garantias">Garantias</h2>
-          <p className="secao__nota">Conferidas em cada família</p>
+          <h2 id="provas-garantias">O que nunca pode acontecer</h2>
+          <p className="secao__nota">Conferido em cada inventário</p>
         </div>
         <ul className="pendencias__lista">
           {garantias(atual).map((g) => {
@@ -151,14 +156,14 @@ export default function Provas({ ativo }: { ativo: boolean }) {
             return (
               <li key={g.invariante} className="pendencia provas__garantia">
                 {!terminou ? (
-                  <span className="estado provas__conferindo">Conferindo</span>
+                  <span className="estado provas__conferindo">Testando</span>
                 ) : falhas === 0 ? (
                   <span className="estado estado--ok">
-                    <IconeOk /> Mantida
+                    <IconeOk /> Nunca aconteceu
                   </span>
                 ) : (
                   <span className="estado estado--alta">
-                    <IconeAtencao /> Falhou em {numero(falhas)}
+                    <IconeAtencao /> Aconteceu em {numero(falhas)}
                   </span>
                 )}
                 <div className="pendencia__corpo">
@@ -174,15 +179,15 @@ export default function Provas({ ativo }: { ativo: boolean }) {
 
       {terminou && atual.primeiraFalha && (
         <p className="erro" role="alert">
-          {garantias(atual).find((g) => g.invariante === atual.primeiraFalha!.invariante)?.titulo} falhou. {atual.primeiraFalha.motivo}. Para
-          reproduzir, rode os testes com a semente {atual.semente}.
+          {garantias(atual).find((g) => g.invariante === atual.primeiraFalha!.invariante)?.titulo} aconteceu: {atual.primeiraFalha.motivo}. Para
+          repetir, rode os testes com o sorteio {atual.semente}.
         </p>
       )}
 
       {exemplo.length > 0 && (
         <section className="provas__exemplo" aria-labelledby="provas-exemplo">
           <div className="secao__topo">
-            <h2 id="provas-exemplo">Uma família desta rodada</h2>
+            <h2 id="provas-exemplo">Um dos inventários testados</h2>
           </div>
           <dl className="provas__dados">
             {exemplo.map((l) => (
@@ -194,14 +199,15 @@ export default function Provas({ ativo }: { ativo: boolean }) {
           </dl>
         </section>
       )}
-      <p className="laudo">Isto não prova que a regra está certa. Quem escreve e aprova a regra é uma pessoa.</p>
-      <p className="laudo">Famílias, pessoas e regras desta rodada são FICTÍCIAS.</p>
+      <p className="laudo">O teste mostra que o cartório segue as regras. Se a regra é justa, quem decide é uma pessoa.</p>
+      <p className="laudo">Inventários, pessoas e regras deste teste são FICTÍCIOS.</p>
       <details className="recolhido laudo provas__tecnico">
         <summary>Detalhe técnico</summary>
         <p>
-          A mesma semente gera as mesmas famílias. No CI, cada garantia roda {numero(total)} famílias a cada envio, além das propriedades
-          da família Rivera. O teste está em <code>src/provas/provas.test.ts</code>. As garantias são as invariantes 6, 4 e 13 de{" "}
-          <code>docs/dominio.md</code>.
+          É um teste de propriedade (fast-check). O mesmo sorteio (semente) gera os mesmos inventários. No CI, cada checagem roda{" "}
+          {numero(total)} inventários a cada envio, além das propriedades da família Rivera. Quem confere não usa o código do cartório:
+          lê as regras direto do arquivo JSON. O teste está em <code>src/provas/provas.test.ts</code>, e as três checagens são as
+          invariantes 6, 4 e 13 de <code>docs/dominio.md</code>.
         </p>
       </details>
     </div>

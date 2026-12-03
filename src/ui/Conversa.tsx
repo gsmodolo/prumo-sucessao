@@ -23,7 +23,7 @@ const ABRIR: Record<TelaDaAjuda, string> = {
   versoes: "Abrir o plano",
   cartorio: "Abrir o cartório",
   auditoria: "Abrir a auditoria",
-  provas: "Abrir as provas",
+  provas: "Abrir os testes",
   parte: "Abrir a sua página",
 };
 

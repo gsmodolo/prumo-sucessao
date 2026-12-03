@@ -1,24 +1,30 @@
-// Como a aba "Provas" escreve o resultado de uma rodada. Só texto a partir dos números: nenhuma regra aqui.
+// Como a aba "Testes" escreve o resultado de uma rodada. Só texto a partir dos números: nenhuma regra aqui.
+// No código, as três checagens são as invariantes 6, 4 e 13; na tela, são o que nunca pode acontecer com um pagamento.
 import { type Resumo, iguais } from "../provas";
 import { dataPorExtenso } from "./formato";
 
 export const numero = (n: number) => n.toLocaleString("pt-BR");
 const plural = (n: number, um: string, varios: string) => `${numero(n)} ${n === 1 ? um : varios}`;
 
-/** A resposta em uma frase, com os números que vão em seminegrito. */
-export function fraseDasProvas(r: Resumo, total: number): { resumo: string; dados: string[] } {
+/** A resposta em uma frase, com os números que vão em seminegrito, e o que ela quer dizer. */
+export function fraseDasProvas(r: Resumo, total: number): { resumo: string; dados: string[]; detalhe: string } {
   if (r.casos < total) {
     const feitos = `${numero(r.casos)} de ${numero(total)}`;
-    return { resumo: `Conferindo ${feitos} famílias inventadas.`, dados: [feitos] };
+    return { resumo: `Testando ${feitos} inventários.`, dados: [feitos], detalhe: "" };
   }
-  const familias = plural(total, "família inventada", "famílias inventadas");
-  const quebrados = r.marcas.filter((m) => m === "falha").length;
-  if (quebrados > 0) {
-    const falharam = plural(quebrados, "falhou", "falharam");
-    return { resumo: `Em ${familias}, ${falharam} numa garantia.`, dados: [familias, falharam] };
+  const testados = plural(total, "inventário testado", "inventários testados");
+  const errados = r.marcas.filter((m) => m === "falha").length;
+  if (errados > 0) {
+    const comErro = plural(errados, "pagamento errado", "pagamentos errados");
+    return { resumo: `${testados}. ${comErro}.`, dados: [testados, comErro], detalhe: "O primeiro erro está descrito abaixo." };
   }
-  const pagos = plural(r.executados, "chegou ao pagamento", "chegaram ao pagamento");
-  return { resumo: `Em ${familias}, nenhuma garantia falhou. ${pagos}.`, dados: [familias, pagos] };
+  const parados = total - r.executados;
+  const pagos = plural(r.executados, "terminou pago", "terminaram pagos");
+  const resto =
+    parados === 0
+      ? ""
+      : ` ${parados === 1 ? "O outro parou" : `Os outros ${numero(parados)} pararam`} antes, por revogação, negativa, contestação ou passo que faltou.`;
+  return { resumo: `${testados}. Nenhum pagamento errado.`, dados: [testados, "Nenhum pagamento errado"], detalhe: `${pagos}.${resto}` };
 }
 
 export interface Garantia {
@@ -28,26 +34,26 @@ export interface Garantia {
   medida: string;
 }
 
-/** As três garantias, ditas para quem não é técnico, com o que esta rodada mediu. */
+/** O que nunca pode acontecer com um pagamento, dito para quem não é técnico, com o que esta rodada mediu. */
 export function garantias(r: Resumo): Garantia[] {
   return [
     {
       invariante: "6",
-      titulo: "Paga o que foi simulado",
-      explicacao: "O cartório paga a simulação do dia do óbito. Uma regra nova, que vale depois, não muda o inventário.",
-      medida: `${plural(r.executados, "pagamento conferido", "pagamentos conferidos")} contra a simulação. Em ${numero(r.regraNovaIgnorada)}, uma regra nova mudaria a conta e ficou de fora.`,
+      titulo: "Pagar diferente do simulado",
+      explicacao: "O cartório paga a simulação do dia do óbito. Uma regra que muda depois não mexe no inventário.",
+      medida: `${plural(r.executados, "pagamento comparado", "pagamentos comparados")} com a simulação, ao centavo. Em ${numero(r.regraNovaIgnorada)}, uma regra mudou depois do óbito e o pagamento seguiu a do dia do óbito.`,
     },
     {
       invariante: "4",
-      titulo: "Um pagamento por inventário",
-      explicacao: "O pagamento é pedido mais de uma vez, e os outros passos chegam em qualquer ordem. Só um pedido passa.",
+      titulo: "Pagar duas vezes",
+      explicacao: "Cada inventário recebe dois pedidos de pagamento ou mais, misturados com os outros passos. Só um pode passar.",
       medida: `${plural(r.pedidosDeExecucao, "pedido de pagamento", "pedidos de pagamento")}, ${plural(r.executados, "aceito", "aceitos")}, nunca dois no mesmo inventário.`,
     },
     {
       invariante: "13",
-      titulo: "Nada é pago fora das regras",
-      explicacao: "Nada sai antes da verificação, do prazo para contestar e dos pareceres. O dinheiro vai para quem o plano ou a regra indica.",
-      medida: `${plural(r.transferencias, "transferência conferida", "transferências conferidas")} ao centavo, contra as regras do arquivo.`,
+      titulo: "Pagar fora das regras",
+      explicacao: "Nada sai sem certidão conferida, confirmações, prazo para contestar e parecer. Cada valor vai para quem o plano ou a regra indica.",
+      medida: `${plural(r.transferencias, "transferência conferida", "transferências conferidas")} ao centavo, contra o arquivo de regras.`,
     },
   ];
 }
@@ -72,7 +78,7 @@ export function descreverExemplo(r: Resumo): { rotulo: string; valor: string }[]
   ];
   if (regraNova && x.regraNovaMudaria) {
     linhas.push({
-      rotulo: "Regra nova",
+      rotulo: "Regra que mudou",
       valor: `${regraNova.id}, versão ${regraNova.versao}, vale desde ${dataPorExtenso(regraNova.vigenteDesde)}. Ficou de fora, porque o óbito foi em ${dataPorExtenso(x.caso.abertoEm)}`,
     });
   }
