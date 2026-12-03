@@ -1,7 +1,8 @@
-// A entrada: as cinco contas da história, penduradas no fio de prumo na ordem em que a herança acontece. A assessora
-// vem destacada, porque é por ela que a demonstração começa; as outras são uma linha cada.
+// A entrada: as cinco contas da história, penduradas no fio de prumo na ordem em que a herança acontece. Uma conta
+// fica aberta (em branco, com o botão Entrar): de início a assessora, por onde a demonstração começa. Tocar em outro
+// nome abre aquele e fecha o anterior; o foco vai para a conta aberta, e Enter entra.
 // Entrar é seguir um link, sem senha nem cadastro (checklist 9.2-A). O peso fica em quem recebe.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import lina from "./imagens/lina-ola.png";
 import { Marca } from "./Marca";
 import { AVISO_REINICIO } from "./MenuDaConta";
@@ -30,8 +31,13 @@ const Peso = () => (
 
 export function Entrada() {
   const [reiniciada] = useState(lerAvisoDeReinicio);
-  const assessora = contaDe("assessor");
-  const outras = CONTAS.filter((c) => c !== assessora);
+  // A conta aberta: começa na assessora; tocar em outro nome abre aquele e fecha o anterior.
+  const [escolhida, escolher] = useState(contaDe("assessor").id);
+  const aberta = useRef<HTMLAnchorElement>(null);
+  const [mudou, marcarMudanca] = useState(false);
+  useEffect(() => {
+    if (mudou) aberta.current?.focus();
+  }, [escolhida, mudou]);
 
   return (
     <div className="portal">
@@ -62,24 +68,35 @@ export function Entrada() {
             </p>
           )}
 
-          <a className="principal" href={assessora.href}>
-            <span className="principal__nome">{assessora.nome}</span>
-            <span className="principal__faz">
-              {assessora.papel}. {assessora.faz}.
-            </span>
-            <span className="principal__entrar">Entrar</span>
-          </a>
-
-          <h3 className="portal__outras">Ou entre como</h3>
-          <ul className="outras">
-            {outras.map((c) => (
-              <li key={c.id}>
-                <a className="outra" href={c.href}>
-                  <span className="outra__nome">{c.nome}</span>
-                  {c.papel && <span className="outra__papel">{c.papel}</span>}
-                </a>
-              </li>
-            ))}
+          <ul className="contas">
+            {CONTAS.map((c) =>
+              c.id === escolhida ? (
+                <li key={c.id}>
+                  <a ref={aberta} className="principal" href={c.href}>
+                    <span className="principal__nome">{c.nome}</span>
+                    <span className="principal__faz">
+                      {c.papel && `${c.papel}. `}
+                      {c.faz}.
+                    </span>
+                    <span className="principal__entrar">Entrar</span>
+                  </a>
+                </li>
+              ) : (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    className="outra"
+                    onClick={() => {
+                      escolher(c.id);
+                      marcarMudanca(true);
+                    }}
+                  >
+                    <span className="outra__nome">{c.nome}</span>
+                    {c.papel && <span className="outra__papel">{c.papel}</span>}
+                  </button>
+                </li>
+              ),
+            )}
           </ul>
         </main>
       </div>
