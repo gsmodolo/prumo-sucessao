@@ -41,7 +41,7 @@ export function guiaDe(chave: string): GuiaDaTela | null {
 const CARTORIO_VERIFICACAO: PassoDoGuia = {
   alvo: ["#caso-verificacao"],
   titulo: "Verificação",
-  texto: "A certidão é conferida no registro civil. Quem pede faz a biometria, e 2 de 3 pessoas de confiança confirmam. Quem herda não confirma.",
+  texto: "A certidão é conferida no registro civil, quem pede faz a biometria, e 2 de 3 pessoas de confiança confirmam. Nenhum herdeiro confirma, para ninguém liberar a própria herança.",
 };
 
 export const GUIAS: Record<string, GuiaDaTela> = {
@@ -62,9 +62,9 @@ export const GUIAS: Record<string, GuiaDaTela> = {
         texto: "Carlos Rivera é o cliente. A história vai do plano ao pagamento.",
         lista: [
           "Renata simula a herança e ajusta o plano.",
-          "Carlos falta, e o filho Bruno abre o inventário.",
+          "Carlos falece, e o filho Bruno abre o inventário.",
           "Marta confirma o falecimento. Renato pede uma parte pelo edital.",
-          "O analista do cartório confere e aprova cada país.",
+          "O analista do cartório confere tudo e aprova o pagamento.",
           "Ana, a herdeira, prova quem é e vê a parte dela.",
         ],
       },
@@ -112,7 +112,7 @@ export const GUIAS: Record<string, GuiaDaTela> = {
       {
         alvo: [".leis__entrada", ".leis__proposta"],
         titulo: "Lei nova",
-        texto: "Cole o texto da lei ou use o exemplo do país C. A IA propõe as regras, e só vale o que está escrito no texto.",
+        texto: "Cole o texto da lei ou use o exemplo do país C. A IA transforma o texto em regras, e só aceita o que está escrito na lei.",
       },
       {
         alvo: [".leis__muda"],
@@ -240,7 +240,7 @@ export const GUIAS: Record<string, GuiaDaTela> = {
       {
         alvo: ["#caso-titulo"],
         titulo: "O inventário",
-        texto: "Quando o titular falta, o inventário corre nesta aba. O cartório paga o plano que a assessora simulou.",
+        texto: "Quando o titular falece, o inventário anda por esta aba. No fim, cada herdeiro recebe o que a assessora simulou.",
       },
       {
         alvo: ["#painel-cartorio .caso-vazio .alavanca--forte"],
@@ -327,7 +327,7 @@ export const GUIAS: Record<string, GuiaDaTela> = {
       {
         alvo: ["#caso-saida"],
         titulo: "Pagamento",
-        texto: "Operações paga a simulação do dia do óbito, uma vez só.",
+        texto: "A equipe de Operações paga uma única vez, exatamente como na simulação do dia do óbito.",
       },
     ],
     proximo: { rotulo: "Ver a auditoria", aba: "auditoria", chave: "analista:auditoria" },
@@ -391,12 +391,12 @@ export const GUIAS: Record<string, GuiaDaTela> = {
       {
         alvo: [".provas__frase"],
         titulo: "O resultado",
-        texto: "O computador inventa 1.000 inventários, com erros de propósito, e confere cada pagamento.",
+        texto: "O computador cria 1.000 inventários com armadilhas, como certidão falsa, e confere cada pagamento.",
       },
       {
         alvo: [".tapete"],
         titulo: "Um traço por inventário",
-        texto: "Alto terminou pago. Baixo parou antes: revogado, negado, contestado ou com um passo faltando.",
+        texto: "Traço alto é inventário pago. Traço baixo parou antes, como devia: pedido negado, contestação ou etapa faltando.",
       },
       {
         alvo: ["#provas-garantias"],

@@ -199,7 +199,7 @@ export default function Provas({ ativo }: { ativo: boolean }) {
           </dl>
         </section>
       )}
-      <p className="laudo">O teste mostra que o cartório segue as regras. Se a regra é justa, quem decide é uma pessoa.</p>
+      <p className="laudo">O teste mostra que o cartório cumpre as regras à risca. Decidir se uma regra é justa continua com as pessoas.</p>
       <p className="laudo">Inventários, pessoas e regras deste teste são FICTÍCIOS.</p>
       <details className="recolhido laudo provas__tecnico">
         <summary>Detalhe técnico</summary>

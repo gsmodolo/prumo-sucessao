@@ -158,28 +158,32 @@ const emVigor = (c: ContextoDaAjuda, citacoes: readonly Citacao[]): Regra[] =>
 
 const pedir = (rotulo: string, tema: TemaDaAjuda, pessoaId: string | null = null): SugestaoDaAjuda => ({ rotulo, pedido: { tema, pessoaId, regraId: null, recado: null } });
 
-const prazoECusto = (p: Parte) => `em até ${prazoPorExtenso(p.ateMeses)}, ${p.custo.max === 0 ? "sem custo" : `com custo de ${faixaDeReais(p.custo)}`}`;
+/** O custo da simulação é imposto de transmissão e custas do inventário (regra A-2): a tela diz o que ele é. */
+const custos = (p: Parte) => (p.custo.max === 0 ? "Não há impostos nem custas." : `Os impostos e as custas somam de ${faixaDeReais(p.custo)}.`);
 
 function daPessoa(c: ContextoDaAjuda, pessoaId: string | null): Corpo {
-  if (c.papel === "confirmador" || c.papel === "analista") return { texto: "Esta conta não mostra o que cada um recebe." };
+  if (c.papel === "confirmador" || c.papel === "analista") return { texto: "Quanto cada um recebe fica só com a família e a assessora. Por aqui, eu explico como o inventário anda." };
   if (c.papel === "herdeiro") {
     const p = c.partes[0];
-    if (!p) return { texto: c.temSimulacao ? "Nada cabe a você neste inventário." : "A sua parte aparece depois do aviso e de você provar quem é.", ir: "parte" };
-    const corpo = `Pelo plano, a sua parte é de ${reais(p.valor)}. Num inventário de verdade, chega ${prazoECusto(p)}. ${p.pendencias.join(" ")}`.trim();
-    return { texto: pessoaId !== p.pessoaId ? `Aqui eu mostro só a sua parte. ${corpo}` : corpo, regras: emVigor(c, p.regras), ir: "parte" };
+    if (!p) return { texto: c.temSimulacao ? "Neste inventário, não há uma parte para você." : "A sua parte aparece aqui depois que você provar quem é.", ir: "parte" };
+    const corpo = `Pelo plano, a sua parte é de ${reais(p.valor)}. Num inventário de verdade, ela chega em até ${prazoPorExtenso(p.ateMeses)}. ${custos(p)} ${p.pendencias.join(" ")}`.trim();
+    return { texto: pessoaId !== p.pessoaId ? `A parte dos outros herdeiros eu não mostro, só a sua. ${corpo}` : corpo, regras: emVigor(c, p.regras), ir: "parte" };
   }
   const pessoa = c.pessoas.find((p) => p.id === pessoaId);
   if (!pessoa) {
     return { texto: "De quem você quer saber?", sugestoes: c.pessoas.filter((p) => p.id !== c.titularId).map((p) => pedir(p.nome, "pessoa", p.id)) };
   }
-  if (pessoa.id === c.titularId) return { texto: `${pessoa.nome} é titular. A simulação mostra o que os herdeiros receberiam.`, ir: "ensaio" };
-  if (!c.temSimulacao) return { texto: "Não deu para simular esta família. A aba E se fosse hoje? diz o que falta.", ir: "ensaio" };
+  if (pessoa.id === c.titularId) return { texto: `${pessoa.nome} é titular, quem deixa a herança. A simulação mostra o que cada herdeiro receberia.`, ir: "ensaio" };
+  if (!c.temSimulacao) return { texto: "Ainda não dá para simular esta família. A aba E se fosse hoje? diz o que falta preencher.", ir: "ensaio" };
   const p = c.partes.find((x) => x.pessoaId === pessoa.id);
   const onde = c.familia ? `Na família ${c.familia}, ` : "";
   const condicao = c.semPlano ? (onde ? "sem plano, " : "Sem plano, ") : "";
-  if (!p) return { texto: `${onde}${condicao}${pessoa.nome} não recebe.`, ir: "ensaio" };
-  const pendencias = p.pendencias.length > 0 ? p.pendencias.join(" ") : "Nenhuma pendência.";
-  return { texto: `${onde}${condicao}${pessoa.nome} recebe ${reais(p.valor)} ${prazoECusto(p)}. ${pendencias}`, regras: emVigor(c, p.regras), ir: "ensaio" };
+  if (!p) return { texto: `${onde}${condicao}${pessoa.nome} não recebe nada.`, ir: "ensaio" };
+  // Quem atrasa pergunta "por quê": o motivo vem logo depois do valor, antes do custo.
+  const prazo = `${p.atrasa ? ", mas só" : ""} em até ${prazoPorExtenso(p.ateMeses)}`;
+  const pendencias = p.pendencias.length > 0 ? p.pendencias.join(" ") : "Não há pendência.";
+  const frases = p.atrasa ? [pendencias, custos(p)] : [custos(p), pendencias];
+  return { texto: `${onde}${condicao}${pessoa.nome} recebe ${reais(p.valor)}${prazo}. ${frases.join(" ")}`, regras: emVigor(c, p.regras), ir: "ensaio" };
 }
 
 function doTema(tema: TemaDaAjuda, p: PedidoDeAjuda, c: ContextoDaAjuda): Corpo {
@@ -192,53 +196,57 @@ function doTema(tema: TemaDaAjuda, p: PedidoDeAjuda, c: ContextoDaAjuda): Corpo 
   switch (tema) {
     case "cadastrar-familia":
       return assessora
-        ? { texto: "Em Nova família, cole o que você anotou ou preencha à mão. Confira pessoas e bens. O plano pode ficar para depois.", ir: "nova-familia" }
+        ? { texto: "Em Nova família, cole as suas anotações sobre o cliente ou preencha à mão. Você confere pessoas e bens antes de salvar. O plano pode ficar para depois.", ir: "nova-familia" }
         : { texto: `Quem cadastra uma família é ${quem}.` };
     case "simulacao":
-      if (daFamilia) return { texto: "A aba E se fosse hoje? mostra o que cada herdeiro receberia e em quanto tempo. A conta usa a família, o plano e as regras em vigor.", ir: "ensaio" };
+      if (daFamilia) {
+        const titular = c.pessoas.find((x) => x.id === c.titularId)?.nome;
+        const quem = c.papel === "titular" ? "você faltasse" : `${titular ?? "quem deixa a herança"} faltasse`;
+        return { texto: `Mostra o que cada herdeiro receberia se ${quem} hoje, em quanto tempo e com que custo. A conta junta a família, o plano e as regras de cada país.`, ir: "ensaio" };
+      }
       return c.papel === "herdeiro"
-        ? { texto: "A simulação diz o que cada herdeiro receberia e em quanto tempo. O valor da sua página vem dela.", ir: "parte" }
-        : { texto: "A simulação diz o que cada herdeiro receberia e em quanto tempo. Ela fica com a assessora e o titular." };
+        ? { texto: "A simulação calcula o que cada herdeiro recebe e em quanto tempo. O valor da sua página sai dela, e o pagamento segue a mesma conta.", ir: "parte" }
+        : { texto: "A simulação calcula o que cada herdeiro recebe e em quanto tempo. Só a assessora e o titular a veem." };
     case "versao":
       return daFamilia
-        ? { texto: "Na aba Plano, faça o ajuste e salve uma versão nova. A anterior continua guardada. Com o inventário aberto, o plano não muda.", ir: "versoes" }
-        : { texto: "O plano fica com a assessora e o titular. Com o inventário aberto, ele não muda." };
+        ? { texto: "Na aba Plano, resolva o que falta e salve uma versão nova. A anterior fica guardada. Depois que o inventário abre, o plano fica travado.", ir: "versoes" }
+        : { texto: "Quem mexe no plano são a assessora e o titular. Depois que o inventário abre, o plano fica travado." };
     case "lei":
       return assessora
-        ? { texto: "Na aba Leis da carteira, cole o texto da lei. Você vê quem muda, e nada vale antes de alguém aprovar.", ir: "leis" }
+        ? { texto: "Na aba Leis, cole o texto da lei nova. Antes de aprovar, você vê quais herdeiros passam a demorar ou pagar mais. Nada muda até alguém aprovar.", ir: "leis" }
         : { texto: `Quem confere e aprova uma lei nova é ${quem}.` };
     case "mudanca":
-      if (assessora) return { texto: "Na aba Mudanças, cole a anotação da reunião. A simulação só muda depois que você confirma.", ir: "sinais" };
-      return { texto: c.papel === "titular" ? `Conte a ${quem}. A simulação muda quando ela confirmar.` : `Quem confirma uma mudança na família é ${quem}.` };
+      if (assessora) return { texto: "Na aba Mudanças, cole a anotação da reunião. A IA aponta o que pode ter mudado na família, e a simulação só muda quando você confirma.", ir: "sinais" };
+      return { texto: c.papel === "titular" ? `Conte a ${quem}. Quando ela confirmar, a simulação já mostra a mudança.` : `Quem confirma uma mudança na família é ${quem}.` };
     case "confirmacoes": {
-      if (!verificacao) return { texto: "Pessoas de confiança confirmam o óbito. O número sai da regra do país.", ir: processo };
+      if (!verificacao) return { texto: "Pessoas de confiança confirmam o falecimento. Quantas precisam confirmar depende da regra do país.", ir: processo };
       const { confirmacoesExigidas: n, confirmadores: de } = verificacao.efeito;
-      const exigidas = n === de ? `As ${de} pessoas de confiança precisam confirmar o óbito.` : `${n} das ${de} pessoas de confiança precisam confirmar o óbito.`;
-      const certidao = `A certidão de óbito é conferida no ${verificacao.efeito.fonte}.`;
-      return { texto: `${certidao} ${exigidas} A mesma pessoa conta uma vez, e quem abriu o inventário não confirma.`, regras: [verificacao], ir: processo };
+      const exigidas = n === de ? `Depois, as ${de} pessoas de confiança confirmam o falecimento.` : `Depois, ${n} das ${de} pessoas de confiança confirmam o falecimento.`;
+      const certidao = `Primeiro, a certidão de óbito é conferida no ${verificacao.efeito.fonte}.`;
+      return { texto: `${certidao} ${exigidas} Quem pediu o inventário não confirma, e ninguém confirma duas vezes. Assim, ninguém abre um inventário sozinho.`, regras: [verificacao], ir: processo };
     }
     case "contestar": {
       const prazo = verificacao ? `, por ${verificacao.efeito.prazoContestacaoDias} dias` : "";
-      return { texto: `Depois da verificação, qualquer interessado pode contestar${prazo}. O pagamento para até o analista decidir.`, regras: verificacao ? [verificacao] : [], ir: processo };
+      return { texto: `Depois que o falecimento é confirmado, quem se achar prejudicado pode contestar${prazo}, inclusive quem não foi avisado. Enquanto houver pedido aberto, nada é pago, e o analista do cartório decide.`, regras: verificacao ? [verificacao] : [], ir: processo };
     }
     case "portabilidade-resgate":
       return {
-        texto: "Manter o investimento: a parte continua aplicada, agora no nome do herdeiro, sem custo. Receber em dinheiro: o investimento é vendido, e o país onde ele está cobra um custo, conforme a regra.",
+        texto: "Há dois jeitos de receber. Mantendo o investimento, a parte continua aplicada, só que no nome do herdeiro, e não paga taxa. Recebendo em dinheiro, o investimento é vendido, e o país onde ele está cobra uma taxa pela venda.",
         regras: c.papel === "herdeiro" ? c.regras.filter((r) => r.efeito.tipo === "penalidade-de-resgate") : doEfeito(c, "penalidade-de-resgate"),
         ir: processo,
       };
     case "pagamento":
-      return { texto: "Operações paga depois da verificação, do prazo para contestar e dos pareceres. Cada inventário paga uma vez só.", ir: processo };
+      return { texto: "O pagamento sai depois que o falecimento é confirmado, o prazo para contestar acaba e cada país dá o seu parecer. Quem paga é a equipe de Operações, uma única vez por inventário.", ir: processo };
     case "auditoria":
       return c.telas.includes("auditoria")
-        ? { texto: "A aba Auditoria mostra quem fez cada ação e quando. Um registro alterado aparece na conferência.", ir: "auditoria" }
-        : { texto: "Cada ação do inventário fica registrada, com quem fez e quando. O analista confere." };
+        ? { texto: "A aba Auditoria guarda cada passo do inventário, com quem fez e quando. Se alguém mexer num registro antigo, a conferência acusa na hora.", ir: "auditoria" }
+        : { texto: "Cada passo do inventário fica registrado, com quem fez e quando. Se alguém mexer num registro antigo, a conferência acusa." };
     case "provas":
       return c.telas.includes("provas")
-        ? { texto: "A aba Testes inventa 1.000 inventários, com erros de propósito, e confere que nenhum pagamento sai errado.", ir: "provas" }
-        : { texto: "O teste inventa 1.000 inventários, com erros de propósito, e confere que nenhum pagamento sai errado. Ele abre na conta da assessora." };
+        ? { texto: "A aba Testes cria 1.000 inventários com armadilhas, como certidão falsa e pagamento pedido duas vezes, e confere que nenhum pagamento sai errado.", ir: "provas" }
+        : { texto: "O teste cria 1.000 inventários com armadilhas, como certidão falsa e pagamento pedido duas vezes, e confere que nenhum pagamento sai errado. Ele fica na conta da assessora." };
     case "ficticio":
-      return { texto: "Pessoas, valores, países e leis são fictícios. Nenhuma regra daqui descreve a lei de um país real." };
+      return { texto: "São fictícias, como o desafio pede. A lógica segue o direito de verdade, mas os países, os números e as pessoas são inventados. Em cada regra, De onde vem mostra o que a inspirou." };
     case "pessoa":
       return daPessoa(c, p.pessoaId);
     case "regra": {
@@ -246,7 +254,7 @@ function doTema(tema: TemaDaAjuda, p: PedidoDeAjuda, c: ContextoDaAjuda): Corpo 
       return r ? { texto: `${r.titulo}, regra do país ${r.pais}.`, regras: [r] } : { texto: "Não achei essa regra entre as que esta conta mostra." };
     }
     case "trocar-conta":
-      return { texto: "O menu com o nome da conta, no alto da tela, troca de conta, reinicia a demonstração e sai." };
+      return { texto: "Toque no nome da conta, no alto da tela. Ali você troca de conta ou recomeça a demonstração." };
   }
 }
 
@@ -255,15 +263,16 @@ export function responder(p: PedidoDeAjuda, c: ContextoDaAjuda): RespostaDaAjuda
   const montar = ({ texto, regras = [], ir, sugestoes = [] }: Corpo): RespostaDaAjuda => ({ texto, regras, ir: ir && c.telas.includes(ir) ? ir : undefined, sugestoes });
   if (p.recado === "conselho") {
     const ir = c.telas.includes("ensaio") ? "ensaio" : c.telas.includes("parte") ? "parte" : undefined;
-    return montar({ texto: ir ? "Não dou conselho. Posso mostrar o que a simulação diz." : "Não dou conselho. Posso explicar como o inventário anda.", ir });
+    const decide = c.papel === "assessor" ? "" : ": a decisão é de vocês, com a assessora";
+    return montar({ texto: ir ? `Conselho eu não dou${decide}. Posso mostrar o que a simulação diz.` : `Conselho eu não dou${decide}. Posso explicar como o inventário anda.`, ir });
   }
   if (p.recado === "acao") {
     const ir = p.tema ? montar(doTema(p.tema, p, c)).ir : undefined;
-    return montar({ texto: ir ? "Isso só a pessoa responsável faz. Abro a tela para você?" : "Isso só a pessoa responsável faz.", ir });
+    return montar({ texto: ir ? "Isso eu não faço por você: só a pessoa responsável pode. Posso abrir a tela onde isso acontece." : "Isso eu não faço por você: só a pessoa responsável pode.", ir });
   }
   if (p.recado === "fora" || p.tema === null) {
-    const ajuda = c.papel === "assessor" ? "Posso explicar a simulação, as regras e as telas." : `${c.assessora}, a assessora, pode ajudar.`;
-    return montar({ texto: `Essa eu não sei. ${ajuda}`, sugestoes: sugestoesDaAjuda(c, c.telas[0]!) });
+    const ajuda = c.papel === "assessor" ? "Sei explicar a simulação, as regras e cada tela." : `Para isso, fale com ${c.assessora}, a assessora.`;
+    return montar({ texto: `Essa eu não sei, e não vou inventar. ${ajuda}`, sugestoes: sugestoesDaAjuda(c, c.telas[0]!) });
   }
   return montar(doTema(p.tema, p, c));
 }

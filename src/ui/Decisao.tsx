@@ -250,7 +250,7 @@ function SaidaDoCaso({
         <p className="secao__nota">
           {executado
             ? `Pago em ${dataPorExtenso(executado.data)}, por ${nomeDe(executado.por)}`
-            : "Manter o investimento (portabilidade): a parte continua aplicada, agora no nome do herdeiro, sem custo. Receber em dinheiro (resgate): o investimento é vendido, e o país onde ele está cobra um custo."}
+            : "Manter o investimento (portabilidade): a parte continua aplicada, agora no nome do herdeiro, sem taxa. Receber em dinheiro (resgate): o investimento é vendido, e o país onde ele está cobra uma taxa pela venda."}
         </p>
       </div>
 
@@ -283,7 +283,7 @@ function SaidaDoCaso({
               </th>
               <th scope="col">Como recebe</th>
               <th scope="col" className="num">
-                Custo
+                Taxa de venda
               </th>
               <th scope="col" className="num">
                 Recebe
@@ -300,12 +300,13 @@ function SaidaDoCaso({
                   <td className="num">{dinheiro(s.posicao)}</td>
                   <td>
                     {executado || !podeExecutar ? (
-                      s.tipo === "resgate" ? "Receber em dinheiro" : "Manter o investimento"
+                      s.tipo === "resgate" ? "Receber em dinheiro" : bem(s.bemId).tipo === "imovel" ? "Receber o imóvel" : "Manter o investimento"
                     ) : podeResgatar(s) ? (
                       <Escolha saida={s} rotulo={`${nomeDe(s.herdeiroId)}, ${bem(s.bemId).descricao.toLowerCase()}`} />
                     ) : (
                       <span className="saida__so">
-                        Manter o investimento<span className="saida__motivo">sem receber em dinheiro no país {s.pais}</span>
+                        {bem(s.bemId).tipo === "imovel" ? "Receber o imóvel" : "Manter o investimento"}
+                        <span className="saida__motivo">{bem(s.bemId).tipo === "imovel" ? "passa para o nome de quem herda" : `sem receber em dinheiro no país ${s.pais}`}</span>
                       </span>
                     )}
                   </td>

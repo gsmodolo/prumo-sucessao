@@ -210,7 +210,7 @@ function Regua({
     <section className={outro !== null ? "regua regua--comparando" : "regua"} aria-labelledby="titulo-regua" style={varsDaRegua}>
       <div className="secao__topo">
         <h2 id="titulo-regua">Quem recebe</h2>
-        <p className="secao__nota">Toque num nome para ver o detalhe.</p>
+        <p className="secao__nota">O custo soma imposto de transmissão e custas. Toque num nome para ver o detalhe.</p>
       </div>
 
       <div className="regua__quadro">

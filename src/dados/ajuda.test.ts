@@ -48,17 +48,17 @@ describe("a ajuda responde pela pessoa, com a conta do motor", () => {
   it("quanto, quando e por que atrasa, com a regra à vista", () => {
     const r = responder(pedido({ tema: "pessoa", pessoaId: "ana" }), ctx("assessor"));
     expect(r.texto).toBe(
-      "Ana recebe R$ 525 mil em até 18 meses, com custo de R$ 47 mil a R$ 79 mil. Ana mora no país B e não tem representante local. Sem ele, essa parte da herança fica parada.",
+      "Ana recebe R$ 525 mil, mas só em até 18 meses. Ana mora no país B e não tem representante local. Sem ele, essa parte da herança fica parada. Os impostos e as custas somam de R$ 47 mil a R$ 79 mil.",
     );
     expect(r.regras.map((x) => x.id)).toEqual(["B-3"]);
     expect(r.ir).toBe("ensaio");
   });
 
   it("quem não tem pendência, o titular e quem fica sem receber", () => {
-    expect(responder(pedido({ tema: "pessoa", pessoaId: "bruno" }), ctx("assessor")).texto).toMatch(/^Bruno recebe R\$ 525 mil em até 1 ano, .* Nenhuma pendência\.$/);
-    expect(responder(pedido({ tema: "pessoa", pessoaId: "carlos" }), ctx("titular")).texto).toBe("Carlos é titular. A simulação mostra o que os herdeiros receberiam.");
+    expect(responder(pedido({ tema: "pessoa", pessoaId: "bruno" }), ctx("assessor")).texto).toMatch(/^Bruno recebe R\$ 525 mil em até 1 ano\. Os impostos e as custas somam de .* Não há pendência\.$/);
+    expect(responder(pedido({ tema: "pessoa", pessoaId: "carlos" }), ctx("titular")).texto).toBe("Carlos é titular, quem deixa a herança. A simulação mostra o que cada herdeiro receberia.");
     const semPlano = ensaiar(familiaRivera, null, regrasDemo, HOJE);
-    expect(responder(pedido({ tema: "pessoa", pessoaId: "sofia" }), ctx("assessor", { ensaio: semPlano })).texto).toBe("Sem plano, Sofia não recebe.");
+    expect(responder(pedido({ tema: "pessoa", pessoaId: "sofia" }), ctx("assessor", { ensaio: semPlano })).texto).toBe("Sem plano, Sofia não recebe nada.");
   });
 
   it("sem dizer quem, pergunta de quem e oferece os herdeiros", () => {
@@ -74,14 +74,14 @@ describe("a ajuda responde pela pessoa, com a conta do motor", () => {
   it("a herdeira lê a própria parte; sobre outra pessoa, só a dela", () => {
     const r = responder(pedido({ tema: "pessoa", pessoaId: "ana" }), ctx("herdeiro"));
     expect(r.texto).toBe(
-      "Pelo plano, a sua parte é de R$ 525 mil. Num inventário de verdade, chega em até 18 meses, com custo de R$ 47 mil a R$ 79 mil. Falta um representante local no país onde você mora.",
+      "Pelo plano, a sua parte é de R$ 525 mil. Num inventário de verdade, ela chega em até 18 meses. Os impostos e as custas somam de R$ 47 mil a R$ 79 mil. Falta um representante local no país onde você mora.",
     );
     expect(r.regras.map((x) => x.id)).toEqual(["B-3"]);
-    expect(responder(pedido({ tema: "pessoa", pessoaId: "bruno" }), ctx("herdeiro")).texto).toBe(`Aqui eu mostro só a sua parte. ${r.texto}`);
+    expect(responder(pedido({ tema: "pessoa", pessoaId: "bruno" }), ctx("herdeiro")).texto).toBe(`A parte dos outros herdeiros eu não mostro, só a sua. ${r.texto}`);
     // A conta dela nem conhece o id de outra pessoa: a pergunta chega sem ninguém, e a resposta diz que é a parte dela.
-    expect(responder(pedido({ tema: "pessoa" }), ctx("herdeiro")).texto).toBe(`Aqui eu mostro só a sua parte. ${r.texto}`);
+    expect(responder(pedido({ tema: "pessoa" }), ctx("herdeiro")).texto).toBe(`A parte dos outros herdeiros eu não mostro, só a sua. ${r.texto}`);
     expect(responder(sugestoesDaAjuda(ctx("herdeiro"), "parte")[0]!.pedido, ctx("herdeiro")).texto).toBe(r.texto);
-    expect(responder(pedido({ tema: "pessoa" }), ctx("herdeiro", { ensaio: null })).texto).toBe("A sua parte aparece depois do aviso e de você provar quem é.");
+    expect(responder(pedido({ tema: "pessoa" }), ctx("herdeiro", { ensaio: null })).texto).toBe("A sua parte aparece aqui depois que você provar quem é.");
   });
 });
 
@@ -89,12 +89,12 @@ describe("a ajuda explica o processo com a regra em vigor", () => {
   it("confirmações e prazo para contestar saem da regra, não de um texto fixo", () => {
     const r = responder(pedido({ tema: "confirmacoes" }), ctx("confirmador"));
     expect(r.texto).toMatch(/2 das 3 pessoas de confiança/);
-    expect(r.texto).toMatch(/^A certidão de óbito é conferida no registro civil do país A\./);
+    expect(r.texto).toMatch(/^Primeiro, a certidão de óbito é conferida no registro civil do país A\./);
     expect(r.regras.map((x) => x.id)).toEqual(["A-6"]);
     expect(responder(pedido({ tema: "contestar" }), ctx("analista")).texto).toMatch(/30 dias/);
     const deB = { ...familiaRivera, titular: { ...familiaRivera.titular, residencia: "B" } };
     const b = responder(pedido({ tema: "confirmacoes" }), ctx("analista", { familia: deB }));
-    expect(b.texto).toMatch(/As 3 pessoas de confiança/);
+    expect(b.texto).toMatch(/as 3 pessoas de confiança/);
     expect(b.texto).toMatch(/registro civil do país B/);
     expect(b.regras.map((x) => x.id)).toEqual(["B-6"]);
   });
@@ -107,13 +107,13 @@ describe("a ajuda explica o processo com a regra em vigor", () => {
   });
 
   it("conselho, ação e assunto de fora têm resposta própria", () => {
-    expect(responder(pedido({ recado: "conselho" }), ctx("assessor"))).toMatchObject({ texto: "Não dou conselho. Posso mostrar o que a simulação diz.", ir: "ensaio" });
-    expect(responder(pedido({ recado: "acao", tema: "pagamento" }), ctx("assessor"))).toMatchObject({ texto: "Isso só a pessoa responsável faz. Abro a tela para você?", ir: "cartorio" });
-    expect(responder(pedido({ recado: "acao", tema: "auditoria" }), ctx("confirmador")).texto).toBe("Isso só a pessoa responsável faz.");
+    expect(responder(pedido({ recado: "conselho" }), ctx("assessor"))).toMatchObject({ texto: "Conselho eu não dou. Posso mostrar o que a simulação diz.", ir: "ensaio" });
+    expect(responder(pedido({ recado: "acao", tema: "pagamento" }), ctx("assessor"))).toMatchObject({ texto: "Isso eu não faço por você: só a pessoa responsável pode. Posso abrir a tela onde isso acontece.", ir: "cartorio" });
+    expect(responder(pedido({ recado: "acao", tema: "auditoria" }), ctx("confirmador")).texto).toBe("Isso eu não faço por você: só a pessoa responsável pode.");
     const fora = responder(pedido({ recado: "fora" }), ctx("titular"));
-    expect(fora.texto).toBe("Essa eu não sei. Renata, a assessora, pode ajudar.");
+    expect(fora.texto).toBe("Essa eu não sei, e não vou inventar. Para isso, fale com Renata, a assessora.");
     expect(fora.sugestoes).toHaveLength(3);
-    expect(responder(pedido({}), ctx("assessor")).texto).toBe("Essa eu não sei. Posso explicar a simulação, as regras e as telas.");
+    expect(responder(pedido({}), ctx("assessor")).texto).toBe("Essa eu não sei, e não vou inventar. Sei explicar a simulação, as regras e cada tela.");
   });
 });
 

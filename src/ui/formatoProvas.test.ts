@@ -14,7 +14,7 @@ describe("texto da aba Testes", () => {
   it("sem erro, diz que nenhum pagamento saiu errado e explica por que os outros pararam antes", () => {
     const f = fraseDasProvas(pronto({ executados: 479 }), 1000);
     expect(f.resumo).toBe("1.000 inventários testados. Nenhum pagamento errado.");
-    expect(f.detalhe).toBe("479 terminaram pagos. Os outros 521 pararam antes, por revogação, negativa, contestação ou passo que faltou.");
+    expect(f.detalhe).toBe("479 terminaram pagos. Os outros 521 pararam antes, como deviam: pedido revogado ou negado, contestação aberta ou etapa faltando.");
     for (const d of f.dados) expect(f.resumo).toContain(d);
   });
 
