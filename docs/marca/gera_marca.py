@@ -8,8 +8,8 @@ import sys
 OUT = pathlib.Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
 
-PETROLEO_PROFUNDO = "#0d2e37"
-LARANJA = "#e08a4c"
+PETROLEO_PROFUNDO = "#2c2924"  # carvão (nome antigo mantido; era petróleo até 03/12)
+LARANJA = "#b38b5d"  # bronze (nome antigo mantido; era laranja até 03/12)
 PAPEL = "#ffffff"
 
 
