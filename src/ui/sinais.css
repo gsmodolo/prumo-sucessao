@@ -246,3 +246,15 @@ ul.leitura__recusas {
   color: var(--tinta-3);
   cursor: not-allowed;
 }
+
+.entrada--base {
+  display: grid;
+  gap: 12px;
+  max-width: 68ch;
+}
+.entrada--base p {
+  margin: 0;
+}
+.nota-base {
+  font-weight: 600;
+}

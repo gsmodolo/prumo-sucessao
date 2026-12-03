@@ -4,7 +4,7 @@
 // Função pura: a data entra por parâmetro.
 import type { Familia } from "../cadastro";
 
-export type FonteDoSinal = "suitability" | "reuniao" | "cliente" | "lei";
+export type FonteDoSinal = "suitability" | "reuniao" | "cliente" | "lei" | "base-de-obitos";
 export type TipoDeEvento = "mudanca-de-pais" | "uniao" | "separacao" | "nascimento" | "obito";
 
 /** O que o extrator devolve, ainda sem conferência. */
@@ -106,6 +106,10 @@ function conferir(s: SuspeitaExtraida, texto: string, sinal: SinalRecebido): str
   if (trecho === "" || !texto.includes(trecho)) return "O trecho não aparece no texto recebido.";
   const pessoa = pessoasDe(sinal.familia).find((p) => p.id === s.pessoaId);
   if (!pessoa) return `${s.pessoaId} não está na família.`;
+  // O óbito do titular não entra por aqui: quem abre a sucessão é o cartório.
+  if (s.tipo === "obito" && sinal.fonte === "base-de-obitos" && sinal.familia.titular.id === s.pessoaId) {
+    return `${pessoa.nome} é o titular: o óbito do titular segue pelo cartório, não pela base de óbitos.`;
+  }
   if (s.tipo === "mudanca-de-pais") {
     if (!s.pais) return "A mudança de país precisa dizer para qual país.";
     if (!sinal.paises.includes(s.pais)) return `O país ${s.pais} não tem regras no Prumo.`;
@@ -151,9 +155,10 @@ export function descartarSuspeita(sinais: Sinais, id: string): ResultadoDecisao 
 }
 
 /**
- * Os fatos da família depois dos eventos confirmados, na ordem. Hoje só a mudança de país muda o
- * cadastro sozinha (a residência); união, separação, nascimento e óbito ficam registrados, e a ficha
- * muda pela mão do assessor, porque pedem dados que a anotação não traz.
+ * A família depois dos eventos confirmados, na ordem, só no cadastro: a mudança de país muda a residência.
+ * União, separação e nascimento ficam registrados, e a ficha muda pela mão do assessor, porque pedem dados que
+ * a anotação não traz. O óbito confirmado também muda os fatos, mas junto com o plano: ver `aplicarEventosAosFatos`
+ * (`obitos.ts`), que é o que as telas usam.
  */
 export function aplicarEventos(familia: Familia, eventos: readonly EventoDeVida[]): Familia {
   let f = familia;

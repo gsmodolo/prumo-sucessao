@@ -94,7 +94,7 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
   // Depois de pago, o prazo da simulação não pode parecer o desta página: é o de um inventário de verdade.
   const pago = caso.estado === "executado";
   const falta = r && faltaParaOHerdeiro(r, pago);
-  const instrucoes = instrucoesDoCaso(caso);
+  const instrucoes = instrucoesDoCaso(caso, regras);
   const primeiro = titular.split(" ")[0];
 
   return (

@@ -99,7 +99,8 @@ export function dataPorExtenso(iso: string): string {
 /** O nome de quem está na família, titular incluído. */
 export function nomeNaFamilia(familia: Familia, id: string): string {
   if (id === familia.titular.id) return familia.titular.nome;
-  return familia.pessoas.find((p) => p.id === id)?.nome ?? id;
+  // Quem saiu da família (óbito confirmado) ainda aparece no vínculo de outros: o id, com maiúscula.
+  return familia.pessoas.find((p) => p.id === id)?.nome ?? id.charAt(0).toUpperCase() + id.slice(1);
 }
 
 /** Nomes ditos como se fala: "Helena, Ana e Sofia". */

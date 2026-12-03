@@ -17,9 +17,7 @@ const chave = (tipo: string, herdeiroId: string) => `${tipo}|${herdeiroId}`;
 
 export function checar(familia: Familia, plano: Plano | null, regras: readonly Regra[], data: string): Checagens {
   const hoje = new Set(ensaiar(familia, plano, regras, data).alertas.map((a) => chave(a.tipo, a.herdeiroId)));
-  const partilha = regrasVigentes(regras, data).find(
-    (r) => r.pais === familia.titular.residencia && r.efeito.tipo === "partilha-padrao",
-  );
+  const partilha = partilhaPadraoDe(familia, regras, data);
   // Na frase, as pessoas aparecem pelo primeiro nome, como o assessor fala delas.
   const primeiro = (nome: string) => nome.trim().split(/\s+/)[0] ?? nome;
   const nome = (id: string) => primeiro(familia.pessoas.find((p) => p.id === id)?.nome ?? id);
@@ -35,7 +33,7 @@ export function checar(familia: Familia, plano: Plano | null, regras: readonly R
     const se = `Se ${nome(morto.id)} e ${primeiro(familia.titular.nome)} faltarem juntos`;
     let alertas: Alerta[];
     try {
-      const futuro = semAPessoa(familia, plano, morto.id, partilha);
+      const futuro = retirarPessoa(familia, plano, morto.id, partilha);
       alertas = ensaiar(futuro.familia, futuro.plano, regras, data).alertas;
     } catch (erro) {
       if (!(erro instanceof EnsaioImpossivel) || !partilha) throw erro;
@@ -62,12 +60,17 @@ export function checar(familia: Familia, plano: Plano | null, regras: readonly R
 
 const citar = (r: Regra): Citacao => ({ id: r.id, versao: r.versao });
 
+/** A regra de partilha sem plano do país do titular, vigente na data (a que decide a parte de quem sai). */
+export function partilhaPadraoDe(familia: Familia, regras: readonly Regra[], data: string): Regra | undefined {
+  return regrasVigentes(regras, data).find((r) => r.pais === familia.titular.residencia && r.efeito.tipo === "partilha-padrao");
+}
+
 /**
- * O futuro em que `morto` morre junto com o titular: ele sai da família, dos tutores, dos representantes e das
+ * Os fatos sem `morto`, seja num futuro (morre junto com o titular) ou num óbito confirmado: ele sai da família, dos tutores, dos representantes e das
  * designações, e a parte dele no plano segue a partilha sem plano do país do titular entre os que ficam.
  * Sem cônjuge, companheiro ou filho vivo para receber, o ensaio desse futuro é impossível.
  */
-function semAPessoa(familia: Familia, plano: Plano | null, morto: string, partilha: Regra | undefined) {
+export function retirarPessoa(familia: Familia, plano: Plano | null, morto: string, partilha: Regra | undefined) {
   const vinculos = familia.vinculos.filter((v) => v.pessoaId !== morto);
   const futuro: Familia = {
     ...familia,

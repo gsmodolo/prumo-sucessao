@@ -3,9 +3,10 @@
 import { carregarFamilias, entradaDaCarteira } from "../adaptadores/familias";
 import { carregarHistorico } from "../adaptadores/historico";
 import { carregarSinais } from "../adaptadores/sinais";
-import { dataPlanoRiveraV1, familiaRiveraCadastrada, planoRiveraV1 } from "../dados";
+import { dataPlanoRiveraV1 } from "../dados";
 import { outrasFamiliasDaCarteira } from "../dados/carteira";
-import { type FamiliaNaCarteira, type Historico, type Regra, type Sinais, aplicarEventos } from "../dominio";
+import { fatosDaRivera } from "./fatosDaRivera";
+import { type FamiliaNaCarteira, type Historico, type Regra, type Sinais } from "../dominio";
 
 /**
  * O que a Rivera tem por conferir. Enquanto ninguém leu a anotação da reunião (nenhuma suspeita registrada), ela
@@ -40,6 +41,7 @@ export function entradasDaCarteira(historico: Historico, sinais: Sinais): Famili
  */
 export function lerEntradasDaCarteira(regras: readonly Regra[]): FamiliaNaCarteira[] {
   const sinais = carregarSinais();
-  const historico = carregarHistorico(aplicarEventos(familiaRiveraCadastrada, sinais.eventos), planoRiveraV1, dataPlanoRiveraV1);
+  const partida = fatosDaRivera(sinais.eventos, regras);
+  const historico = carregarHistorico(partida.familia, partida.plano, dataPlanoRiveraV1);
   return [...entradasDaCarteira(historico, sinais), ...carregarFamilias(regras).map(entradaDaCarteira)];
 }
