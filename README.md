@@ -52,7 +52,7 @@ Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda nã
 - [`docs/design.md`](docs/design.md): a direção de design (humano, explicável, acessível).
 
 ## Testes realizados
-- **Automatizados:** `npm test` (Vitest + fast-check): 481 testes passando em 53 arquivos (6 pulados: chamam a LLM ao vivo e só rodam com chave).
+- **Automatizados:** `npm test` (Vitest + fast-check): 481 testes passando em 54 arquivos (6 pulados: chamam a LLM ao vivo e só rodam com chave).
 - **Provas do cartório** ([`src/provas/provas.test.ts`](src/provas/provas.test.ts)): famílias de 1 a 6 pessoas, titular em A ou B, bens nos dois países, com plano ou sem plano, uma versão nova de regra que entra no meio do caso e comandos de todos os papéis em ordem sorteada. `numRuns: 1000` em cada invariante, a cada envio:
   ```
   # saída do vitest, resumida
