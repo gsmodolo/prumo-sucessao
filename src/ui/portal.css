@@ -71,7 +71,7 @@
 .portal__contas {
   position: relative;
   align-self: start;
-  padding: 60px 0 0 56px;
+  padding: 148px 0 0 56px;
 }
 .portal__contas .ficticio {
   display: inline-block;
@@ -128,71 +128,86 @@
   }
 }
 
-.momento {
-  margin-top: 32px;
-}
-.momento__titulo {
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--sobre-escuro-2);
-}
-.momento ul {
-  margin-top: 8px;
-  border-bottom: 1px solid var(--sobre-escuro-linha);
-}
-.acesso {
+/* A conta principal: a assessora, por onde a demonstração começa. Um só bloco claro na página escura. */
+.principal {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "nome entrar" "faz entrar";
-  gap: 0 16px;
+  gap: 2px 24px;
   align-items: center;
-  padding: 13px 0;
-  border-top: 1px solid var(--sobre-escuro-linha);
-  color: inherit;
+  margin-top: 24px;
+  padding: 20px 20px 20px 24px;
+  border-radius: var(--r-controle);
+  background: var(--papel);
+  color: var(--tinta);
   text-decoration: none;
 }
-.acesso:focus-visible {
-  outline-offset: -2px;
+.principal:focus-visible {
+  outline-offset: 3px;
 }
-.acesso__quem {
+.principal__nome {
   grid-area: nome;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 12px;
-}
-.acesso__nome {
   font-size: 19px;
   line-height: 1.35;
   font-weight: 650;
 }
-.acesso__papel {
-  font-size: 13.5px;
-  color: var(--sobre-escuro-2);
-}
-.acesso__faz {
+.principal__faz {
   grid-area: faz;
   font-size: 13.5px;
-  color: var(--sobre-escuro-2);
+  color: var(--tinta-2);
 }
-.acesso__entrar {
+.principal__entrar {
   grid-area: entrar;
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 1px solid var(--sobre-escuro-3);
+  min-height: 44px;
+  padding: 0 20px;
   border-radius: var(--r-controle);
+  background: var(--petroleo-900);
+  color: var(--sobre-escuro);
   font-weight: 500;
 }
-.acesso:hover .acesso__entrar,
-.acesso__entrar--forte {
-  border-color: var(--papel);
-  background: var(--papel);
-  color: var(--tinta);
+.principal:hover .principal__entrar {
+  background: var(--petroleo-700);
 }
-.momento__nota {
+
+/* As outras contas: uma linha cada, nome e papel. A linha inteira é o link. */
+.portal__outras {
+  margin-top: 40px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--sobre-escuro-2);
+}
+.outras {
   margin-top: 8px;
+}
+.outra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--sobre-escuro-linha);
+  color: inherit;
+  text-decoration: none;
+}
+.outras li:last-child .outra {
+  border-bottom: 1px solid var(--sobre-escuro-linha);
+}
+.outra:focus-visible {
+  outline-offset: -2px;
+}
+.outra__nome {
+  font-size: 15px;
+  line-height: 1.6;
+  font-weight: 500;
+}
+.outra:hover .outra__nome {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.outra__papel {
   font-size: 13.5px;
   color: var(--sobre-escuro-2);
 }

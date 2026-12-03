@@ -1,12 +1,12 @@
-// A entrada: as cinco contas da história, penduradas no fio de prumo na ordem em que a herança acontece.
+// A entrada: as cinco contas da história, penduradas no fio de prumo na ordem em que a herança acontece. A assessora
+// vem destacada, porque é por ela que a demonstração começa; as outras são uma linha cada.
 // Entrar é seguir um link, sem senha nem cadastro (checklist 9.2-A). O peso fica em quem recebe.
 import { useState } from "react";
-import { useCasoDemo } from "./casoDemo";
 import lina from "./imagens/lina-ola.png";
 import { Marca } from "./Marca";
 import { AVISO_REINICIO } from "./MenuDaConta";
 import { Rodape } from "./Rodape";
-import { MOMENTOS } from "./rota";
+import { CONTAS, contaDe } from "./rota";
 import "./portal.css";
 
 function lerAvisoDeReinicio(): boolean {
@@ -30,7 +30,8 @@ const Peso = () => (
 
 export function Entrada() {
   const [reiniciada] = useState(lerAvisoDeReinicio);
-  const semInventario = useCasoDemo() === null;
+  const assessora = contaDe("assessor");
+  const outras = CONTAS.filter((c) => c !== assessora);
 
   return (
     <div className="portal">
@@ -55,37 +56,31 @@ export function Entrada() {
           </div>
           <p className="ficticio">Demonstração, dados FICTÍCIOS</p>
           <h2 className="portal__titulo">Entrar</h2>
-          <p className="portal__apoio">Escolha uma conta. Nenhuma pede senha.</p>
           {reiniciada && (
             <p className="portal__aviso" role="status">
               Demonstração reiniciada.
             </p>
           )}
 
-          {MOMENTOS.map((m) => (
-            <section key={m.id} className="momento" aria-labelledby={`momento-${m.id}`}>
-              <h3 id={`momento-${m.id}`} className="momento__titulo">
-                {m.titulo}
-              </h3>
-              <ul>
-                {m.contas.map((c) => (
-                  <li key={c.id}>
-                    <a className="acesso" href={c.href}>
-                      <span className="acesso__quem">
-                        <span className="acesso__nome">{c.nome}</span>
-                        {c.papel && <span className="acesso__papel">{c.papel}</span>}
-                      </span>
-                      <span className="acesso__faz">{c.faz}</span>
-                      <span className={`acesso__entrar${c.id === "assessor" ? " acesso__entrar--forte" : ""}`}>Entrar</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-              {m.id === "inventario" && semInventario && (
-                <p className="momento__nota">O inventário ainda não foi aberto. Renata abre na família Rivera, aba Cartório.</p>
-              )}
-            </section>
-          ))}
+          <a className="principal" href={assessora.href}>
+            <span className="principal__nome">{assessora.nome}</span>
+            <span className="principal__faz">
+              {assessora.papel}. {assessora.faz}.
+            </span>
+            <span className="principal__entrar">Entrar</span>
+          </a>
+
+          <h3 className="portal__outras">Ou entre como</h3>
+          <ul className="outras">
+            {outras.map((c) => (
+              <li key={c.id}>
+                <a className="outra" href={c.href}>
+                  <span className="outra__nome">{c.nome}</span>
+                  {c.papel && <span className="outra__papel">{c.papel}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
         </main>
       </div>
       <footer className="portal__rodape">
