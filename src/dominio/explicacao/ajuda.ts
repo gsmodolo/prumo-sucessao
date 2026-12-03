@@ -235,8 +235,8 @@ function doTema(tema: TemaDaAjuda, p: PedidoDeAjuda, c: ContextoDaAjuda): Corpo 
         : { texto: "Cada ação do inventário fica registrada, com quem fez e quando. O analista confere." };
     case "provas":
       return c.telas.includes("provas")
-        ? { texto: "A aba Provas testa as garantias do inventário com casos sorteados. Uma delas é pagar o que foi simulado.", ir: "provas" }
-        : { texto: "As provas testam as garantias do inventário com casos sorteados. Elas abrem na conta da assessora." };
+        ? { texto: "A aba Testes inventa 1.000 inventários, com erros de propósito, e confere que nenhum pagamento sai errado.", ir: "provas" }
+        : { texto: "O teste inventa 1.000 inventários, com erros de propósito, e confere que nenhum pagamento sai errado. Ele abre na conta da assessora." };
     case "ficticio":
       return { texto: "Pessoas, valores, países e leis são fictícios. Nenhuma regra daqui descreve a lei de um país real." };
     case "pessoa":
@@ -290,7 +290,7 @@ export function sugestoesDaAjuda(c: ContextoDaAjuda, tela: TelaDaAjuda): Sugesta
   if (tela === "versoes") daTela.push(pedir("Como ajusto o plano?", "versao"), ...sobrePessoa);
   if (tela === "cartorio") daTela.push(...gerais(c).analista);
   if (tela === "auditoria") daTela.push(pedir("O que a auditoria guarda?", "auditoria"), pedir("Quando sai o pagamento?", "pagamento"));
-  if (tela === "provas") daTela.push(pedir("O que as provas testam?", "provas"), pedir("Quando sai o pagamento?", "pagamento"));
+  if (tela === "provas") daTela.push(pedir("O que este teste confere?", "provas"), pedir("Quando sai o pagamento?", "pagamento"));
   const vistas = new Set<string>();
   return [...daTela, ...gerais(c)[c.papel]].filter((s) => !vistas.has(s.rotulo) && vistas.add(s.rotulo)).slice(0, 3);
 }

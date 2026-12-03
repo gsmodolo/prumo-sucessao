@@ -34,7 +34,7 @@ import { Versoes } from "./Versoes";
 import type { Aba, Papel } from "./rota";
 import { dataPorExtenso } from "./formato";
 
-// O fast-check e os geradores só baixam quando a aba Provas abre.
+// O fast-check e os geradores só baixam quando a aba Testes (id "provas") abre.
 const Provas = lazy(() => import("./Provas"));
 
 const ABAS: { id: Aba; rotulo: string }[] = [
@@ -44,7 +44,7 @@ const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "versoes", rotulo: "Plano" },
   { id: "cartorio", rotulo: "Cartório" },
   { id: "auditoria", rotulo: "Auditoria" },
-  { id: "provas", rotulo: "Provas" },
+  { id: "provas", rotulo: "Testes" },
 ];
 
 interface Props {
@@ -84,7 +84,7 @@ function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas, 
   });
   const { familia, plano } = historico.at(-1)!;
   const demo = useCasoDemo();
-  // Depois de aberta, a aba Provas fica montada: trocar de aba não perde a rodada.
+  // Depois de aberta, a aba Testes fica montada: trocar de aba não perde a rodada.
   const [provasAbertas, setProvasAbertas] = useState(aba === "provas");
   useEffect(() => {
     if (aba === "provas") setProvasAbertas(true);
@@ -209,7 +209,7 @@ function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas, 
 
         <section id="painel-provas" role="tabpanel" tabIndex={0} aria-labelledby="aba-provas" hidden={aba !== "provas"}>
           {aba === "provas" || provasAbertas ? (
-            <Suspense fallback={<p className="secao__nota">Carregando as provas…</p>}>
+            <Suspense fallback={<p className="secao__nota">Carregando o teste…</p>}>
               <Provas ativo={aba === "provas"} />
             </Suspense>
           ) : null}

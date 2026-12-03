@@ -1,7 +1,23 @@
-/* Aba Provas: a régua de 1.000 traços (uma família por traço) e as três garantias em lista de relatório. */
+/* Aba Testes: a régua de 1.000 traços (um inventário por traço) e o que nunca pode acontecer, em lista de relatório. */
+.provas__intro {
+  max-width: var(--texto-max);
+  margin: 0 0 22px;
+  color: var(--tinta-2);
+  font-size: 15px;
+  line-height: 1.55;
+}
 .provas__frase {
   max-width: 34em;
   margin-bottom: 28px;
+}
+.provas__frase:has(+ .provas__detalhe) {
+  margin-bottom: 0;
+}
+.provas__detalhe {
+  max-width: var(--texto-max);
+  margin: 8px 0 28px;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 .tapete {
@@ -69,6 +85,14 @@
   cursor: progress;
 }
 
+.provas__garantia {
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+}
+@media (max-width: 640px) {
+  .provas__garantia {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .provas__garantia h3 {
   font-size: 15px;
 }

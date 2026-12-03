@@ -51,7 +51,7 @@ const PALAVRAS: [TemaDaAjuda, RegExp][] = [
   ["ficticio", /fictici|\breais\b(?! de)|de verdade|existem? mesmo|inventad/],
   ["portabilidade-resgate", /portabilidade|resgat|manter o invest|receber em dinheiro|em dinheiro/],
   ["auditoria", /auditor|quem (fez|aprovou|mexeu)|hash/],
-  ["provas", /\bprovas?\b|garantia/],
+  ["provas", /\bprovas?\b|\btestes?\b|garantia/],
   ["confirmacoes", /confirm|de confianca|falec|obito|morreu|certidao/],
   ["contestar", /contest|discord|concord/],
   ["lei", /\bleis?\b/],
