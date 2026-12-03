@@ -10,6 +10,8 @@ import { contaDaRota } from "./contextoDaConversa";
 import { Conversa } from "./Conversa";
 import { Edital } from "./Edital";
 import { Entrada } from "./Entrada";
+import { chaveDaTela } from "./guiaDasTelas";
+import { Guia } from "./Guia";
 import { useEstadoDaDemo } from "./estadoDaDemo";
 import { PaginaDoIndicado } from "./PaginaDoIndicado";
 import { NovaFamilia } from "./NovaFamilia";
@@ -83,6 +85,7 @@ export function Raiz() {
           aoVerAba={setAba}
         />
       )}
+      <Guia tela={chaveDaTela(rota, aba)} aoIr={irPara} />
       {/* O edital é público, de quem não tem conta: sem a ajuda da Lina, que fala com quem está dentro. */}
       {rota.tela !== "entrada" && rota.tela !== "edital" && (
         <Conversa

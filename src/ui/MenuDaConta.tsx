@@ -1,8 +1,9 @@
 // O menu da conta, no canto do cabeçalho de toda tela: quem está dentro, trocar de conta (1 toque, sem senha),
-// reiniciar a demonstração e sair para a entrada.
+// o guia "Como usar esta tela", reiniciar a demonstração e sair para a entrada.
 import { useEffect, useRef, useState } from "react";
 import { reiniciarDemo } from "../adaptadores/reiniciar";
 import { familiaRivera } from "../dados";
+import { abrirGuia } from "./Guia";
 import { IconeOk, IconeSeta } from "./Icones";
 import { CONTAS, type Papel, contaDe } from "./rota";
 
@@ -88,6 +89,16 @@ export function MenuDaConta({ papel, herdeiroId }: Props) {
           })}
         </ul>
         <div className="conta__acoes">
+          <button
+            type="button"
+            className="conta__acao"
+            onClick={() => {
+              setAberto(false);
+              abrirGuia();
+            }}
+          >
+            Como usar esta tela
+          </button>
           <button type="button" className="conta__acao" onClick={reiniciar}>
             Reiniciar demonstração
           </button>
