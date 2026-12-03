@@ -6,8 +6,8 @@
     {
       "id": "A-1", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Partilha sem plano",
-      "texto": "Sem plano, metade do patrimônio fica com o cônjuge ou companheiro, e a outra metade é dividida em partes iguais entre os filhos. Sem filhos, tudo fica com o cônjuge ou companheiro; sem cônjuge nem companheiro, tudo fica com os filhos. A parte de um beneficiário do plano que morre no mesmo evento que o titular segue esta mesma partilha entre os que ficam.",
-      "inspiracao": "Simplifica a herança do Código Civil (arts. 1.829 e 1.832). A lei real também olha o regime de bens e reserva metade aos herdeiros obrigatórios (art. 1.846); o Prumo não modela isso.",
+      "texto": "Sem plano, metade do patrimônio fica com o cônjuge ou companheiro, e a outra metade é dividida em partes iguais entre os filhos. Sem filhos, tudo fica com o cônjuge ou companheiro; sem cônjuge nem companheiro, tudo fica com os filhos. Neto não herda no lugar do pai ou da mãe que já morreu. A parte de um beneficiário do plano que morre no mesmo evento que o titular segue esta mesma partilha entre os que ficam.",
+      "inspiracao": "Simplifica a herança do Código Civil (arts. 1.829 e 1.832). A lei real também olha o regime de bens e reserva metade aos herdeiros obrigatórios (art. 1.846), e o neto herda no lugar do pai que já morreu (art. 1.851); o Prumo não modela isso.",
       "efeito": { "tipo": "partilha-padrao", "fracaoConjuge": 0.5 }
     },
     {
@@ -40,7 +40,7 @@
       "id": "A-4", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Herdeiro menor e tutor",
       "texto": "Herdeiro com menos de 18 anos recebe por meio de tutor. O plano indica os tutores em ordem: o primeiro e os reservas, que assumem se o anterior faltar. Se nenhum tutor indicado puder assumir, o juiz nomeia um, o que soma de 6 a 12 meses ao recebimento.",
-      "inspiracao": "Inspirada no Código Civil (arts. 1.728 e 1.729), em que o tutor entra quando faltam pai e mãe, e pode ser indicado em testamento. A Res. CNJ 571/2024 permite inventário em cartório com herdeiro menor.",
+      "inspiracao": "Inspirada no Código Civil. No Brasil, o tutor entra quando faltam pai e mãe, e só os pais o nomeiam (arts. 1.728 e 1.729); o avô que deixa herança a um neto menor pode nomear um curador só para esses bens (art. 1.733, § 2º). A Res. CNJ 571/2024 permite inventário em cartório com herdeiro menor.",
       "efeito": { "tipo": "menor-exige-tutor", "maioridade": 18, "prazoExtraSemTutorMeses": { "min": 6, "max": 12 } }
     },
     {
