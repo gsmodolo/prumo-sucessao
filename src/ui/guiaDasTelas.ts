@@ -158,7 +158,7 @@ export const GUIAS: Record<string, GuiaDaTela> = {
       {
         alvo: ["#painel-ensaio .veredito__resumo"],
         titulo: "E se fosse hoje?",
-        texto: "A resposta em uma frase: quanto chegaria, a quantas pessoas e em quanto tempo, se o titular faltasse hoje.",
+        texto: "Quanto chegaria aos herdeiros e em quanto tempo, se o titular faltasse hoje.",
       },
       {
         alvo: ["#painel-ensaio .cenarios"],
@@ -338,7 +338,7 @@ export const GUIAS: Record<string, GuiaDaTela> = {
       {
         alvo: ["#auditoria-titulo"],
         titulo: "Auditoria do inventário",
-        texto: "Cada ação fica registrada, com quem fez e quando. Cada registro carrega a marca do anterior.",
+        texto: "Cada ação fica registrada, com quem fez e quando. Ninguém apaga um registro sem que a conferência acuse.",
       },
       {
         alvo: ["#auditoria-cadeia"],
@@ -401,7 +401,7 @@ export const GUIAS: Record<string, GuiaDaTela> = {
       {
         alvo: ["#provas-garantias"],
         titulo: "O que nunca pode acontecer",
-        texto: "Pagar diferente do simulado, pagar duas vezes ou fora das regras. Cada linha diz quantas vezes aconteceu.",
+        texto: "Cada linha é um erro de pagamento que o teste procura, com quantas vezes ele aconteceu.",
       },
     ],
   },

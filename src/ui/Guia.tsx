@@ -188,7 +188,9 @@ export function Guia({ tela, aoIr }: Props) {
   }, [passo]);
   useEffect(() => {
     if (p || !antes.current) return;
-    (antes.current as HTMLElement).focus?.({ preventScroll: true });
+    // Aberto pelo menu da conta, o foco estava num item que sumiu: volta ao botão da conta.
+    const volta = antes.current === document.body ? document.querySelector<HTMLElement>(".conta__botao") : (antes.current as HTMLElement);
+    volta?.focus?.({ preventScroll: true });
     antes.current = null;
   }, [p]);
 
@@ -203,8 +205,10 @@ export function Guia({ tela, aoIr }: Props) {
   useEffect(() => {
     if (!guia) return;
     const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") fecharGuia();
-      if (!balao.current?.contains(document.activeElement)) return;
+      const dentro = balao.current?.contains(document.activeElement);
+      // Esc no menu da conta ou na ajuda da Lina fecha só aquilo.
+      if (e.key === "Escape" && (dentro || !document.activeElement?.closest(".conta, .conversa"))) fecharGuia();
+      if (!dentro) return;
       if (e.key === "ArrowRight") avancar();
       if (e.key === "ArrowLeft") voltar();
     };
@@ -212,7 +216,7 @@ export function Guia({ tela, aoIr }: Props) {
     return () => document.removeEventListener("keydown", tecla);
   });
 
-  if (!guia || !passo) return null;
+  if (!guia || !passo || p?.chave === null) return null;
   // Um balão que espera um toque nunca é o último enquanto houver balões depois dele, mesmo que ainda não se apliquem.
   const ultimo = passo.esperar ? i === guia.passos.length - 1 : depois(i) < 0;
   const numero = guia.passos.filter((x, k) => k < i && seAplica(x)).length + 1;
