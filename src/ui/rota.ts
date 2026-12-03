@@ -10,7 +10,7 @@ export type Rota =
   | { papel: "assessor"; tela: "carteira" }
   | { papel: "assessor"; tela: "leis" }
   | { papel: "assessor"; tela: "nova-familia" }
-  /** Sem `familiaId`, é a família Rivera (a da história); com ele, uma família cadastrada na demo. */
+  /** Sem `familiaId`, é a família Rivera (a da história); com ele, outra família da carteira ou uma cadastrada na demo. */
   | { papel: Exclude<Papel, "herdeiro" | "interessado">; tela: "familia"; aba: Aba; abas?: Aba[]; familiaId?: string }
   /** O edital público dos inventários abertos: sem conta nem senha. */
   | { papel: "interessado"; tela: "edital" }

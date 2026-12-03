@@ -177,7 +177,7 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
               ))}
             </tbody>
           </table>
-          <p className="tabela__rodape">Na demonstração, abrem a família Rivera e as que você cadastrar.</p>
+          <p className="tabela__rodape">Toda família abre. Mudanças, cartório e auditoria estão na família Rivera.</p>
         </section>
       </main>
       )}
@@ -223,19 +223,14 @@ function AvisoDaLei({ lei, mudaram }: { lei: PropostaDeRegra; mudaram: FamiliaQu
 /** `lei`: o país da última lei aprovada, quando ela mudou esta família. */
 function Linha({ linha: l, lei }: { linha: LinhaDaCarteira; lei: string | null }) {
   const { rotulo, classe, Icone } = ESTADO[l.estado];
-  // Abrem a Rivera (a família da história) e as cadastradas pela assessora.
-  const href = l.familiaId === "rivera" ? "#/familia" : l.cadastradaEm ? `#/familia/${l.familiaId}` : null;
-  const abre = href !== null;
+  // Toda família abre: a Rivera (a da história) na ficha completa, as outras em `#/familia/<código>`.
+  const href = l.familiaId === "rivera" ? "#/familia" : `#/familia/${l.familiaId}`;
   return (
-    <tr id={`familia-${l.familiaId}`} className={abre ? "carteira__linha carteira__linha--abre" : "carteira__linha"}>
+    <tr id={`familia-${l.familiaId}`} className="carteira__linha carteira__linha--abre">
       <th scope="row">
-        {abre ? (
-          <a className="carteira__familia" href={href}>
-            {l.nome}
-          </a>
-        ) : (
-          <span className="carteira__familia">{l.nome}</span>
-        )}
+        <a className="carteira__familia" href={href}>
+          {l.nome}
+        </a>
         <span className="tabela__nota">{l.titular}</span>
       </th>
       <td>

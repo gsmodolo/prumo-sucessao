@@ -25,7 +25,7 @@
   - os papéis do cartório: confirmadores, analista e estrutura.
 
 ## 3. O que o sistema faz (escopo)
-1. **Carteira.** A lista de famílias do assessor, cada uma com o estado do plano e a frase "último evento confirmado em [data]". O sistema nunca diz "plano em dia". O assessor cadastra uma **família nova** em 3 passos (pessoas, bens, plano opcional); ela entra "sem plano", com "Cadastro em [data]", e já abre na simulação. O assessor também pode **colar um texto**: a IA lê, o motor só aceita o que está copiado no texto, a árvore e o formulário aparecem preenchidos, e ele completa o que falta antes de cadastrar.
+1. **Carteira.** A lista de famílias do assessor, cada uma com o estado do plano e a frase "último evento confirmado em [data]". O sistema nunca diz "plano em dia". **Toda família abre** na simulação, na família e no plano, que o assessor corrige ali (versão nova, guardada no navegador); mudanças, cartório e auditoria são da Rivera. A Ibiapina é a segunda família em outro país (titular no país B). O assessor cadastra uma **família nova** em 3 passos (pessoas, bens, plano opcional); ela entra "sem plano", com "Cadastro em [data]", e já abre na simulação. O assessor também pode **colar um texto**: a IA lê, o motor só aceita o que está copiado no texto, a árvore e o formulário aparecem preenchidos, e ele completa o que falta antes de cadastrar.
 2. **Ficha da família.** Pessoas, vínculos (inclusive união com ou sem escritura), bens com o país de cada um e o plano versionado: beneficiários com %, instruções, tutores em ordem.
 3. **Ensaio "e se fosse hoje?".** O motor de regras roda **sem LLM**, pela função `ensaiar(família, plano, regras, data)`. Para cada herdeiro, ele mostra:
    - o que a pessoa recebe;

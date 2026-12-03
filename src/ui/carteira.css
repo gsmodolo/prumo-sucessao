@@ -213,3 +213,8 @@ a.carteira__familia {
 .carteira__linha:target {
   background: var(--petroleo-50);
 }
+.carteira__aviso a {
+  font-weight: 650;
+  color: var(--petroleo-700);
+  text-underline-offset: 3px;
+}

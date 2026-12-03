@@ -1,5 +1,6 @@
 // A ficha da família na tela do assessor: o ensaio "e se fosse hoje?", a família e o plano. A Rivera (FICTÍCIA)
-// é a da história, com mudanças, cartório e auditoria; as famílias cadastradas abrem em `FichaCadastrada`.
+// é a da história, com mudanças, cartório e auditoria; as outras famílias da carteira abrem em `FichaDaCarteira`,
+// e as cadastradas, em `FichaCadastrada`.
 // A tela não decide nada: chama `ensaiar` e mostra o resultado.
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { carregarHistorico, guardarHistorico, refazerHistorico } from "../adaptadores/historico";
@@ -25,6 +26,7 @@ import { Ficha } from "./Ficha";
 import { CabecalhoDaFamilia } from "./CabecalhoDaFamilia";
 import { type Resultado, tentar } from "./simulacao";
 import { FichaCadastrada } from "./FichaCadastrada";
+import { FichaDaCarteira, ehFamiliaDaCarteira } from "./FichaDaCarteira";
 import { Rodape } from "./Rodape";
 import { fatosDaRivera } from "./fatosDaRivera";
 import { Sinais } from "./Sinais";
@@ -50,7 +52,7 @@ interface Props {
   papel?: Papel;
   abaInicial?: Aba;
   abas?: readonly Aba[];
-  /** Uma família cadastrada na demo; sem ele, é a Rivera. */
+  /** Outra família da carteira ou uma cadastrada na demo; sem ele, é a Rivera. */
   familiaId?: string;
   /** Avisa qual aba está à vista (as sugestões da ajuda dependem dela). */
   aoVerAba?: (aba: Aba) => void;
@@ -58,7 +60,13 @@ interface Props {
 
 /** A ficha da família. As regras em vigor vêm do `Raiz`. */
 export function App(props: Props) {
-  return props.familiaId ? <FichaCadastrada familiaId={props.familiaId} regras={props.regras} abaInicial={props.abaInicial} aoVerAba={props.aoVerAba} /> : <FichaRivera {...props} />;
+  const { familiaId, regras, abaInicial, aoVerAba } = props;
+  if (!familiaId) return <FichaRivera {...props} />;
+  return ehFamiliaDaCarteira(familiaId) ? (
+    <FichaDaCarteira familiaId={familiaId} regras={regras} abaInicial={abaInicial} aoVerAba={aoVerAba} />
+  ) : (
+    <FichaCadastrada familiaId={familiaId} regras={regras} abaInicial={abaInicial} aoVerAba={aoVerAba} />
+  );
 }
 
 /** A ficha da família Rivera, a da história. Cada papel vê só as abas que lhe cabem; o assessor vê todas. */

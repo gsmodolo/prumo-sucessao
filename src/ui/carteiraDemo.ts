@@ -1,5 +1,6 @@
 // A carteira da demo: a Rivera com o estado vivo (histórico de versões e sinais guardados no navegador),
-// as outras 49 famílias FICTÍCIAS e as que a assessora cadastrar. Quem decide o estado de cada uma é o motor (`avaliarCarteira`).
+// as outras 49 famílias FICTÍCIAS (com as correções de plano que a assessora fez) e as que ela cadastrar. Quem decide o estado de cada uma é o motor (`avaliarCarteira`).
+import { entradasCorrigidas } from "../adaptadores/carteira";
 import { carregarFamilias, entradaDaCarteira } from "../adaptadores/familias";
 import { carregarHistorico } from "../adaptadores/historico";
 import { carregarSinais } from "../adaptadores/sinais";
@@ -43,5 +44,6 @@ export function lerEntradasDaCarteira(regras: readonly Regra[]): FamiliaNaCartei
   const sinais = carregarSinais();
   const partida = fatosDaRivera(sinais.eventos, regras);
   const historico = carregarHistorico(partida.familia, partida.plano, dataPlanoRiveraV1);
-  return [...entradasDaCarteira(historico, sinais), ...carregarFamilias(regras).map(entradaDaCarteira)];
+  const [rivera, ...outras] = entradasDaCarteira(historico, sinais);
+  return [rivera!, ...entradasCorrigidas(outras), ...carregarFamilias(regras).map(entradaDaCarteira)];
 }
