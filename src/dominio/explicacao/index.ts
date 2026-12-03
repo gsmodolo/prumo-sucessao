@@ -5,3 +5,5 @@ export { explicarDiferenca, linguagemDeRecomendacao } from "./lina";
 export { faixaDeReais, prazoPorExtenso, primeiroNome, reais } from "./texto";
 export type { ContextoDaAjuda, DadosDaAjuda, PapelNaAjuda, PedidoDeAjuda, RecadoDaAjuda, RespostaDaAjuda, SugestaoDaAjuda, TelaDaAjuda, TemaDaAjuda } from "./ajuda";
 export { RECADOS_DA_AJUDA, TEMAS_DA_AJUDA, contextoDaAjuda, responder, sugestoesDaAjuda } from "./ajuda";
+export type { Fato, RecadoDaRedacao, Redacao } from "./fatos";
+export { RECADOS_DA_REDACAO, REDACAO_MAX, conferirRedacao, fatosDaAjuda } from "./fatos";

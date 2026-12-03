@@ -1,0 +1,107 @@
+// Pergunta livre (invariante 16): a ficha só tem o que o papel vê, e a resposta da IA só passa se todo número,
+// número por extenso e nome dela estiver num fato citado, sem recomendação. Família Rivera e regras: FICTÍCIAS.
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { type DadosDaAjuda, type Fato, type PapelNaAjuda, conferirRedacao, contextoDaAjuda, ensaiar, fatosDaAjuda } from "../dominio";
+import { familiaRivera, planoRiveraV1, regrasDemo } from "./index";
+
+const HOJE = "2026-12-02";
+const ensaio = ensaiar(familiaRivera, planoRiveraV1, regrasDemo, HOJE);
+const ana = familiaRivera.pessoas.find((p) => p.nome.startsWith("Ana"))!;
+const dados = (papel: PapelNaAjuda, extra: Partial<DadosDaAjuda> = {}): DadosDaAjuda => ({
+  papel,
+  telas: papel === "herdeiro" ? ["parte"] : papel === "assessor" ? ["carteira", "ensaio", "cartorio"] : ["cartorio"],
+  familia: familiaRivera,
+  ensaio,
+  regras: regrasDemo,
+  data: HOJE,
+  assessora: "Renata",
+  ...extra,
+});
+const ficha = (papel: PapelNaAjuda, extra: Partial<DadosDaAjuda> = {}) => fatosDaAjuda(contextoDaAjuda(dados(papel, extra)));
+const tudo = (f: Fato[]) => f.map((x) => x.texto).join("\n");
+const nomes = [familiaRivera.titular, ...familiaRivera.pessoas].map((p) => p.nome.split(" ")[0]!);
+
+describe("ficha de fatos", () => {
+  it("a assessora vê a família inteira: cada herdeiro, os bens e a soma", () => {
+    const t = tudo(ficha("assessor"));
+    for (const r of ensaio.recebimentos) expect(t).toContain(`${r.nome.split(" ")[0]}: vínculo com Carlos`);
+    expect(t).toMatch(/Soma dos bens: R\$ 2,7 milhões/);
+    expect(t).toContain("Recebem nesta simulação 4 pessoas");
+  });
+
+  it("a herdeira vê só a própria parte: nenhum outro herdeiro, nenhum bem da família", () => {
+    const t = tudo(ficha("herdeiro", { herdeiroId: ana.id }));
+    expect(t).toContain("Ana:");
+    for (const r of ensaio.recebimentos.filter((x) => x.herdeiroId !== ana.id)) expect(t).not.toContain(`${r.nome.split(" ")[0]}:`);
+    expect(t).not.toMatch(/Bens:|Soma dos bens|Recebem nesta simulação|Família Rivera/);
+  });
+
+  it("antes de provar quem é, a herdeira não vê valor nenhum da parte", () => {
+    expect(tudo(ficha("herdeiro", { herdeiroId: ana.id, ensaio: null }))).not.toMatch(/Recebe R\$/);
+  });
+
+  it("pessoa de confiança e analista não veem valores de ninguém", () => {
+    for (const papel of ["confirmador", "analista"] as const) expect(tudo(ficha(papel, { ensaio: null }))).not.toMatch(/Recebe R\$|Bens:|Soma dos bens/);
+  });
+
+  it("os ids seguem a ordem, e cada fato é uma linha curta", () => {
+    const f = ficha("assessor");
+    expect(f.map((x) => x.id)).toEqual(f.map((_, i) => `F${i + 1}`));
+    for (const x of f) expect(x.texto.length).toBeLessThanOrEqual(900);
+  });
+});
+
+describe("conferir a resposta da IA", () => {
+  const f = ficha("assessor");
+  const daAna = f.find((x) => x.texto.startsWith("Ana:"))!;
+  const outro = f.find((x) => x.texto.startsWith("Bruno:"))!;
+  const conferir = (json: unknown) => conferirRedacao(json, f, nomes);
+
+  it("aceita texto com números e nomes escritos no fato citado, e devolve o fato", () => {
+    const r = conferir({ texto: "Ana recebe R$ 525 mil, em até 18 meses. Falta um representante no país B.", fatos: [daAna.id] });
+    expect(r).toEqual({ ok: true, texto: expect.stringContaining("525"), fatos: [daAna] });
+  });
+
+  it("recusa número que não está no fato citado, mesmo que esteja em outro fato da ficha", () => {
+    expect(conferir({ texto: "Ana recebe R$ 525 mil em até 1 ano.", fatos: [daAna.id] })).toMatchObject({ ok: false, recado: "sem-fato" });
+    expect(conferir({ texto: "Ana recebe R$ 600 mil.", fatos: [daAna.id] })).toMatchObject({ ok: false });
+  });
+
+  it("recusa conta feita pela IA, número por extenso e nome fora dos fatos citados", () => {
+    expect(conferir({ texto: "Ana e Bruno recebem juntos R$ 1.050 mil.", fatos: [daAna.id, outro.id] })).toMatchObject({ ok: false });
+    expect(conferir({ texto: "Ana recebe o dobro de Sofia.", fatos: [daAna.id] })).toMatchObject({ ok: false });
+    expect(conferir({ texto: "Ana recebe como Bruno.", fatos: [daAna.id] })).toMatchObject({ ok: false, motivo: expect.stringContaining("Bruno") });
+  });
+
+  it("recusa fato inexistente, nenhum fato, formato errado, marcação, link e texto longo", () => {
+    for (const json of [
+      { texto: "Ana recebe.", fatos: ["F999"] },
+      { texto: "Ana recebe.", fatos: [] },
+      { texto: "Ana recebe.", fatos: [daAna.id, "F999"] },
+      { texto: "Ana recebe.", fatos: daAna.id },
+      { texto: "**Ana** recebe.", fatos: [daAna.id] },
+      { texto: "Veja https://exemplo.test", fatos: [daAna.id] },
+      { texto: "Ana recebe. ".repeat(60), fatos: [daAna.id] },
+      "texto solto",
+      null,
+      [],
+    ])
+      expect(conferir(json)).toMatchObject({ ok: false, recado: "sem-fato" });
+  });
+
+  it("linguagem de recomendação vira recado de conselho; recados da IA passam como recado", () => {
+    expect(conferir({ texto: "Eu recomendo manter o investimento.", fatos: [daAna.id] })).toMatchObject({ ok: false, recado: "conselho" });
+    for (const recado of ["conselho", "acao", "fora", "sem-fato"]) expect(conferir({ texto: "", fatos: [], recado })).toMatchObject({ ok: false, recado });
+  });
+
+  it("propriedade: qualquer número que não está no fato citado derruba a resposta", () => {
+    const daFonte = new Set(daAna.texto.match(/\d+(?:[.,]\d+)*/g));
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 10_000_000 }), (n) => {
+        fc.pre(!daFonte.has(String(n)));
+        return !conferir({ texto: `Ana recebe ${n} reais.`, fatos: [daAna.id] }).ok;
+      }),
+    );
+  });
+});
