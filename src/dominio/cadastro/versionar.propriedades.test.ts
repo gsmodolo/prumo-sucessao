@@ -23,6 +23,7 @@ const planoInicial: Plano = {
   tutores: [],
   representantes: [],
   instrucoes: [],
+  pessoasDeConfianca: ["m1", "m2", "m3"],
 };
 
 /** Ids da família, com intrusos ("zz" e o titular) para gerar também mudanças inválidas. */
@@ -46,6 +47,7 @@ const mudanca: fc.Arbitrary<Mudanca> = fc.oneof(
   fc.array(id, { maxLength: 3 }).map((tutores) => ({ tipo: "tutores" as const, tutores })),
   fc.record({ herdeiroId: id, pais: fc.constantFrom("A", "B"), nome: fc.constantFrom("Rep. FICTÍCIO", " ", "Outro") }).map((r) => ({ tipo: "representante" as const, ...r })),
   fc.array(fc.constantFrom("Avisar primeiro.", "  ", "Doar os livros."), { maxLength: 2 }).map((instrucoes) => ({ tipo: "instrucoes" as const, instrucoes })),
+  fc.array(fc.constantFrom(...IDS, "t", "m1", "m2", "m3", "m4"), { minLength: 3, maxLength: 3 }).map((pessoas) => ({ tipo: "pessoas-de-confianca" as const, pessoas })),
   id.map((pessoaId) => ({ tipo: "escritura-da-uniao" as const, pessoaId })),
 );
 const correcoes = fc.array(fc.array(mudanca, { minLength: 1, maxLength: 3 }), { minLength: 1, maxLength: 8 });
@@ -109,6 +111,20 @@ describe("propriedades do versionamento", () => {
           expect(new Set(ids).size).toBe(ids.length);
           expect(ids.every((x) => IDS.includes(x))).toBe(true);
           expect(v.plano.beneficiarios.every((b) => b.percentual > 0)).toBe(true);
+        }
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  it("nenhuma versão aceita tem quem herda, o titular ou alguém repetido entre as pessoas de confiança (inv. 19)", () => {
+    fc.assert(
+      fc.property(correcoes, (lotes) => {
+        for (const v of aplicarTodas(lotes).historicos.at(-1)!) {
+          const confianca = v.plano.pessoasDeConfianca ?? [];
+          const herdeiros = new Set(v.plano.beneficiarios.map((b) => b.pessoaId));
+          expect(confianca.some((c) => herdeiros.has(c) || c === "t")).toBe(false);
+          expect(new Set(confianca).size).toBe(confianca.length);
         }
       }),
       { numRuns: NUM_RUNS },

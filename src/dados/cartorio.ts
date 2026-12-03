@@ -4,7 +4,7 @@ import type { RegistroDeObito } from "../dominio";
 
 export const cartorioRivera = {
   solicitanteId: "bruno",
-  /** Pessoas de confiança que o Carlos indicou para confirmar o óbito (a regra A-6 pede 2 das 3). */
+  /** Padrão, só para plano sem a lista: as pessoas de confiança valem as do plano (a regra A-6 pede 2 das 3). */
   confirmadores: ["marta", "jorge", "paulo"],
   analistaId: "analista",
   /** Operações da custódia: executa a saída depois do parecer. Quem decide não executa. */
@@ -15,11 +15,20 @@ export const cartorioRivera = {
     { id: "marta", nome: "Marta Lins", papel: "amiga da família" },
     { id: "jorge", nome: "Jorge Prado", papel: "contador da família" },
     { id: "paulo", nome: "Paulo Mendes", papel: "sócio de Carlos" },
+    { id: "lucia", nome: "Lúcia Prado", papel: "amiga de Carlos" },
     { id: "renato", nome: "Renato Lopes", papel: "diz ser filho de Carlos" },
     { id: "analista", nome: "Analista do cartório", papel: "decide o caso" },
     { id: "operacoes", nome: "Operações da custódia", papel: "executa a saída" },
   ],
 };
+
+/** Quem o titular pode indicar como pessoa de confiança (FICTÍCIAS, de fora do plano). */
+export const POSSIVEIS_PESSOAS_DE_CONFIANCA = ["marta", "jorge", "paulo", "lucia"];
+
+/** Nome e papel de uma pessoa de fora do plano ("Paulo Mendes", "sócio de Carlos"). */
+export function pessoaDeFora(id: string): { nome: string; papel: string } | undefined {
+  return cartorioRivera.deFora.find((p) => p.id === id);
+}
 
 /** O código da certidão de óbito do Carlos no registro civil simulado do país A. FICTÍCIO. */
 export const CODIGO_DA_CERTIDAO = "RC-A 2026 0417";

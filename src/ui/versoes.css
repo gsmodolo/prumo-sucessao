@@ -149,6 +149,41 @@
   font-size: 13.5px;
   color: var(--tinta-2);
 }
+.lado-a-lado__confianca {
+  max-width: 62ch;
+  margin: -16px 0 28px;
+  font-size: 15px;
+  color: var(--tinta-2);
+}
+.confianca {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1.5px solid var(--tinta);
+}
+.confianca__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--linha-controle);
+}
+.confianca__quem {
+  display: flex;
+  flex-direction: column;
+}
+.confianca__papel {
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+.confianca__troca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
 .correcao__lista {
   margin: 0;
   padding: 0;

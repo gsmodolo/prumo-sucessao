@@ -30,6 +30,7 @@ const plano: Plano = {
   tutores: ["d"],
   representantes: [],
   instrucoes: [],
+  pessoasDeConfianca: ["m1", "m2", "m3"],
 };
 
 function inicio() {
@@ -155,5 +156,58 @@ describe("versionar, bordas", () => {
       ok: false,
       motivos: ["O representante de Davi precisa do país."],
     });
+  });
+});
+
+describe("pessoas de confiança do plano (invariante 19)", () => {
+  const trocar = (pessoas: string[]) => versionar(inicio(), [{ tipo: "pessoas-de-confianca", pessoas }], "2026-12-01");
+
+  it("trocar uma pessoa de confiança nasce como versão nova, e a anterior fica com as três de antes", () => {
+    const r = trocar(["m1", "m2", "m4"]);
+    if (!r.ok) throw new Error(r.motivos.join("; "));
+    expect(r.historico.map((v) => v.plano.pessoasDeConfianca)).toEqual([["m1", "m2", "m3"], ["m1", "m2", "m4"]]);
+    expect(r.historico[1]!.mudancas).toEqual([{ tipo: "pessoas-de-confianca", pessoas: ["m1", "m2", "m4"] }]);
+  });
+
+  it("recusa pessoa repetida", () => {
+    expect(trocar(["m1", "m2", "m2"])).toEqual({ ok: false, motivos: ["m2 aparece duas vezes entre as pessoas de confiança."] });
+  });
+
+  it("recusa o titular", () => {
+    expect(trocar(["m1", "m2", "t"])).toEqual({ ok: false, motivos: ["O titular não pode ser pessoa de confiança no próprio plano."] });
+  });
+
+  it("recusa quem herda pelo plano", () => {
+    expect(trocar(["m1", "m2", "c"])).toEqual({ ok: false, motivos: ["Clara herda pelo plano e não pode confirmar o óbito."] });
+  });
+
+  it("recusa quem recebe como beneficiário designado de um bem", () => {
+    const f: Familia = { ...familia, bens: [{ ...familia.bens[0]!, tipo: "previdencia", beneficiarioDesignado: "e" }] };
+    const h = iniciarHistorico(f, plano, "2026-11-30");
+    if (!h.ok) throw new Error(h.motivos.join("; "));
+    const r = versionar(h.historico, [{ tipo: "pessoas-de-confianca", pessoas: ["m1", "m2", "e"] }], "2026-12-01");
+    expect(r).toEqual({ ok: false, motivos: ["Eva herda pelo plano e não pode confirmar o óbito."] });
+  });
+
+  it("incluir na divisão da herança alguém que já é pessoa de confiança também é recusado", () => {
+    const r = versionar(
+      inicio(),
+      [{ tipo: "percentuais", beneficiarios: [{ pessoaId: "c", percentual: 50 }, { pessoaId: "d", percentual: 50 }] }, { tipo: "pessoas-de-confianca", pessoas: ["m1", "m2", "d"] }],
+      "2026-12-01",
+    );
+    expect(r).toEqual({ ok: false, motivos: ["Davi herda pelo plano e não pode confirmar o óbito."] });
+  });
+
+  it("trocar pelas mesmas três não muda nada", () => {
+    expect(trocar(["m1", "m2", "m3"])).toEqual({ ok: false, motivos: ["Nada mudou em relação à versão 1."] });
+  });
+
+  it("recusa começar o histórico com herdeiro entre as pessoas de confiança", () => {
+    expect(iniciarHistorico(familia, { ...plano, pessoasDeConfianca: ["m1", "m2", "d"] }, "2026-11-30").ok).toBe(false);
+  });
+
+  it("plano sem a lista continua valendo (dados antigos)", () => {
+    const { pessoasDeConfianca: _, ...semLista } = plano;
+    expect(iniciarHistorico(familia, semLista, "2026-11-30").ok).toBe(true);
   });
 });

@@ -51,6 +51,11 @@ export interface Plano {
   /** Representante local já constituído para um herdeiro que mora fora. */
   representantes: { herdeiroId: string; pais: string; nome: string }[];
   instrucoes: string[];
+  /**
+   * Pessoas de confiança que confirmam o óbito, de fora do plano; mudam por versão. Sem a lista (plano antigo),
+   * vale o padrão de quem abre o caso.
+   */
+  pessoasDeConfianca?: string[];
 }
 
 export type { Historico, Mudanca, ResultadoVersionar, VersaoDoPlano } from "./versionar";

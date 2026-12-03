@@ -9,6 +9,7 @@ export type Mudanca =
   | { tipo: "tutores"; tutores: string[] }
   | { tipo: "representante"; herdeiroId: string; pais: string; nome: string }
   | { tipo: "instrucoes"; instrucoes: string[] }
+  | { tipo: "pessoas-de-confianca"; pessoas: string[] }
   | { tipo: "escritura-da-uniao"; pessoaId: string };
 
 export interface VersaoDoPlano {
@@ -55,6 +56,19 @@ export function validarPlano(familia: Familia, plano: Plano): string[] {
     else if (r.nome.trim() === "") motivos.push(`O representante de ${nomeDe.get(r.herdeiroId)} precisa de um nome.`);
     else if (r.pais.trim() === "") motivos.push(`O representante de ${nomeDe.get(r.herdeiroId)} precisa do país.`);
   }
+  const confianca = plano.pessoasDeConfianca ?? [];
+  const herdam = new Set([...plano.beneficiarios.map((b) => b.pessoaId), ...familia.bens.flatMap((b) => (b.beneficiarioDesignado ? [b.beneficiarioDesignado] : []))]);
+  const vistas = new Set<string>();
+  const avisadas = new Set<string>();
+  for (const c of confianca) {
+    const quem = nomeDe.get(c) ?? c;
+    if (c === familia.titular.id) motivos.push("O titular não pode ser pessoa de confiança no próprio plano.");
+    else if (vistas.has(c)) {
+      if (!avisadas.has(c)) motivos.push(`${quem} aparece duas vezes entre as pessoas de confiança.`);
+      avisadas.add(c);
+    } else if (herdam.has(c)) motivos.push(`${quem} herda pelo plano e não pode confirmar o óbito.`);
+    vistas.add(c);
+  }
   return motivos;
 }
 
@@ -94,6 +108,8 @@ function aplicar(familia: Familia, plano: Plano, m: Mudanca): { familia: Familia
       return { familia, plano: { ...plano, tutores: [...m.tutores] } };
     case "instrucoes":
       return { familia, plano: { ...plano, instrucoes: m.instrucoes.map((t) => t.trim()).filter((t) => t !== "") } };
+    case "pessoas-de-confianca":
+      return { familia, plano: { ...plano, pessoasDeConfianca: [...m.pessoas] } };
     case "representante": {
       const novo = { herdeiroId: m.herdeiroId, pais: m.pais, nome: m.nome.trim() };
       const outros = plano.representantes.filter((r) => !(r.herdeiroId === m.herdeiroId && r.pais === m.pais));

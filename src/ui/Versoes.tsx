@@ -12,6 +12,7 @@ import {
   ensaiar,
   explicarDiferenca,
 } from "../dominio";
+import { POSSIVEIS_PESSOAS_DE_CONFIANCA, pessoaDeFora } from "../dados";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
 import { custoTotal, dataPorExtenso, faixaDeMeses, faixaDeReais, idadeEm, juntar, nomeNaFamilia, prazoDaUltimaParte, prazoPorExtenso, primeiroNome, ultimoMes } from "./formato";
 import "./versoes.css";
@@ -89,6 +90,11 @@ function Comparacao({ antes, depois }: { antes: Ensaiada; depois: Ensaiada }) {
           O que mudou da versão {antes.versao.versao} para a versão {depois.versao.versao}
         </h2>
         <p className="lado-a-lado__resposta">{inseparavel(lina.resumo)}</p>
+        {depois.versao.mudancas.some((m) => m.tipo === "pessoas-de-confianca") && (
+          <p className="lado-a-lado__confianca">
+            {depois.versao.mudancas.flatMap((m) => (m.tipo === "pessoas-de-confianca" ? [`${descrever(m, depois.versao, antes.versao)}.`] : [])).join(" ")}
+          </p>
+        )}
         <div className="lado-a-lado__colunas">
           <Coluna e={antes} papel="antes" />
           <div className="fio" aria-hidden="true">
@@ -252,6 +258,9 @@ function Correcao({
   const [escrituras, setEscrituras] = useState<Record<string, boolean>>({});
   const [instrucoes, setInstrucoes] = useState(plano.instrucoes.join("\n"));
   const [motivos, setMotivos] = useState<string[]>([]);
+  const confiancaAtual = plano.pessoasDeConfianca ?? [];
+  const [confianca, setConfianca] = useState<string[]>(confiancaAtual);
+  const [trocando, setTrocando] = useState<number | null>(null);
 
   const numero = (s: string) => (s.trim() === "" ? 0 : Number(s.replace(",", ".")));
   const soma = familia.pessoas.reduce((s, p) => s + numero(percentuais[p.id] ?? ""), 0);
@@ -272,6 +281,7 @@ function Correcao({
       }
       if (a.tipo === "uniao-sem-escritura" && escrituras[a.herdeiroId]) mudancas.push({ tipo: "escritura-da-uniao", pessoaId: a.herdeiroId });
     }
+    if (JSON.stringify(confianca) !== JSON.stringify(confiancaAtual)) mudancas.push({ tipo: "pessoas-de-confianca", pessoas: confianca });
     if (tutor) mudancas.push({ tipo: "tutores", tutores: [...plano.tutores, tutor] });
     if (instrucoes !== plano.instrucoes.join("\n")) mudancas.push({ tipo: "instrucoes", instrucoes: instrucoes.split("\n") });
     setMotivos(aoGravar(mudancas));
@@ -379,6 +389,56 @@ function Correcao({
           </p>
         </fieldset>
 
+        {confiancaAtual.length > 0 && (
+          <fieldset className="correcao__grupo">
+            <legend>Pessoas de confiança</legend>
+            <p className="correcao__ajuda">Confirmam o falecimento quando a hora chegar. Bastam duas de três. Quem herda não pode ser uma delas.</p>
+            <ul className="confianca">
+              {confianca.map((id, i) => {
+                const p = pessoaDeFora(id);
+                const livres = POSSIVEIS_PESSOAS_DE_CONFIANCA.filter((x) => !confianca.includes(x) && !plano.beneficiarios.some((b) => b.pessoaId === x));
+                return (
+                  <li key={id} className="confianca__item">
+                    <span className="confianca__quem">
+                      <b>{p?.nome ?? id}</b>
+                      {p && <span className="confianca__papel">{p.papel}</span>}
+                    </span>
+                    {trocando === i ? (
+                      <span className="confianca__troca">
+                        <label className="so-leitor" htmlFor={`${base}-troca-${i}`}>
+                          Quem entra no lugar de {p?.nome ?? id}
+                        </label>
+                        <select
+                          id={`${base}-troca-${i}`}
+                          value=""
+                          onChange={(e) => {
+                            if (e.target.value) setConfianca(confianca.map((c, j) => (j === i ? e.target.value : c)));
+                            setTrocando(null);
+                          }}
+                        >
+                          <option value="">Escolha quem entra</option>
+                          {livres.map((x) => (
+                            <option key={x} value={x}>
+                              {pessoaDeFora(x)?.nome} ({pessoaDeFora(x)?.papel})
+                            </option>
+                          ))}
+                        </select>
+                        <button type="button" className="botao-texto" onClick={() => setTrocando(null)}>
+                          Cancelar
+                        </button>
+                      </span>
+                    ) : (
+                      <button type="button" className="botao" aria-label={`Trocar ${p?.nome ?? id}`} onClick={() => setTrocando(i)}>
+                        Trocar
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+        )}
+
         <div className="campo campo--largo">
           <label htmlFor={`${base}-instrucoes`}>Instruções do titular, uma por linha</label>
           <textarea id={`${base}-instrucoes`} rows={3} value={instrucoes} onChange={(e) => setInstrucoes(e.target.value)} />
@@ -415,7 +475,7 @@ function Correcao({
 /* ---------- histórico ---------- */
 
 /** Cada mudança numa frase curta, pelo primeiro nome: "Escritura da união de Helena". */
-function descrever(m: Mudanca, v: VersaoDoPlano): string {
+function descrever(m: Mudanca, v: VersaoDoPlano, anterior: VersaoDoPlano | null): string {
   const nome = (id: string) => primeiroNome(nomeNaFamilia(v.familia, id));
   switch (m.tipo) {
     case "percentuais":
@@ -428,6 +488,14 @@ function descrever(m: Mudanca, v: VersaoDoPlano): string {
       return "Instruções atualizadas";
     case "escritura-da-uniao":
       return `Escritura da união de ${nome(m.pessoaId)}`;
+    case "pessoas-de-confianca": {
+      const antes = anterior?.plano.pessoasDeConfianca ?? [];
+      const completo = (id: string) => pessoaDeFora(id)?.nome ?? id;
+      const saem = antes.filter((id) => !m.pessoas.includes(id)).map(completo);
+      const entram = m.pessoas.filter((id) => !antes.includes(id)).map(completo);
+      if (saem.length === 0 && entram.length === 0) return "Pessoas de confiança na mesma ordem";
+      return `${juntar(saem)} ${saem.length > 1 ? "saem" : "sai"} das pessoas de confiança; ${entram.length > 1 ? "entram" : "entra"} ${juntar(entram)}`;
+    }
   }
 }
 
@@ -442,7 +510,7 @@ function Registro({ historico, aoReiniciar }: { historico: Historico; aoReinicia
           <li key={v.versao}>
             <span className="registro__versao">Versão {v.versao}</span>
             <span className="registro__data">{dataPorExtenso(v.data)}</span>
-            <span className="registro__o-que">{v.mudancas.length === 0 ? "Primeira versão." : v.mudancas.map((m) => `${descrever(m, v)}.`).join(" ")}</span>
+            <span className="registro__o-que">{v.mudancas.length === 0 ? "Primeira versão." : v.mudancas.map((m) => `${descrever(m, v, historico[v.versao - 2] ?? null)}.`).join(" ")}</span>
           </li>
         ))}
       </ol>
