@@ -250,7 +250,7 @@ function SaidaDoCaso({
         <p className="secao__nota">
           {executado
             ? `Pago em ${dataPorExtenso(executado.data)}, por ${nomeDe(executado.por)}`
-            : "Manter o investimento: a parte continua aplicada, agora no nome do herdeiro, sem custo. Receber em dinheiro: o investimento é vendido, e o país onde ele está cobra um custo."}
+            : "Manter o investimento (portabilidade): a parte continua aplicada, agora no nome do herdeiro, sem custo. Receber em dinheiro (resgate): o investimento é vendido, e o país onde ele está cobra um custo."}
         </p>
       </div>
 
