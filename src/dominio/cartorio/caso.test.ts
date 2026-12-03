@@ -290,6 +290,16 @@ describe("caso sucessório: contestação, prazo e revogação", () => {
     }
   });
 
+  it("com o caso aberto, trocar as pessoas de confiança (versionar o plano) é recusado e quem confirma não muda", () => {
+    const plano = { ...planoRiveraV1, versao: 2, pessoasDeConfianca: ["marta", "jorge", "paulo"] };
+    const r = abrir({ plano });
+    if (!r.ok) throw new Error(r.motivo);
+    const troca = transicionar(r.caso, { tipo: "versionar-plano", versao: 3, por: "carlos", data: "2026-12-08" });
+    expect(troca.ok).toBe(false);
+    if (!troca.ok) expect(troca.motivo).toBe("Com o inventário aberto, o plano fica travado na versão 2.");
+    expect(r.caso.confirmadores).toEqual(["marta", "jorge", "paulo"]);
+  });
+
   it("documento que nem a regra nem o analista pediram é recusado", () => {
     expect(transicionar(casoAberto(), { tipo: "enviar-documento", documento: "Foto da família", por: "bruno", data: "2026-12-02" }).ok).toBe(false);
   });

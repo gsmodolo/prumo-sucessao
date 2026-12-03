@@ -43,4 +43,6 @@ export const planoRiveraV1: Plano = {
     "Avisar os herdeiros primeiro pela assessoria, antes de qualquer outro canal.",
     "Façam tudo com calma e juntos. A Renata conhece cada passo.",
   ],
+  // De fora do plano: quem herda não confirma o próprio inventário. Bastam 2 das 3 (regra A-6).
+  pessoasDeConfianca: ["marta", "jorge", "paulo"],
 };
