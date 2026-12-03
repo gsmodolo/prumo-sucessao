@@ -66,7 +66,7 @@ Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda nã
 - **Com pessoas:** 1 conversa com um estudante de Direito, conhecido do time, que não viu a demo. Ela mudou duas coisas no produto, a contestação por parentesco e o aviso da separação, e deixou críticas: [ficha anônima](docs/validacao/entrevistas.md). Usabilidade e mini-teste da LLM: ainda não realizados até 02/12/2026.
 
 ## Limitações
-- O óbito, a biometria, os documentos e os avisos são **simulados**.
+- O óbito, a biometria, os documentos e o registro civil que confere a certidão são **simulados**. O aviso abre o WhatsApp de quem usa com o texto pronto; o envio automático pelo WhatsApp oficial fica para a versão real.
 - A separação confirmada fica registrada e a tela diz o que o plano ainda dá a quem se separou, mas a simulação não se refaz sozinha. Só a mudança de país faz isso.
 - A disputa de herança não é resolvida pelo Prumo: ele segura o pagamento e registra. Quem é herdeiro, a Justiça decide.
 - Na tela, o cartório roda só para a família Rivera.

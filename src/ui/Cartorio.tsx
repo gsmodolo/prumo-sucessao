@@ -4,7 +4,8 @@
 import { type ReactNode, useId, useState } from "react";
 import { CODIGO_DA_CERTIDAO, CODIGO_FALSO, cartorioRivera } from "../dados";
 import type { Caso, Comando, EstadoCaso, EventoCaso, Familia, Plano, Regra } from "../dominio";
-import type { Papel } from "./rota";
+import { type Papel, contaDe } from "./rota";
+import { destinatarioDoAviso, linkDoWhatsApp, mensagemDoAviso } from "./formatoAviso";
 import { abrirCasoDemo, adiantarDias, enviarCertidaoDemo, executar, nomeNoCaso, reiniciarCaso, useCasoDemo } from "./casoDemo";
 import { Alavancas, DecisaoDoCaso } from "./Decisao";
 import { IconeAtencao, IconeOk, IconeRisco } from "./Icones";
@@ -191,7 +192,7 @@ function CartorioDoAssessor({ familia, plano, regras, data }: { familia: Familia
         <div>
           <Verificacao caso={caso} eventos={eventos} regra={regra} />
           <Contestacao caso={caso} dia={dia} />
-          <Avisos caso={caso} familia={familia} />
+          <Avisos caso={caso} familia={familia} plano={plano} regras={regras} />
         </div>
         <Registro eventos={eventos} recolhido={naDecisao} />
       </div>
@@ -522,7 +523,11 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
   );
 }
 
-function Avisos({ caso, familia }: { caso: Caso; familia: Familia }) {
+/** O endereço desta página, para os links da mensagem (página do herdeiro e edital). */
+const enderecoBase = () => (typeof location === "undefined" ? "" : `${location.origin}${location.pathname}`);
+
+function Avisos({ caso, familia, plano, regras }: { caso: Caso; familia: Familia; plano: Plano; regras: Regra[] }) {
+  const assessora = contaDe("assessor").nome;
   return (
     <section className="caso__secao" aria-labelledby="caso-avisos">
       <div className="secao__topo">
@@ -531,39 +536,64 @@ function Avisos({ caso, familia }: { caso: Caso; familia: Familia }) {
           {caso.avisos.length} de {caso.herdeiros.length} herdeiros
         </p>
       </div>
-      <div className="rolavel">
-        <table className="tabela">
-          <thead>
-            <tr>
-              <th scope="col">Herdeiro</th>
-              <th scope="col">Vínculo</th>
-              <th scope="col">Avisado em</th>
-              <th scope="col">Identidade</th>
-              <th scope="col">
-                <span className="so-leitor">Página do herdeiro</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {caso.avisos.map((a) => (
-              <tr key={a.herdeiroId}>
-                <th scope="row">{nomeDe(a.herdeiroId)}</th>
-                <td>{vinculoPorExtenso(familia.vinculos.find((v) => v.pessoaId === a.herdeiroId), nomeDe, familia.pessoas.find((p) => p.id === a.herdeiroId)?.genero)}</td>
-                <td>
-                  <span className="num">{dataPorExtenso(a.data)}</span>, {NOME_DO_CANAL[a.canal]}
-                </td>
-                <td>{caso.identificados.includes(a.herdeiroId) ? "Provou quem é" : "Ainda não provou quem é"}</td>
-                <td>
-                  <a className="link-texto" href={`#/indicado/${a.herdeiroId}`}>
-                    Abrir a página de {nomeDe(a.herdeiroId)}
-                  </a>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <p className="caso__texto avisos__nota">
+        Na demo, o botão abre o seu WhatsApp com o texto pronto. Num produto real, a mensagem sai do WhatsApp oficial da corretora e por e-mail.
+      </p>
+      <ul className="avisos">
+        {caso.avisos.map((a) => {
+          const d = destinatarioDoAviso(a.herdeiroId, familia, caso.planoVersao === null ? null : plano, regras, caso.abertoEm);
+          const texto = mensagemDoAviso(d, familia, assessora, enderecoBase());
+          const pessoa = familia.pessoas.find((p) => p.id === a.herdeiroId);
+          return (
+            <li key={a.herdeiroId} className="aviso">
+              <div className="aviso__topo">
+                <h3>{pessoa?.nome ?? nomeDe(a.herdeiroId)}</h3>
+                <span className="aviso__vinculo">{vinculoPorExtenso(familia.vinculos.find((v) => v.pessoaId === a.herdeiroId), nomeDe, pessoa?.genero)}</span>
+              </div>
+              <p className="aviso__estado">
+                Aviso de <span className="num">{dataPorExtenso(a.data)}</span>, {NOME_DO_CANAL[a.canal]}
+                {d.responsavel ? `, para ${nomeDe(d.paraId)}, o responsável` : ""}.{" "}
+                {caso.identificados.includes(a.herdeiroId) ? "Já provou quem é." : "Ainda não provou quem é."}
+              </p>
+              <div className="aviso__acoes">
+                <a className="botao" href={linkDoWhatsApp(texto)} target="_blank" rel="noopener">
+                  Abrir no WhatsApp
+                </a>
+                <BotaoCopiar texto={texto} />
+                <a className="link-texto" href={`#/indicado/${a.herdeiroId}`}>
+                  Abrir a página de {nomeDe(a.herdeiroId)}
+                </a>
+              </div>
+              <details className="recolhido">
+                <summary>Ver a mensagem</summary>
+                <p className="aviso__mensagem">{texto}</p>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
     </section>
+  );
+}
+
+function BotaoCopiar({ texto }: { texto: string }) {
+  const [copiada, setCopiada] = useState<boolean | null>(null);
+  const copiar = () => {
+    if (!navigator.clipboard) return setCopiada(false);
+    navigator.clipboard.writeText(texto).then(
+      () => setCopiada(true),
+      () => setCopiada(false),
+    );
+  };
+  return (
+    <>
+      <button type="button" className="botao" onClick={copiar}>
+        Copiar mensagem
+      </button>
+      <span className="aviso__copiada" role="status">
+        {copiada === true ? "Copiada." : copiada === false ? "Não deu para copiar. Abra a mensagem e copie à mão." : ""}
+      </span>
+    </>
   );
 }
 

@@ -107,7 +107,7 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
           </h1>
           <p className="caso__apoio">
             A assessoria enviou este aviso em {dataPorExtenso(aviso.data)}
-            {aviso.canal === "assessor" ? "" : `, ${NOME_DO_CANAL[aviso.canal]}`}. Você não precisa de conta nem de senha.
+            , {NOME_DO_CANAL[aviso.canal]}. Você não precisa de conta nem de senha.
           </p>
           <p className="indicado__lina-fala">
             <b>Lina:</b> eu explico cada passo. Quem confere os documentos e decide é o cartório.

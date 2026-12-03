@@ -4,8 +4,8 @@ import type { Citacao } from "../regras";
 
 export type EstadoCaso = "aberto" | "em-verificacao" | "pendente" | "em-contestacao" | "em-decisao" | "executado" | "negado" | "revogado";
 
-/** Canal simulado do aviso ao herdeiro. */
-export type Canal = "assessor" | "e-mail" | "app";
+/** Por onde o aviso chega ao herdeiro. Na demo, WhatsApp: o botão abre o WhatsApp de quem usa com o texto pronto. */
+export type Canal = "whatsapp" | "e-mail";
 
 export interface Aviso {
   herdeiroId: string;

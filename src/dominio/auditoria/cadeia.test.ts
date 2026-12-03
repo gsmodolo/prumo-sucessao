@@ -38,7 +38,7 @@ function historiaCompleta(): { caso: Caso; eventos: EventoCaso[]; estados: Estad
     confirmadores: ["marta", "jorge", "paulo"],
     analistaId: "analista",
     executorId: "operacoes",
-    canal: "assessor",
+    canal: "whatsapp",
   });
   if (!r.ok) throw new Error(r.motivo);
   let caso = r.caso;

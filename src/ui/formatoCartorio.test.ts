@@ -56,8 +56,8 @@ describe("textos do cartório", () => {
     expect(eventoPorExtenso({ tipo: "ConfirmacaoRecebida", por: "helena", data: "2026-12-03", de: "em-verificacao", para: "em-verificacao" }, nomeDe)).toBe(
       "Helena confirmou o óbito",
     );
-    expect(eventoPorExtenso({ tipo: "HerdeiroAvisado", herdeiroId: "ana", canal: "assessor", data: "2026-12-02", de: null, para: "aberto" }, nomeDe)).toBe(
-      "Aviso enviado a Ana pela assessoria",
+    expect(eventoPorExtenso({ tipo: "HerdeiroAvisado", herdeiroId: "ana", canal: "whatsapp", data: "2026-12-02", de: null, para: "aberto" }, nomeDe)).toBe(
+      "Aviso a Ana por WhatsApp",
     );
     expect(eventoPorExtenso({ tipo: "CasoAberto", por: "bruno", regra: { id: "A-6", versao: 1 }, data: "2026-12-02", de: null, para: "aberto" } as never, nomeDe)).toBe(
       "Bruno abriu o inventário",

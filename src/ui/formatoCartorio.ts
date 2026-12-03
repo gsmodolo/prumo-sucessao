@@ -163,7 +163,7 @@ export function resumoDaCadeia(v: Verificacao): string {
   return `${v.registros === 1 ? "1 registro conferido" : `${v.registros} registros conferidos`}. Nenhum foi alterado.`;
 }
 
-export const NOME_DO_CANAL: Record<Canal, string> = { assessor: "pela assessoria", "e-mail": "por e-mail", app: "pelo app" };
+export const NOME_DO_CANAL: Record<Canal, string> = { whatsapp: "por WhatsApp", "e-mail": "por e-mail" };
 
 const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
@@ -261,7 +261,7 @@ export function eventoPorExtenso(e: EventoCaso, nomeDe: NomeDe): string {
     case "CasoAberto":
       return `${nomeDe(e.por)} abriu o inventário`;
     case "HerdeiroAvisado":
-      return `Aviso enviado a ${nomeDe(e.herdeiroId)} ${NOME_DO_CANAL[e.canal]}`;
+      return `Aviso a ${nomeDe(e.herdeiroId)} ${NOME_DO_CANAL[e.canal]}`;
     case "HerdeiroIdentificado":
       return `${nomeDe(e.por)} provou quem é`;
     case "CertidaoConferida":

@@ -65,7 +65,7 @@ export function rodar(cenario: Cenario): Rodada {
     confirmadores: [...CONFIRMADORES],
     analistaId: ANALISTA,
     executorId: EXECUTOR,
-    canal: "assessor",
+    canal: "whatsapp",
   });
   if (!aberto.ok) return vazio;
 

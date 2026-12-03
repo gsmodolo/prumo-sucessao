@@ -74,7 +74,7 @@ function emDecisao(f: Familia, p: Plano): Caso {
     confirmadores: ["marta", "jorge", "paulo"],
     analistaId: "analista",
     executorId: "operacoes",
-    canal: "assessor",
+    canal: "whatsapp",
   });
   if (!r.ok) throw new Error(r.motivo);
   let caso = r.caso;

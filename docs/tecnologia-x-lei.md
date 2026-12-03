@@ -25,7 +25,7 @@ Cada linha é uma invariante de [`dominio.md`](dominio.md), testada a cada envio
 | Nenhum texto recomenda investimento (inv. 8). | Checagem estática em todo o código, mais teste da Lina. | Revisão humana dos textos antes de produção. |
 | Adulterar um registro de auditoria quebra a cadeia (inv. 9). | 300 casos; SHA-256 com âncora fora da trilha. | Guarda da âncora em lugar independente (cartório, carimbo de tempo). |
 | País novo entra como dado, sem mudar código (inv. 11). | Teste com o país C só em JSON. | Alguém precisa escrever e aprovar a regra do país novo. |
-| Todo herdeiro recebe exatamente um aviso por caso (inv. 12). | 200 casos. | Achar e contatar o herdeiro de verdade. |
+| Todo herdeiro recebe exatamente um aviso por caso (inv. 12). A mensagem fica pronta para o WhatsApp, e o herdeiro menor recebe pelo tutor do plano. | 200 casos, mais teste da mensagem ([`formatoAviso.test.ts`](../src/ui/formatoAviso.test.ts)). | Achar e contatar o herdeiro de verdade. Na demo, o botão abre o WhatsApp de quem usa com o texto pronto (`wa.me`), e a pessoa escolhe o contato. O WhatsApp oficial da corretora (Cloud API) exige a verificação da empresa pela Meta, que leva dias. |
 | Sem provar quem é, o herdeiro não vê valor na página nem na ajuda (inv. 17). Provar não muda etapa, prazo nem pagamento. | 300 casos com a prova em qualquer ordem ([`propriedades.test.ts`](../src/dominio/cartorio/propriedades.test.ts)), mais teste da página e da ajuda. | Documento e biometria são simulados. A identidade libera a visão, não trava o pagamento: quem paga segue os pareceres. Uma versão real usaria certificado digital ou a identidade do governo. |
 
 A aba **Provas** da demo roda as três primeiras garantias no navegador de quem avalia: 1000 famílias novas a cada clique, com semente para reproduzir.
@@ -45,7 +45,7 @@ O teste confere o plano **contra** a regra, e não a regra em si. As regras de A
 Numa versão real, cada regra cita a fonte (lei, artigo, data) e passa por revisão de advogado antes de entrar. É o mesmo fluxo da lei nova: a regra é proposta, validada, aprovada por um humano e só então vale.
 
 ## O que a demo simula
-- O óbito, o registro civil que confere a certidão, a biometria, as confirmações e os avisos.
+- O óbito, o registro civil que confere a certidão, a biometria e as confirmações. O aviso é de verdade até o WhatsApp de quem usa: o botão abre o texto pronto, sem envio automático.
 - A execução da saída (manter o investimento ou receber em dinheiro). Nenhum dinheiro se move.
 - O custo de receber em dinheiro é um percentual fictício. O motor **não** calcula imposto real (ITCMD, IR): os custos são faixas fictícias.
 - Integrações citadas como futuro e não implementadas: consulta por sistema ao registro civil (convênio), CENSEC (testamentos), Open Finance e assinatura digital.

@@ -17,7 +17,7 @@ function abrir(over: Partial<Parameters<typeof abrirCaso>[0]> = {}) {
     confirmadores: ["marta", "jorge", "paulo"],
     analistaId: "analista",
     executorId: "operacoes",
-    canal: "assessor",
+    canal: "whatsapp",
     ...over,
   });
 }
@@ -60,7 +60,7 @@ describe("caso sucessório: abertura e aviso", () => {
     if (!r.ok) throw new Error(r.motivo);
     const avisados = r.eventos.filter((e) => e.tipo === "HerdeiroAvisado").map((e) => e.herdeiroId);
     expect(avisados.sort()).toEqual(["ana", "bruno", "helena", "sofia"]);
-    expect(r.caso.avisos.every((a) => a.canal === "assessor" && a.data === ABERTURA)).toBe(true);
+    expect(r.caso.avisos.every((a) => a.canal === "whatsapp" && a.data === ABERTURA)).toBe(true);
     expect(r.eventos[0]?.tipo).toBe("CasoAberto");
   });
 

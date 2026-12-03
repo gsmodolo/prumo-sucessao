@@ -20,7 +20,7 @@ function abrir(plano: typeof planoRiveraV1 | null = planoRiveraV1) {
     confirmadores: ["marta", "jorge", "paulo"],
     analistaId: "analista",
     executorId: "operacoes",
-    canal: "assessor",
+    canal: "whatsapp",
   });
   if (!r.ok) throw new Error(r.motivo);
   return r;

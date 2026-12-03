@@ -9,7 +9,7 @@ export const cartorioRivera = {
   analistaId: "analista",
   /** Operações da custódia: executa a saída depois do parecer. Quem decide não executa. */
   executorId: "operacoes",
-  canal: "assessor" as const,
+  canal: "whatsapp" as const,
   /** Pessoas do caso que não estão na família. */
   deFora: [
     { id: "marta", nome: "Marta Lins", papel: "amiga da família" },
