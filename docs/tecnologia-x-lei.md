@@ -26,7 +26,7 @@ Cada linha é uma invariante de [`dominio.md`](dominio.md), testada a cada envio
 | Adulterar um registro de auditoria quebra a cadeia (inv. 9). | 300 casos; SHA-256 com âncora fora da trilha. | Guarda da âncora em lugar independente (cartório, carimbo de tempo). |
 | País novo entra como dado, sem mudar código (inv. 11). | Teste com o país C só em JSON. | Alguém precisa escrever e aprovar a regra do país novo. |
 | Todo herdeiro recebe exatamente um aviso por caso (inv. 12). A mensagem fica pronta para o WhatsApp, e o herdeiro menor recebe pelo tutor do plano. | 200 casos, mais teste da mensagem ([`formatoAviso.test.ts`](../src/ui/formatoAviso.test.ts)). | Achar e contatar o herdeiro de verdade. Na demo, o botão abre o WhatsApp de quem usa com o texto pronto (`wa.me`), e a pessoa escolhe o contato. O WhatsApp oficial da corretora (Cloud API) exige a verificação da empresa pela Meta, que leva dias. |
-| Sem provar quem é, o herdeiro não vê valor na página nem na ajuda (inv. 17). Provar não muda etapa nem prazo, mas **ninguém recebe sem provar quem é**: o pagamento espera todos os herdeiros. Depois de provar, cada um escolhe na própria página como receber. | 300 casos com a prova em qualquer ordem ([`propriedades.test.ts`](../src/dominio/cartorio/propriedades.test.ts)), mais teste da página e da ajuda. | Documento e biometria são simulados. A identidade libera a visão, não trava o pagamento: quem paga segue os pareceres. Uma versão real usaria certificado digital ou a identidade do governo. |
+| Sem provar quem é, o herdeiro não vê valor na página nem na ajuda (inv. 17). Provar não muda etapa nem prazo, mas **ninguém recebe sem provar quem é**: o pagamento espera todos os herdeiros. Depois de provar, cada um escolhe na própria página como receber. | 300 casos com a prova em qualquer ordem ([`propriedades.test.ts`](../src/dominio/cartorio/propriedades.test.ts)), mais teste da página e da ajuda. | Documento e biometria são simulados. A prova do menor é feita por quem o representa, e o motor ainda não confere que é o tutor. Uma versão real usaria certificado digital ou a identidade do governo. |
 
 A aba **Testes** da demo roda as três primeiras garantias no navegador de quem avalia: 1000 inventários novos a cada clique, com semente para reproduzir. Na tela, cada garantia aparece como o que nunca pode acontecer ("Pagar diferente do simulado", "Pagar duas vezes", "Pagar fora das regras").
 
@@ -38,6 +38,31 @@ A aba **Testes** da demo roda as três primeiras garantias no navegador de quem 
 | **A operação está autorizada?** | Papéis separados (quem pede, quem confirma, quem decide e quem paga), 2 de 3 confirmações, prazo de contestação, parecer de cada país e prova de quem recebe. | Disputa de herança: o Prumo segura o pagamento e registra; quem é herdeiro, a Justiça decide. |
 
 Uma assinatura digital prova quem assinou, não quem tem direito à herança.
+
+## Regras dos países A e B, lado a lado (FICTÍCIAS, lidas de `src/dados/regras/`)
+| | País A | País B |
+|---|---|---|
+| Para o inventário seguir | Certidão conferida no registro civil de A, biometria de quem pediu e **2 de 3** pessoas de confiança (A-6) | Certidão conferida no registro civil de B, biometria de quem pediu e **3 de 3** pessoas de confiança (B-6) |
+| Prazo para contestar | 30 dias (A-6) | 60 dias (B-6) |
+| Documento que a regra exige | Escritura pública da união, se o companheiro herda sem ela (A-5) | Procuração para representante local, se quem mora em B recebe bem de fora sem representante (B-3) |
+| Destino sem plano | Metade ao cônjuge ou companheiro, metade aos filhos (A-1) | Um quarto ao cônjuge ou companheiro, o resto aos filhos (B-1) |
+| Receber em dinheiro (penalidade) | Previdência: 3% (A-7). Investimentos: 1% (A-8). Imóvel: só se transfere | Previdência e investimentos: 2% (B-7) |
+| Outros custos | Inventário: 6% a 10% (A-2) | Inventário: 4% a 7% (B-4); imposto de entrada: 2% a 3% (B-2) |
+| Parecer | Gerado pelas regras, conferido e assinado pelo analista | Igual |
+
+## Quem pode o quê (matriz de papéis)
+A autorização é conferida no motor, a cada comando; num produto real, a mesma checagem roda no servidor. Cada "não" tem teste.
+| Papel | Pode | Não pode |
+|---|---|---|
+| Titular, em vida | Criar versões do plano (beneficiários, percentuais, instruções, tutores, pessoas de confiança); revogar o inventário aberto por engano | Mudar o plano com o inventário aberto; participar do próprio inventário |
+| Quem pede a abertura (família) | Abrir, enviar a certidão e os documentos, fazer a biometria | Confirmar o óbito |
+| Pessoa de confiança | Confirmar o óbito, uma vez (contar uma só) | Herdar pelo plano; confirmar sem ter sido indicada |
+| Herdeiro avisado | Provar quem é, ver a própria parte, escolher como receber, contestar no prazo | Ver a parte dos outros; receber sem provar quem é |
+| Pessoa de fora (edital) | Pedir a parte dela, contestando por parentesco | Contestar por parentesco se já é herdeira |
+| Analista | Pedir documento, decidir contestação, assinar o parecer de cada país, revogar | Enviar documento, contestar, aprovar sem o documento da regra, pagar |
+| Operações | Pagar, uma vez, depois de todos os pareceres e de todos os herdeiros provarem quem são | Decidir ou pagar duas vezes |
+
+Testes: [`caso.test.ts`](../src/dominio/cartorio/caso.test.ts), [`propriedades.test.ts`](../src/dominio/cartorio/propriedades.test.ts) (papéis separados, 300 casos), [`decisao.test.ts`](../src/dominio/cartorio/decisao.test.ts) e o oráculo da invariante 13 ([`provas.test.ts`](../src/provas/provas.test.ts), 1000 casos).
 
 ## Regras: inventadas, mas com inspiração real
 O teste confere o plano **contra** a regra, e não a regra em si. As regras de A e B são fictícias, como o D-6 exige. Cada uma diz na tela **de onde vem** (campo `inspiracao` do JSON): a lei brasileira que a inspirou ou, quando não há nenhuma, a exigência do desafio. As confirmações 2 de 3, o prazo para contestar e as penalidades de resgate vêm do D-6 e não têm paralelo na lei. Algumas inspirações, que o time conferiu:

@@ -206,6 +206,13 @@ describe("relógio da demonstração: o pagamento segue a conta da simulação; 
     expect(partesParadas(v2, nomeDe)).toEqual([]);
   });
 
+  it("depois que o documento chega ao inventário, diz que a parte esperou por ele, e não que ficaria parada", () => {
+    expect(partesParadas(v1, nomeDe, ["Escritura pública de união estável"])).toEqual([
+      "A parte de Helena esperou a escritura pública de união estável, que chegou antes do pagamento.",
+      "A parte de Ana ficaria parada até chegar a procuração para representante local no país B.",
+    ]);
+  });
+
   it("na página do herdeiro, antes de pagar nada muda; depois, o prazo vira o de um inventário de verdade", () => {
     const ana = recebe(v1, "ana");
     expect(quandoParaOHerdeiro(ana, false)).toEqual({ rotulo: "Quando", valor: "9 a 18 meses" });

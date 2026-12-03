@@ -257,7 +257,7 @@ function doTema(tema: TemaDaAjuda, p: PedidoDeAjuda, c: ContextoDaAjuda): Corpo 
         ir: processo,
       };
     case "pagamento":
-      return { texto: "O pagamento sai depois que o falecimento é confirmado, o prazo para contestar acaba e cada país dá o seu parecer. Quem paga é a equipe de Operações, uma única vez por inventário.", ir: processo };
+      return { texto: "O pagamento sai depois que o falecimento é confirmado, o prazo para contestar acaba, cada país dá o seu parecer e cada herdeiro prova quem é. Cada um escolhe na própria página como receber. Quem paga é a equipe de Operações, uma única vez por inventário.", ir: processo };
     case "auditoria":
       return c.telas.includes("auditoria")
         ? { texto: "A aba Auditoria guarda cada passo do inventário, com quem fez e quando. Se alguém mexer num registro antigo, a conferência acusa na hora.", ir: "auditoria" }

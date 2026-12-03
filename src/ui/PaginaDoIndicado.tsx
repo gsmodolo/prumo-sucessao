@@ -235,7 +235,7 @@ function ComoReceber({ herdeiroId, ensaio, regras, escolhas }: { herdeiroId: str
               {podeVender(s) ? (
                 <>
                   <EscolhaDaParte saida={s} rotulo={bem.descricao} />
-                  <p className="caso__texto">
+                  <p className="caso__texto" aria-live="polite">
                     {s.tipo === "resgate"
                       ? `O investimento é vendido. Taxa de ${String(s.percentual).replace(".", ",")}% pela regra ${s.regra!.id}: ${dinheiro(s.penalidade)}. Você recebe ${dinheiro(s.liquido)}.`
                       : "Continua aplicado, agora no seu nome. Sem taxa."}
