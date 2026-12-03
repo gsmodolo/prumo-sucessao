@@ -225,7 +225,7 @@ export function resumoDoCaso(caso: Caso, nomeDe: NomeDe, dia?: string): string {
   }
 }
 
-const descontado = (penalidade: number) => (penalidade > 0 ? `, já descontados ${reais(penalidade)} de resgate` : "");
+const descontado = (penalidade: number) => (penalidade > 0 ? `, já descontado o custo de ${reais(penalidade)}` : "");
 
 /**
  * O andamento na página do herdeiro: depois do pagamento, o que foi pago a ele (soma das saídas dele, já sem a
@@ -240,7 +240,7 @@ export function andamentoParaOHerdeiro(caso: Caso, herdeiroId: string, nomeDe: N
   return `${pago} Você recebeu ${reais(recebido)}${descontado(somarEmCentavos(minhas.map((s) => s.penalidade)))}.`;
 }
 
-/** A linha do histórico do inventário. Sem id de regra no meio da frase, exceto o resgate (a regra da penalidade). */
+/** A linha do histórico do inventário. Sem id de regra no meio da frase, exceto o custo de receber em dinheiro. */
 export function eventoPorExtenso(e: EventoCaso, nomeDe: NomeDe): string {
   switch (e.tipo) {
     case "CasoAberto":
@@ -274,6 +274,6 @@ export function eventoPorExtenso(e: EventoCaso, nomeDe: NomeDe): string {
           ? `O analista negou o país ${e.pais}`
           : `O analista pediu documentos no país ${e.pais}`;
     case "SaidaExecutada":
-      return `${nomeDe(e.por)} pagou os herdeiros${e.regras.length > 0 ? `, com resgate pela regra ${juntar(e.regras.map((r) => r.id))}` : ""}`;
+      return `${nomeDe(e.por)} pagou os herdeiros${e.regras.length > 0 ? `, com custo pela regra ${juntar(e.regras.map((r) => r.id))}` : ""}`;
   }
 }

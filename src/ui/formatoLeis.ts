@@ -65,8 +65,8 @@ export function fatosDaRegra(r: Regra): [string, string][] {
         ];
       case "penalidade-de-resgate":
         return [
-          ["Vale para", `quem resgata ${bens(e.tiposDeBem)} herdados no país ${r.pais}`],
-          ["Custo do resgate", pct(e.percentual)],
+          ["Vale para", `quem recebe em dinheiro ${bens(e.tiposDeBem)} herdados no país ${r.pais}`],
+          ["Custo de receber em dinheiro", pct(e.percentual)],
         ];
     }
   })();

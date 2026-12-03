@@ -222,7 +222,7 @@ function doTema(tema: TemaDaAjuda, p: PedidoDeAjuda, c: ContextoDaAjuda): Corpo 
     }
     case "portabilidade-resgate":
       return {
-        texto: "Na portabilidade, o herdeiro mantém o investimento como está. No resgate, recebe em dinheiro e paga a taxa da regra.",
+        texto: "Manter o investimento: a parte continua aplicada, agora no nome do herdeiro, sem custo. Receber em dinheiro: o investimento é vendido, e o país onde ele está cobra um custo, conforme a regra.",
         regras: c.papel === "herdeiro" ? c.regras.filter((r) => r.efeito.tipo === "penalidade-de-resgate") : doEfeito(c, "penalidade-de-resgate"),
         ir: processo,
       };
@@ -270,7 +270,7 @@ export function responder(p: PedidoDeAjuda, c: ContextoDaAjuda): RespostaDaAjuda
 const gerais = (c: ContextoDaAjuda): Record<PapelNaAjuda, SugestaoDaAjuda[]> => ({
   assessor: [pedir("Como entra uma lei nova?", "lei"), pedir("Onde anoto uma mudança?", "mudanca"), pedir("As leis são reais?", "ficticio")],
   titular: [pedir("O que esta simulação mostra?", "simulacao"), pedir("Como ajusto o plano?", "versao"), pedir("As leis são reais?", "ficticio")],
-  herdeiro: [pedir("Quanto eu recebo?", "pessoa", c.pessoas[0]?.id), pedir("E se eu discordar?", "contestar"), pedir("Portabilidade ou resgate?", "portabilidade-resgate")],
+  herdeiro: [pedir("Quanto eu recebo?", "pessoa", c.pessoas[0]?.id), pedir("E se eu discordar?", "contestar"), pedir("Manter o investimento ou receber em dinheiro?", "portabilidade-resgate")],
   confirmador: [pedir("Quantas pessoas confirmam?", "confirmacoes"), pedir("E se alguém discordar?", "contestar"), pedir("Quando sai o pagamento?", "pagamento")],
   analista: [pedir("Quantas pessoas confirmam?", "confirmacoes"), pedir("E se alguém discordar?", "contestar"), pedir("Quando sai o pagamento?", "pagamento")],
 });

@@ -118,7 +118,7 @@ export function calcularSaidas(
       (r) => r.pais === p.pais && r.efeito.tipo === "penalidade-de-resgate" && r.efeito.tiposDeBem.includes(bem.tipo),
     );
     if (!regra || regra.efeito.tipo !== "penalidade-de-resgate") {
-      return { ok: false, motivo: `${p.descricao} não tem regra de resgate no país ${p.pais}: só a portabilidade, para ${nome}.` };
+      return { ok: false, motivo: `${p.descricao} não pode ser recebido em dinheiro no país ${p.pais}: só se transfere, para ${nome}.` };
     }
     const percentual = regra.efeito.percentual;
     const posicao = emCentavos(p.valor);

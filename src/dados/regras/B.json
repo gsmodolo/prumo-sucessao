@@ -64,8 +64,8 @@
     },
     {
       "id": "B-7", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
-      "titulo": "Resgate de previdência e investimentos herdados",
-      "texto": "Quem herda previdência ou investimentos no país B pode manter a posição (portabilidade, sem custo) ou resgatar o dinheiro. No resgate, paga 2% do valor resgatado.",
+      "titulo": "Receber previdência e investimentos herdados em dinheiro",
+      "texto": "Quem herda previdência ou investimentos no país B pode manter o investimento, sem custo, ou receber em dinheiro, pagando 2% do valor.",
       "efeito": { "tipo": "penalidade-de-resgate", "tiposDeBem": ["previdencia", "investimento"], "percentual": 2 }
     }
   ]

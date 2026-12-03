@@ -23,7 +23,7 @@ export const TEMAS = {
   mudanca: "onde anotar mudança na família ou ler anotação",
   confirmacoes: "quantas pessoas confirmam o óbito e por quê",
   contestar: "como alguém discorda ou contesta",
-  "portabilidade-resgate": "diferença entre portabilidade e resgate",
+  "portabilidade-resgate": "diferença entre manter o investimento e receber em dinheiro",
   pagamento: "quando e quem paga",
   auditoria: "como ver quem fez o quê",
   provas: "o que é a aba Provas",
