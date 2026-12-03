@@ -311,7 +311,7 @@ function Fonte({ fatos }: { fatos: Fato[] }) {
           </ul>
         </details>
       )}
-      <p className="fala__modo">Redigida pela IA só com os dados abaixo. Cada número foi conferido.</p>
+      <p className="fala__modo">Redigida pela IA só com dados da simulação e das regras. Cada número foi conferido.</p>
     </>
   );
 }
