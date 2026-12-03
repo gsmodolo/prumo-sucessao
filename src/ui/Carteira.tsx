@@ -177,7 +177,7 @@ export function Carteira({ aba = "familias", regras, entradas, propostas, aoMuda
               ))}
             </tbody>
           </table>
-          <p className="tabela__rodape">Toda família abre. Mudanças, cartório e auditoria estão na família Rivera.</p>
+          <p className="tabela__rodape">O inventário só abre quando o titular falece. Na demonstração, isso acontece com a família Rivera.</p>
         </section>
       </main>
       )}

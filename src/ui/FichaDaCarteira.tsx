@@ -82,8 +82,8 @@ export function FichaDaCarteira({ familiaId, regras, abaInicial = "ensaio", aoVe
       <main className="pagina">
         {sinaisPendentes > 0 && (
           <p className="carteira__aviso">
-            <b>{sinaisPendentes === 1 ? "1 mudança por conferir." : `${sinaisPendentes} mudanças por conferir.`}</b> Na demonstração, conferir
-            mudanças, o cartório e a auditoria ficam na <a href="#/familia">família Rivera</a>.
+            <b>{sinaisPendentes === 1 ? "1 mudança por conferir." : `${sinaisPendentes} mudanças por conferir.`}</b> Na demonstração, só a{" "}
+            <a href="#/familia">família Rivera</a> mostra o que mudou para conferir.
           </p>
         )}
         <section id="painel-ensaio" role="tabpanel" tabIndex={0} aria-labelledby="aba-ensaio" hidden={aba !== "ensaio"}>
