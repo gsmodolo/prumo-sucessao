@@ -24,6 +24,7 @@ import {
   emitirParecer,
   ensaiar,
   executarSaida,
+  parecerDasRegras,
   regrasDoPais,
   somarDias,
   transicionar,
@@ -162,6 +163,22 @@ function aplicar(caso: Caso, p: Passo, data: string, familia: Familia, plano: Pl
       }));
       return executarSaida(caso, { por: p.por, data, escolhas }, { familia, plano, regras });
     }
+    case "identificar": {
+      const herdeiro = caso.herdeiros[p.herdeiro % Math.max(1, caso.herdeiros.length)] ?? "";
+      // "outro": alguém tenta provar por um herdeiro que não é ele (o motor só aceita o próprio avisado).
+      return cmd({ tipo: "identificar", por: p.outro ? SOLICITANTE : herdeiro, data });
+    }
+    case "parecer-das-regras": {
+      const pais = caso.jurisdicoes[p.jurisdicao % caso.jurisdicoes.length]!;
+      const d = parecerDasRegras(caso, regras, pais);
+      return emitirParecer(
+        caso,
+        { pais, decisao: d.decisao, regras: d.regras.map((r) => ({ id: r.id, versao: r.versao })), documentos: d.documentos, justificativa: "Pelas regras (FICTÍCIO).", por: p.por, data },
+        regras,
+      );
+    }
+    case "documento-pedido":
+      return cmd({ tipo: "enviar-documento", documento: caso.documentosPedidos[0] ?? "", por: p.por, data });
     case "regra-nova":
       return null;
   }
@@ -262,6 +279,29 @@ export function violacoesForaDasRegras(r: Rodada): string[] {
     else if (ultimo.por !== ANALISTA) v.push(`o parecer do país ${pais} não é do analista`);
   }
   if (exec.por !== EXECUTOR) v.push("quem executou não é Operações");
+
+  // Quem recebe provou quem é antes ("o beneficiário prova quem é e recebe a posição", D-6).
+  const provaram = new Set(antes.flatMap((e) => (e.tipo === "HerdeiroIdentificado" ? [e.por] : [])));
+  for (const quem of new Set(exec.saidas.map((s) => s.herdeiroId))) {
+    if (!provaram.has(quem)) v.push(`${quem} recebeu sem provar quem é`);
+  }
+  // O documento que a regra exige chegou antes: a escritura da união (A-5) e a procuração do representante (B-3),
+  // pela letra do JSON, com as mesmas condições escritas de novo aqui.
+  const recebidos = new Set(antes.flatMap((e) => (e.tipo === "DocumentoRecebido" ? [e.documento] : [])));
+  for (const s of exec.saidas) {
+    const pessoa = f.pessoas.find((x) => x.id === s.herdeiroId);
+    const bem = f.bens.find((b) => b.id === s.bemId);
+    if (!pessoa || !bem) continue;
+    const exigidos: RegraBruta[] = [];
+    const vinculo = f.vinculos.find((x) => x.pessoaId === pessoa.id);
+    if (vinculo?.tipo === "companheiro" && !vinculo.comEscritura && !bem.beneficiarioDesignado) exigidos.push(...doJson(f.titular.residencia, "uniao-sem-escritura"));
+    const temRepresentante = p?.representantes.some((x) => x.herdeiroId === pessoa.id && x.pais === pessoa.residencia) ?? false;
+    if (pessoa.residencia !== bem.pais && !temRepresentante) exigidos.push(...doJson(pessoa.residencia, "exige-representante-local"));
+    for (const x of exigidos) {
+      const doc = x.efeito.documento as string;
+      if (!recebidos.has(doc)) v.push(`${pessoa.id} recebeu ${bem.id} sem "${doc}", que a regra ${x.id} exige`);
+    }
+  }
 
   // Para quem e quanto: cada bem inteiro, para quem a regra ou o plano manda, na fração certa.
   const vistos = new Set<string>();

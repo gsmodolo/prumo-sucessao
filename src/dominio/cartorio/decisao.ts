@@ -36,6 +36,25 @@ export function regrasDoPais(caso: Caso, regras: readonly Regra[], pais: string)
     .sort((a, b) => a.id.localeCompare(b.id, "pt-BR", { numeric: true }));
 }
 
+/** Os documentos que as regras aplicadas num país exigem (a escritura da A-5, a procuração da B-3), cada um com a regra que o pede. */
+export function documentosDasRegras(caso: Caso, regras: readonly Regra[], pais: string): { documento: string; regra: Regra }[] {
+  return regrasDoPais(caso, regras, pais).flatMap((r) => ("documento" in r.efeito ? [{ documento: r.efeito.documento, regra: r }] : []));
+}
+
+/**
+ * O parecer que as regras dão para um país: pede o documento que uma regra exige e ainda não chegou; sem falta, aprova.
+ * O analista revisa e assina. Ele ainda pode negar; aprovar com documento faltando, não.
+ */
+export function parecerDasRegras(caso: Caso, regras: readonly Regra[], pais: string): { decisao: "aprova" | "pede-documentos"; regras: Regra[]; documentos: string[] } {
+  const faltam = documentosDasRegras(caso, regras, pais).filter((d) => !caso.documentosRecebidos.includes(d.documento));
+  if (faltam.length > 0) {
+    return { decisao: "pede-documentos", regras: [...new Set(faltam.map((d) => d.regra))], documentos: faltam.map((d) => d.documento) };
+  }
+  return { decisao: "aprova", regras: regrasDoPais(caso, regras, pais), documentos: [] };
+}
+
+const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
 export function emitirParecer(caso: Caso, p: PedidoDeParecer, regras: readonly Regra[]): ResultadoCaso {
   if (caso.estado !== "em-decisao") return recusa("O parecer só sai depois do prazo para contestar.");
   if (p.data < caso.abertoEm) return recusa("A data é anterior à abertura do inventário.");
@@ -60,6 +79,12 @@ export function emitirParecer(caso: Caso, p: PedidoDeParecer, regras: readonly R
   const pendentes = (anterior?.documentos ?? []).filter((d) => caso.documentosPedidos.includes(d));
   if (p.decisao === "aprova" && pendentes.length > 0) {
     return recusa(`No país ${p.pais}, ainda falta: ${pendentes.join("; ")}.`);
+  }
+  if (p.decisao === "aprova") {
+    const faltam = documentosDasRegras(caso, regras, p.pais).filter((d) => !caso.documentosRecebidos.includes(d.documento));
+    if (faltam.length > 0) {
+      return recusa(`No país ${p.pais}, falta ${faltam.map((d) => `a ${minuscula(d.documento)}, pedida pela regra ${d.regra.id}`).join(", e ")}. Sem ela, não dá para aprovar.`);
+    }
   }
 
   const parecer: Parecer = { pais: p.pais, decisao: p.decisao, regras: [...p.regras], justificativa: p.justificativa.trim(), documentos, por: p.por, data: p.data };
@@ -135,6 +160,8 @@ export function executarSaida(caso: Caso, x: PedidoDeExecucao, ctx: ContextoDaEx
   if (x.por !== caso.executorId) return recusa("Só Operações paga. Quem decide não paga.");
   const semAprovacao = caso.jurisdicoes.filter((pais) => parecerVigente(caso, pais)?.decisao !== "aprova");
   if (semAprovacao.length > 0) return recusa(`Falta parecer que aprova no país ${semAprovacao.join(" e ")}.`);
+  // O D-6: o beneficiário prova quem é e recebe a posição. Sem provar, ninguém recebe (invariante 17).
+  if (caso.herdeiros.some((h) => !caso.identificados.includes(h))) return recusa("Falta herdeiro provar quem é. Ninguém recebe sem provar quem é.");
   if (ctx.familia.id !== caso.familiaId) return recusa("A família não é a do inventário.");
   if ((ctx.plano?.versao ?? null) !== caso.planoVersao) {
     return recusa(`O inventário abriu sobre o plano versão ${caso.planoVersao ?? "padrão"}, e é ele que se paga.`);

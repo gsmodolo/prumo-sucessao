@@ -3,7 +3,7 @@
 // Família Rivera (FICTÍCIA), plano v1. Valores esperados tirados das regras A-7 (3%) e A-8 (1%).
 import { describe, expect, it } from "vitest";
 import { CODIGO_DA_CERTIDAO, certidaoDoCarlos, familiaRivera, planoRiveraV1, regrasDemo } from "../../dados";
-import { type Caso, type Comando, abrirCaso, emitirParecer, ensaiar, executarSaida, regrasDoPais, transicionar } from "../index";
+import { type Caso, type Comando, abrirCaso, emitirParecer, ensaiar, executarSaida, parecerDasRegras, regrasDoPais, transicionar } from "../index";
 
 const ABERTURA = "2026-12-02";
 const DECISAO = "2027-01-05";
@@ -34,7 +34,7 @@ function abrir(): Caso {
   return r.caso;
 }
 
-function emDecisao(): Caso {
+function emDecisaoSemDocumentos(): Caso {
   return aplicar(
     abrir(),
     { tipo: "conferir-certidao", codigo: CODIGO_DA_CERTIDAO, registro: certidaoDoCarlos("2026-12-02"), por: "bruno", data: ABERTURA },
@@ -45,10 +45,24 @@ function emDecisao(): Caso {
   );
 }
 
+const ESCRITURA = "Escritura pública de união estável";
+const PROCURACAO = "Procuração para representante local no país B";
+
+/** Em decisão, com a escritura (A-5) e a procuração (B-3) já pedidas pelo parecer e entregues: o caminho da Rivera v1. */
+function emDecisao(): Caso {
+  let caso = emDecisaoSemDocumentos();
+  for (const [pais, regra, documento, por] of [["A", "A-5", ESCRITURA, "helena"], ["B", "B-3", PROCURACAO, "ana"]] as const) {
+    const r = emitirParecer(caso, { pais, decisao: "pede-documentos", regras: [{ id: regra, versao: 1 }], documentos: [documento], justificativa: `Falta a ${documento}.`, por: "analista", data: DECISAO }, regrasDemo);
+    if (!r.ok) throw new Error(r.motivo);
+    caso = aplicar(r.caso, { tipo: "enviar-documento", documento, por, data: DECISAO });
+  }
+  return caso;
+}
+
 const aprovaA = { pais: "A", decisao: "aprova" as const, regras: [{ id: "A-2", versao: 1 }], justificativa: "Inventário pela regra A-2.", por: "analista", data: DECISAO };
 const aprovaB = { pais: "B", decisao: "aprova" as const, regras: [{ id: "B-2", versao: 1 }], justificativa: "Imposto de entrada pela regra B-2.", por: "analista", data: DECISAO };
 
-function aprovado(): Caso {
+function aprovadoSemProva(): Caso {
   let caso = emDecisao();
   for (const p of [aprovaA, aprovaB]) {
     const r = emitirParecer(caso, p, regrasDemo);
@@ -56,6 +70,11 @@ function aprovado(): Caso {
     caso = r.caso;
   }
   return caso;
+}
+
+/** Aprovado, e os quatro herdeiros já provaram quem são (a Sofia, pelo responsável). */
+function aprovado(): Caso {
+  return aplicar(aprovadoSemProva(), ...["helena", "ana", "bruno", "sofia"].map((por) => ({ tipo: "identificar" as const, por, data: DECISAO })));
 }
 
 describe("parecer por jurisdição", () => {
@@ -212,5 +231,41 @@ describe("saída do caso", () => {
     expect(executarSaida(r.caso, execucao, contexto).ok).toBe(false);
     expect(transicionar(r.caso, { tipo: "revogar", motivo: "vivo", por: "carlos", data: DECISAO }).ok).toBe(false);
     expect(transicionar(r.caso, { tipo: "contestar", motivo: "x", por: "ana", data: DECISAO }).ok).toBe(false);
+  });
+});
+
+describe("o parecer das regras e a prova de quem recebe", () => {
+  const execucao = { por: "operacoes", data: DECISAO, escolhas: [] };
+
+  it("o parecer das regras pede o documento que uma regra aplicada exige: a escritura da A-5 e a procuração da B-3", () => {
+    const caso = emDecisaoSemDocumentos();
+    expect(parecerDasRegras(caso, regrasDemo, "A")).toMatchObject({ decisao: "pede-documentos", documentos: [ESCRITURA] });
+    expect(parecerDasRegras(caso, regrasDemo, "A").regras.map((r) => r.id)).toEqual(["A-5"]);
+    expect(parecerDasRegras(caso, regrasDemo, "B")).toMatchObject({ decisao: "pede-documentos", documentos: [PROCURACAO] });
+  });
+
+  it("aprovar sem o documento que a regra exige é recusado, citando a regra", () => {
+    const r = emitirParecer(emDecisaoSemDocumentos(), aprovaA, regrasDemo);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.motivo).toMatch(/escritura pública de união estável.*A-5/);
+  });
+
+  it("quando o documento pedido chega, o parecer das regras aprova, citando as regras do país", () => {
+    const pede = emitirParecer(emDecisaoSemDocumentos(), { ...aprovaA, decisao: "pede-documentos", regras: [{ id: "A-5", versao: 1 }], documentos: [ESCRITURA] }, regrasDemo);
+    if (!pede.ok) throw new Error(pede.motivo);
+    const chegou = aplicar(pede.caso, { tipo: "enviar-documento", documento: ESCRITURA, por: "helena", data: DECISAO });
+    const p = parecerDasRegras(chegou, regrasDemo, "A");
+    expect(p.decisao).toBe("aprova");
+    expect(p.regras.map((r) => r.id)).toEqual(["A-2", "A-3", "A-4", "A-5", "A-6"]);
+    expect(emitirParecer(chegou, aprovaA, regrasDemo).ok).toBe(true);
+  });
+
+  it("ninguém recebe sem provar quem é: o pagamento espera o último herdeiro", () => {
+    const quase = aplicar(aprovadoSemProva(), ...["helena", "ana", "bruno"].map((por) => ({ tipo: "identificar" as const, por, data: DECISAO })));
+    const r = executarSaida(quase, execucao, contexto);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.motivo).toMatch(/provar quem é/);
+    const todos = aplicar(quase, { tipo: "identificar", por: "sofia", data: DECISAO });
+    expect(executarSaida(todos, execucao, contexto).ok).toBe(true);
   });
 });

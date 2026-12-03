@@ -132,7 +132,7 @@ export interface Caso {
   /** Quem o ensaio alcança: cada um recebe exatamente um aviso (invariante 12). */
   herdeiros: string[];
   avisos: Aviso[];
-  /** Os avisados que provaram quem são: só eles veem a própria parte (invariante 17). Não trava pagamento. */
+  /** Os avisados que provaram quem são: só eles veem a própria parte, e o pagamento espera todos (invariante 17). */
   identificados: string[];
   /** A regra de verificação do país do titular, citada com versão. */
   regra: Citacao;

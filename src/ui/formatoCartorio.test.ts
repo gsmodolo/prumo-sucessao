@@ -95,11 +95,30 @@ describe("textos da decisão, da saída e da auditoria", () => {
   it("resume o caso em decisão, executado e negado", () => {
     expect(resumoDoCaso(emDecisao(), nomeDe)).toBe("Faltam os pareceres dos países A e B.");
     let c = emDecisao();
+    // As regras A-5 e B-3 pedem a escritura e a procuração; elas chegam antes da aprovação.
+    for (const [pais, regra, documento] of [["A", "A-5", "Escritura pública de união estável"], ["B", "B-3", "Procuração para representante local no país B"]] as const) {
+      const r = emitirParecer(c, { pais, decisao: "pede-documentos", regras: [{ id: regra, versao: 1 }], documentos: [documento], justificativa: "x", por: "analista", data: "2027-01-05" }, regrasDemo);
+      if (!r.ok) throw new Error(r.motivo);
+      const t = transicionar(r.caso, { tipo: "enviar-documento", documento, por: "bruno", data: "2027-01-05" });
+      if (!t.ok) throw new Error(t.motivo);
+      c = t.caso;
+    }
+    expect(resumoDoCaso(c, nomeDe)).toBe("Faltam os pareceres dos países A e B.");
     for (const pais of ["A", "B"]) {
       const r = emitirParecer(c, { pais, decisao: "aprova", regras: [{ id: `${pais}-2`, versao: 1 }], justificativa: "ok", por: "analista", data: "2027-01-05" }, regrasDemo);
       if (!r.ok) throw new Error(r.motivo);
       c = r.caso;
     }
+    expect(resumoDoCaso(c, nomeDe)).toBe("Os países A e B aprovaram. Faltam Helena, Ana, Bruno e Sofia provarem quem são. Sem isso, ninguém recebe.");
+    const identificar = (k: Caso, ...quem: string[]) =>
+      quem.reduce((x, por) => {
+        const t = transicionar(x, { tipo: "identificar", por, data: "2027-01-05" });
+        if (!t.ok) throw new Error(t.motivo);
+        return t.caso;
+      }, k);
+    c = identificar(c, "helena", "ana", "bruno");
+    expect(resumoDoCaso(c, nomeDe)).toBe("Os países A e B aprovaram. Falta Sofia provar quem é. Sem isso, ninguém recebe.");
+    c = identificar(c, "sofia");
     expect(resumoDoCaso(c, nomeDe)).toBe("Os países A e B aprovaram. Falta Operações pagar.");
     const x = executarSaida(c, { por: "operacoes", data: "2027-01-06", escolhas: [{ herdeiroId: "helena", bemId: "previdencia", tipo: "resgate" }] }, { familia: familiaRivera, plano: planoRiveraV1, regras: regrasDemo });
     if (!x.ok) throw new Error(x.motivo);

@@ -143,6 +143,12 @@ export type Passo =
   | { tipo: "parecer"; jurisdicao: number; decisao: "aprova" | "nega" | "pede-documentos"; citacoes: "certas" | "erradas"; por: string }
   /** Pedido de execução: há sempre ao menos dois por caso, e a invariante 4 deixa passar um só. */
   | { tipo: "executar"; por: string; escolhas: EscolhaGerada[] }
+  /** O herdeiro de índice `herdeiro` (na lista do caso) prova quem é; `por` diferente dele é recusado. */
+  | { tipo: "identificar"; herdeiro: number; outro: boolean }
+  /** O analista emite o parecer que as regras dão: pede o documento que falta ou aprova. */
+  | { tipo: "parecer-das-regras"; jurisdicao: number; por: string }
+  /** Chega o primeiro documento que um parecer pediu. */
+  | { tipo: "documento-pedido"; por: string }
   | { tipo: "regra-nova" };
 
 const escolhasArb = fc.array(
@@ -158,6 +164,13 @@ const caminhoArb: fc.Arbitrary<Passo[]> = fc.tuple(escolhasArb, escolhasArb).map
   { tipo: "confirmar", por: "c2" },
   { tipo: "confirmar", por: "c3" },
   { tipo: "encerrar-prazo" },
+  ...[0, 1, 2, 3, 4, 5].map((herdeiro): Passo => ({ tipo: "identificar", herdeiro, outro: false })),
+  { tipo: "parecer-das-regras", jurisdicao: 0, por: ANALISTA },
+  { tipo: "parecer-das-regras", jurisdicao: 1, por: ANALISTA },
+  { tipo: "documento-pedido", por: SOLICITANTE },
+  { tipo: "documento-pedido", por: SOLICITANTE },
+  { tipo: "parecer-das-regras", jurisdicao: 0, por: ANALISTA },
+  { tipo: "parecer-das-regras", jurisdicao: 1, por: ANALISTA },
   { tipo: "parecer", jurisdicao: 0, decisao: "aprova", citacoes: "certas", por: ANALISTA },
   { tipo: "parecer", jurisdicao: 1, decisao: "aprova", citacoes: "certas", por: ANALISTA },
   { tipo: "executar", por: EXECUTOR, escolhas },
@@ -181,6 +194,9 @@ const ruidoArb: fc.Arbitrary<Passo> = fc.oneof(
   { weight: 1, arbitrary: fc.constant({ tipo: "encerrar-prazo" as const }) },
   { weight: 1, arbitrary: fc.record({ tipo: fc.constant("revogar" as const), por: fc.constantFrom(TITULAR, ANALISTA, "p1", "c2", EXECUTOR) }) },
   { weight: 1, arbitrary: fc.record({ tipo: fc.constant("versionar-plano" as const), por: alguem }) },
+  { weight: 1, arbitrary: fc.record({ tipo: fc.constant("identificar" as const), herdeiro: fc.nat(5), outro: fc.boolean() }) },
+  { weight: 1, arbitrary: fc.record({ tipo: fc.constant("parecer-das-regras" as const), jurisdicao: fc.nat(1), por: ou(fc.constant(ANALISTA)) }) },
+  { weight: 1, arbitrary: fc.record({ tipo: fc.constant("documento-pedido" as const), por: alguem }) },
   {
     weight: 3,
     arbitrary: fc.record({

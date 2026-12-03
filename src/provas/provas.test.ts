@@ -120,6 +120,16 @@ describe("os oráculos têm dente: um motor com defeito seria pego", () => {
     expect(verificar(x)["13"]).toContain("executou antes do fim do prazo de contestação");
   });
 
+  it("pagamento a quem não provou quem é (13)", () => {
+    const x = { ...r, eventos: r.eventos.filter((e) => e.tipo !== "HerdeiroIdentificado") };
+    expect(verificar(x)["13"].join()).toMatch(/recebeu sem provar quem é/);
+  });
+
+  it("aprovação sem o documento que a regra exige (13)", () => {
+    const x = { ...r, eventos: r.eventos.filter((e) => e.tipo !== "DocumentoRecebido") };
+    expect(verificar(x)["13"].join()).toMatch(/que a regra [AB]-\d exige/);
+  });
+
   it("duas execuções no mesmo caso (4)", () => {
     const x = adulterar(r, (e) => [e, e]);
     expect(verificar(x)["4"]).toContain("2 execuções no mesmo caso");
