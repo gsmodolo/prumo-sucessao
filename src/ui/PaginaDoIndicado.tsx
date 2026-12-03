@@ -257,7 +257,7 @@ function ComoReceber({ herdeiroId, ensaio, regras, escolhas }: { herdeiroId: str
 function EscolhaDaParte({ saida, rotulo }: { saida: Saida; rotulo: string }) {
   const nome = useId();
   return (
-    <fieldset className="escolha">
+    <fieldset className="escolha escolha--saida">
       <legend className="so-leitor">Como receber: {rotulo}</legend>
       {(["portabilidade", "resgate"] as const).map((tipo) => (
         <label key={tipo} className="escolha__opcao">

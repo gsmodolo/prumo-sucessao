@@ -322,12 +322,12 @@ export const GUIAS: Record<string, GuiaDaTela> = {
       {
         alvo: ["#caso-parecer"],
         titulo: "Um parecer por país",
-        texto: "Cada país do inventário aprova pela própria regra. Sem todos os pareceres, nada é pago.",
+        texto: "As regras de cada país dão o parecer: pedem o documento que falta ou aprovam. O analista confere e assina. Sem todos os pareceres, nada é pago.",
       },
       {
         alvo: ["#caso-saida"],
         titulo: "Pagamento",
-        texto: "A equipe de Operações paga uma única vez, exatamente como na simulação do dia do óbito.",
+        texto: "Cada herdeiro prova quem é e escolhe como receber. Só então Operações paga, uma única vez, exatamente como na simulação do dia do óbito.",
       },
     ],
     proximo: { rotulo: "Ver a auditoria", aba: "auditoria", chave: "analista:auditoria" },
@@ -378,9 +378,9 @@ export const GUIAS: Record<string, GuiaDaTela> = {
         texto: "Só a parte dela, com prazo e custo, e o que Carlos deixou escrito para ela. Nunca o total da família.",
       },
       {
-        alvo: ["#indicado-errado"],
-        titulo: "Se Ana discordar",
-        texto: "Ela pode contestar dentro do prazo, e o pagamento espera a decisão.",
+        alvo: ["#indicado-como"],
+        titulo: "Como Ana quer receber",
+        texto: "Ela escolhe manter o investimento ou receber em dinheiro, e vê a taxa antes de escolher. Ninguém recebe sem provar quem é.",
       },
     ],
     proximo: { rotulo: "Ver o teste do cartório", href: "#provas", chave: "assessor:provas" },

@@ -1585,6 +1585,14 @@ select,
 .indicado__parte-titulo {
   font-weight: 650;
 }
+.indicado__parte .escolha {
+  justify-self: start;
+}
+/* A opção escolhida fica cheia, para não haver dúvida do que será pago. */
+.escolha--saida .escolha__opcao:has(input:checked) {
+  background: var(--petroleo-700);
+  color: var(--sobre-escuro);
+}
 .indicado__numeros {
   display: flex;
   flex-wrap: wrap;
