@@ -47,7 +47,7 @@ export function Entrada() {
           <Marca />
           <h1 className="portal__frase">A vida mudou. O plano, não.</h1>
           <p className="portal__apoio">
-            Veja hoje o que cada herdeiro receberia. Quando a hora chegar, o cartório paga o mesmo plano.
+            O Prumo avisa quando a família muda e o plano de herança fica para trás. Quando a hora chegar, cada herdeiro recebe exatamente o que foi simulado.
           </p>
           <button type="button" className="portal__guia" onClick={() => abrirGuia("entrada")}>
             Como usar a demonstração
@@ -55,7 +55,7 @@ export function Entrada() {
           <div className="portal__lina">
             <img src={lina} alt="A Lina, mascote da Glina, acenando" width={72} height={90} />
             <p>
-              <b>Lina:</b> eu explico cada regra. Quem decide são as pessoas.
+              <b>Lina:</b> eu explico cada tela e cada regra. Conselho de investimento eu não dou.
             </p>
           </div>
         </header>

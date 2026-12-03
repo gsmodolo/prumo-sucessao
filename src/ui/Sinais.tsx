@@ -319,7 +319,7 @@ export function Sinais({ familia, familiaDeOrigem, plano, regras, data, sinais, 
         </div>
         <div role="status">{consulta && <p className="nota-base">{consulta}</p>}</div>
         <p className="secao__nota">
-          Caso de demonstração, FICTÍCIO. Na demo, a consulta é simulada. No Brasil, a fonte seria a situação do CPF na Receita ou um serviço de alerta de óbito.
+          Caso de demonstração, FICTÍCIO. Na demo, a consulta é simulada. No Brasil, a fonte seria a Central do Registro Civil, que reúne os óbitos dos cartórios, ou a situação do CPF na Receita.
         </p>
       </section>
 

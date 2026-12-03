@@ -34,7 +34,7 @@ describe("página do herdeiro", () => {
   });
 
   it("antes de provar quem é, a ajuda também não diz valor", () => {
-    expect(ajuda()).toBe("A sua parte aparece depois do aviso e de você provar quem é.");
+    expect(ajuda()).toBe("A sua parte aparece aqui depois que você provar quem é.");
   });
 
   it("depois de provar, a página e a ajuda mostram a parte; a identidade de um não abre a de outro", () => {

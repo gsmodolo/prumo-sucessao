@@ -62,7 +62,7 @@ function SoOAviso({ herdeiroId, titular, encerrado }: { herdeiroId: string; titu
         ) : (
           <>
             <p className="caso__apoio">
-              O cartório recebeu a notícia do falecimento de {titular}. Você pode estar entre os herdeiros.
+              Sentimos muito pela perda de {titular}. O cartório recebeu a notícia do falecimento, e você pode estar entre os herdeiros.
             </p>
             <p className="indicado__lina-fala">
               <b>Lina:</b> você não precisa decidir nada agora. Antes de mostrar qualquer valor, precisamos saber que é você.
@@ -131,7 +131,7 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
               <dd className="num">{quandoParaOHerdeiro(r, pago).valor}</dd>
             </div>
             <div>
-              <dt>Custo estimado</dt>
+              <dt>Impostos e custas</dt>
               <dd className="num">{faixaDeReais(r.custo)}</dd>
             </div>
           </dl>

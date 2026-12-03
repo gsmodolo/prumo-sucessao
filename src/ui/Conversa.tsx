@@ -27,6 +27,15 @@ const ABRIR: Record<TelaDaAjuda, string> = {
   parte: "Abrir a sua página",
 };
 
+/** A primeira linha da conversa, antes de qualquer pergunta: o que dá para perguntar ali. */
+const CONVITE: Record<RotaComConta["papel"], string> = {
+  assessor: "Pergunte por que alguém demora a receber, o que uma regra quer dizer ou como anda o inventário.",
+  titular: "Pergunte o que cada herdeiro receberia, por que alguém demora ou como ajustar o plano.",
+  herdeiro: "Pergunte sobre a sua parte, o prazo ou o que fazer se discordar.",
+  confirmador: "Pergunte o que a sua confirmação faz e quando o pagamento sai.",
+  analista: "Pergunte sobre as confirmações, as contestações ou o pagamento.",
+};
+
 interface Fala {
   n: number;
   pergunta: string;
@@ -137,7 +146,7 @@ export function Conversa({ rota, aba, regras, aoIr, cadastroEscrito, aoLerTexto 
             <img src={lina} alt="" width={34} height={44} />
             <div>
               <h2 id={`${id}-titulo`}>Ajuda da Lina</h2>
-              <p>A IA entende a pergunta. Quem responde é a regra.</p>
+              <p>A IA só entende a pergunta. A resposta vem das regras e da simulação.</p>
             </div>
             <button type="button" className="conversa__fechar" onClick={fechar}>
               Fechar
@@ -145,6 +154,7 @@ export function Conversa({ rota, aba, regras, aoIr, cadastroEscrito, aoLerTexto 
           </header>
 
           <div className="conversa__meio" ref={registro}>
+            {falas.length === 0 && <p className="fala__resposta conversa__convite">{CONVITE[rota.papel]}</p>}
             <div role="log" aria-label="Conversa" aria-live="polite">
               {falas.map((f) => (
                 <article key={f.n} className="fala">

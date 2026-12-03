@@ -23,7 +23,7 @@ export function fraseDasProvas(r: Resumo, total: number): { resumo: string; dado
   const resto =
     parados === 0
       ? ""
-      : ` ${parados === 1 ? "O outro parou" : `Os outros ${numero(parados)} pararam`} antes, por revogação, negativa, contestação ou passo que faltou.`;
+      : ` ${parados === 1 ? "O outro parou" : `Os outros ${numero(parados)} pararam`} antes, como deviam: pedido revogado ou negado, contestação aberta ou etapa faltando.`;
   return { resumo: `${testados}. Nenhum pagamento errado.`, dados: [testados, "Nenhum pagamento errado"], detalhe: `${pagos}.${resto}` };
 }
 
@@ -40,7 +40,7 @@ export function garantias(r: Resumo): Garantia[] {
     {
       invariante: "6",
       titulo: "Pagar diferente do simulado",
-      explicacao: "O cartório paga a simulação do dia do óbito. Uma regra que muda depois não mexe no inventário.",
+      explicacao: "O pagamento segue a simulação do dia do óbito. Uma regra que muda depois não mexe no inventário.",
       medida: `${plural(r.executados, "pagamento comparado", "pagamentos comparados")} com a simulação, ao centavo. Em ${numero(r.regraNovaIgnorada)}, uma regra mudou depois do óbito e o pagamento seguiu a do dia do óbito.`,
     },
     {
