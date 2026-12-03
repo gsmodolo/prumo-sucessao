@@ -4,7 +4,7 @@
 import type { Familia } from "../cadastro";
 import type { Alerta, Ensaio } from "../ensaio";
 import { type Citacao, type Efeito, type Faixa, type Regra, regrasVigentes } from "../regras";
-import { faixaDeReais, prazoPorExtenso, primeiroNome, reais } from "./texto";
+import { faixaDeReais, prazoPorExtenso, primeiroNome, reais, vinculoCurto } from "./texto";
 
 export const TEMAS_DA_AJUDA = [
   "cadastrar-familia",
@@ -63,6 +63,8 @@ interface Parte {
   atrasa: boolean;
   pendencias: string[];
   regras: Citacao[];
+  /** De que bem e de que país vem cada parcela (a própria parte, para o herdeiro). */
+  parcelas: { descricao: string; pais: string; valor: number }[];
 }
 
 export interface DadosDaAjuda {
@@ -85,8 +87,11 @@ export interface ContextoDaAjuda {
   papel: PapelNaAjuda;
   telas: readonly TelaDaAjuda[];
   /** Quem o papel pode citar na pergunta. */
-  pessoas: { id: string; nome: string }[];
+  pessoas: { id: string; nome: string; vinculo: string; pais: string }[];
   partes: Parte[];
+  /** O nome da família e os bens: só para a assessora e o titular. */
+  nomeDaFamilia: string | null;
+  bens: { descricao: string; pais: string; valor: number; foraDoInventario: boolean }[];
   titularId: string | null;
   semPlano: boolean;
   temSimulacao: boolean;
@@ -120,9 +125,16 @@ export function contextoDaAjuda(d: DadosDaAjuda): ContextoDaAjuda {
         atrasa: alertas.some((a) => a.gravidade === "alta"),
         pendencias: alertas.map((a) => (daFamilia ? a.explicacao : PENDENCIA_DO_HERDEIRO[a.tipo])),
         regras: alertas.map((a) => a.regra),
+        parcelas: r.parcelas.map(({ descricao, pais, valor }) => ({ descricao, pais, valor })),
       };
     });
   const pais = familia.titular.residencia;
+  // Fora da família (assessora e titular), o vínculo vai sem o nome de mais ninguém: "neto(a)", não "filho(a) de Bruno".
+  const vinculoDe = (id: string) => {
+    const v = familia.vinculos.find((x) => x.pessoaId === id);
+    if (!daFamilia && v?.tipo === "neto") return "neto(a)";
+    return vinculoCurto(v, (outro) => familia.pessoas.find((x) => x.id === outro)?.nome ?? outro);
+  };
   const doHerdeiro = papel === "herdeiro" ? ensaio?.recebimentos.find((r) => r.herdeiroId === d.herdeiroId) : undefined;
   const citadas = new Set(doHerdeiro?.regras.map((r) => r.id));
   const paises = new Set(doHerdeiro?.parcelas.map((p) => p.pais));
@@ -134,8 +146,17 @@ export function contextoDaAjuda(d: DadosDaAjuda): ContextoDaAjuda {
   return {
     papel,
     telas: d.telas,
-    pessoas: [familia.titular, ...familia.pessoas].filter((p) => vePessoa(p.id)).map((p) => ({ id: p.id, nome: primeiroNome(p.nome) })),
+    pessoas: [familia.titular, ...familia.pessoas]
+      .filter((p) => vePessoa(p.id))
+      .map((p) => ({
+        id: p.id,
+        nome: primeiroNome(p.nome),
+        vinculo: p.id === familia.titular.id ? "titular" : vinculoDe(p.id),
+        pais: p.residencia,
+      })),
     partes,
+    nomeDaFamilia: daFamilia ? familia.nome : null,
+    bens: daFamilia ? familia.bens.map((b) => ({ descricao: b.descricao, pais: b.pais, valor: b.valor, foraDoInventario: b.beneficiarioDesignado !== undefined })) : [],
     titularId: daFamilia ? familia.titular.id : null,
     semPlano: ensaio?.modo === "sem-plano",
     temSimulacao: ensaio !== null,

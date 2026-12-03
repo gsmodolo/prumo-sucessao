@@ -89,7 +89,7 @@ npm ci
 npm run dev     # http://127.0.0.1:5173
 npm run check   # segredos + typecheck + testes + licenças + build (o mesmo do CI)
 ```
-A leitura por IA roda em quatro Vercel Functions (`api/suspeitas.ts`, a anotação; `api/propostas.ts`, a lei nova; `api/familias.ts`, a família nova; `api/ajuda.ts`, a pergunta da ajuda), que o `npm run dev` não sobe; localmente a demo usa a leitura de reserva. A chave da LLM vai só em `DEEPSEEK_API_KEY`, numa variável de ambiente da Vercel ou num `.env` local fora do git (modelo em `.env.example`). O CI recusa arquivo versionado com cara de segredo (`scripts/sem-segredos.mjs`).
+A leitura por IA roda em cinco Vercel Functions (`api/suspeitas.ts`, a anotação; `api/propostas.ts`, a lei nova; `api/familias.ts`, a família nova; `api/ajuda.ts`, a pergunta da ajuda; `api/lina.ts`, a pergunta livre, conferida contra a ficha de fatos), que o `npm run dev` não sobe; localmente a demo usa a leitura de reserva. A chave da LLM vai só em `DEEPSEEK_API_KEY`, numa variável de ambiente da Vercel ou num `.env` local fora do git (modelo em `.env.example`). O CI recusa arquivo versionado com cara de segredo (`scripts/sem-segredos.mjs`).
 
 ## Tecnologias, componentes de terceiros e licenças
 Tabela gerada por `npm run licencas -- --tabela`. O CI falha se qualquer dependência, inclusive as indiretas, tiver licença fora da lista permissiva.

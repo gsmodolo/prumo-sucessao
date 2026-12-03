@@ -1,5 +1,6 @@
 // Números e nomes ditos à moda do Brasil, num lugar só: a Lina (motor) e a tela (src/ui/formato.ts) escrevem
 // "R$ 151 mil" e "3 anos" do mesmo jeito. Só formata; não calcula nada do ensaio.
+import type { Vinculo } from "../cadastro";
 import type { Faixa } from "../regras";
 
 const decimal = (v: number, casas: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: casas });
@@ -32,3 +33,20 @@ export function prazoPorExtenso(meses: number): string {
 }
 
 export const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? nome;
+
+/** O vínculo em poucas palavras, sem gênero: "filho(a)", "neto(a), filho(a) de Bruno". */
+export function vinculoCurto(v: Vinculo | undefined, nomeDe: (id: string) => string): string {
+  if (!v) return "sem vínculo cadastrado";
+  switch (v.tipo) {
+    case "conjuge":
+      return "cônjuge";
+    case "companheiro":
+      return `união estável ${v.comEscritura ? "com" : "sem"} escritura`;
+    case "filho":
+      return "filho(a)";
+    case "neto":
+      return `neto(a), filho(a) de ${primeiroNome(nomeDe(v.filhoDe))}`;
+    case "outro":
+      return "outro vínculo";
+  }
+}

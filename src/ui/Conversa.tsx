@@ -1,9 +1,11 @@
-// A ajuda da Lina: uma aba na borda de baixo, em toda conta. A IA só entende a pergunta; a resposta é do time ou do
-// motor (`responder`, invariante 16), com a regra à vista e o caminho até a tela. Aqui nada é gravado, confirmado,
+// A ajuda da Lina: uma aba na borda de baixo, em toda conta. A IA entende a pergunta; a resposta é do time ou do
+// motor (`responder`, invariante 16), com a regra à vista e o caminho até a tela. Pergunta que nenhum tema cobre vai
+// à pergunta livre: a IA redige só com a ficha de fatos da conta, e o texto só aparece se `conferirRedacao` aceitar. Aqui nada é gravado, confirmado,
 // aprovado ou pago: a guarda está em arquitetura.test.ts.
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { PERGUNTA_MAX, criarEntendedor } from "../adaptadores/entenderPergunta";
-import { type PedidoDeAjuda, type Regra, type RespostaDaAjuda, type SugestaoDaAjuda, type TelaDaAjuda, responder, sugestoesDaAjuda } from "../dominio";
+import { criarRedator } from "../adaptadores/redigirResposta";
+import { type Fato, type PedidoDeAjuda, type Regra, type RespostaDaAjuda, type SugestaoDaAjuda, type TelaDaAjuda, responder, sugestoesDaAjuda } from "../dominio";
 import { ColarTexto, type TextoLido } from "./ColarTexto";
 import { type RotaComConta, enderecoDaTela, lerContexto, telaDaRota } from "./contextoDaConversa";
 import lina from "./imagens/lina-rosto.webp";
@@ -11,7 +13,9 @@ import type { Aba } from "./rota";
 import "./conversa.css";
 
 // A mesma chave do build da anotação; sem ela, as palavras-chave respondem.
-const entender = criarEntendedor({ buscar: import.meta.env.VITE_EXTRATOR_LLM === "1" ? globalThis.fetch.bind(globalThis) : null });
+const comLLM = import.meta.env.VITE_EXTRATOR_LLM === "1";
+const entender = criarEntendedor({ buscar: comLLM ? globalThis.fetch.bind(globalThis) : null });
+const redigir = comLLM ? criarRedator({ buscar: globalThis.fetch.bind(globalThis) }) : null;
 
 const ABRIR: Record<TelaDaAjuda, string> = {
   carteira: "Abrir a carteira",
@@ -43,6 +47,8 @@ interface Fala {
   /** Recusa antes de enviar (CPF, e-mail, telefone). */
   recusa?: string;
   porPalavras?: boolean;
+  /** Pergunta livre: os fatos da ficha que sustentam o texto redigido pela IA e conferido. */
+  fonte?: Fato[];
 }
 
 interface Props {
@@ -104,13 +110,25 @@ export function Conversa({ rota, aba, regras, aoIr, cadastroEscrito, aoLerTexto 
     setLendo(true);
     const r = await entender(texto, lerContexto(rota, regras));
     if (!viva.current) return;
-    setLendo(false);
     if (r.origem === null) {
+      setLendo(false);
       juntar({ pergunta: texto, resposta: null, recusa: r.motivo });
       return;
     }
+    // Nenhum tema serve, e não é conselho nem ordem: a IA tenta redigir com os fatos da conta.
+    const livre = r.origem === "llm" && r.pedido.tema === null && r.pedido.recado !== "conselho" && r.pedido.recado !== "acao";
+    const redacao = livre && redigir ? await redigir(texto, lerContexto(rota, regras)) : null;
+    if (!viva.current) return;
+    setLendo(false);
     setPergunta("");
-    dizer(texto, r.pedido, r.origem === "palavras" && r.pedido.tema !== "regra");
+    if (redacao?.ok) {
+      const vistas = new Set<string>();
+      const citadas = redacao.fatos.flatMap((f) => f.regras).filter((x) => !vistas.has(`${x.id}@${x.versao}`) && vistas.add(`${x.id}@${x.versao}`));
+      juntar({ pergunta: texto, resposta: { texto: redacao.texto, regras: citadas.slice(0, 3), sugestoes: [] }, fonte: redacao.fatos.filter((f) => !f.texto.startsWith("Regra ")) });
+      return;
+    }
+    const recado = redacao && !redacao.ok && (redacao.recado === "conselho" || redacao.recado === "acao") ? redacao.recado : null;
+    dizer(texto, recado ? { ...r.pedido, recado } : r.pedido, r.origem === "palavras" && r.pedido.tema !== "regra");
   };
 
   const ir = (tela: TelaDaAjuda) => {
@@ -146,7 +164,7 @@ export function Conversa({ rota, aba, regras, aoIr, cadastroEscrito, aoLerTexto 
             <img src={lina} alt="" width={34} height={44} />
             <div>
               <h2 id={`${id}-titulo`}>Ajuda da Lina</h2>
-              <p>A IA só entende a pergunta. A resposta vem das regras e da simulação.</p>
+              <p>A IA entende a pergunta. Os fatos e os números vêm das regras e da simulação.</p>
             </div>
             <button type="button" className="conversa__fechar" onClick={fechar}>
               Fechar
@@ -166,6 +184,7 @@ export function Conversa({ rota, aba, regras, aoIr, cadastroEscrito, aoLerTexto 
                   {f.resposta && (
                     <Resposta resposta={f.resposta} aqui={tela} aoIr={ir} aoPedir={(s) => dizer(s.rotulo, s.pedido)}>
                       {f.porPalavras && <p className="fala__modo">Entendida por palavras-chave, sem IA.</p>}
+                      {f.fonte && <Fonte fatos={f.fonte} />}
                     </Resposta>
                   )}
                 </article>
@@ -275,5 +294,24 @@ function Resposta({ resposta, aqui, aoIr, aoPedir, children }: PropsDaResposta) 
       )}
       {children}
     </div>
+  );
+}
+
+/** O que sustenta a resposta redigida: os fatos do motor que ela cita, como estão na ficha. */
+function Fonte({ fatos }: { fatos: Fato[] }) {
+  return (
+    <>
+      {fatos.length > 0 && (
+        <details className="recolhido fala__regra">
+          <summary>De onde veio</summary>
+          <ul className="fala__fatos">
+            {fatos.map((f) => (
+              <li key={f.id}>{f.texto}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <p className="fala__modo">Redigida pela IA só com dados da simulação e das regras. Cada número foi conferido.</p>
+    </>
   );
 }
