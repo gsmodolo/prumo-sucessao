@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import lina from "./imagens/lina-ola.png";
 import { Marca } from "./Marca";
 import { AVISO_REINICIO } from "./MenuDaConta";
+import { abrirGuia } from "./Guia";
 import { Rodape } from "./Rodape";
 import { CONTAS, contaDe } from "./rota";
 import "./portal.css";
@@ -48,6 +49,9 @@ export function Entrada() {
           <p className="portal__apoio">
             Veja hoje o que cada herdeiro receberia. Quando a hora chegar, o cartório paga o mesmo plano.
           </p>
+          <button type="button" className="portal__guia" onClick={() => abrirGuia("entrada")}>
+            Como usar a demonstração
+          </button>
           <div className="portal__lina">
             <img src={lina} alt="A Lina, mascote da Glina, acenando" width={72} height={90} />
             <p>

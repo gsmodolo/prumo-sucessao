@@ -47,6 +47,23 @@
 .portal__frase + .portal__apoio {
   margin-top: 20px;
 }
+.portal__guia {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 28px;
+  padding: 0 18px;
+  border: 1px solid var(--sobre-escuro-2);
+  border-radius: var(--r-controle);
+  background: none;
+  color: var(--sobre-escuro);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.portal__guia:hover {
+  border-color: var(--sobre-escuro);
+  background: rgb(255 255 255 / 0.06);
+}
 .portal__lina {
   display: flex;
   align-items: flex-end;

@@ -22,6 +22,8 @@ Uma ferramenta do assessor de investimentos.
 Regra da IA: a IA suspeita e explica; o motor calcula; o humano confirma e decide.
 
 ## Como testar (avaliador, 3 cliques)
+Sem saber por onde começar: na entrada, **Como usar a demonstração** abre um guia em balões que leva a história de conta em conta, da carteira ao pagamento. Em qualquer tela, o menu com o nome da conta tem **Como usar esta tela**.
+
 1. Abra a demo e entre como **Renata Quintela**, a assessora (1 clique, sem senha): a carteira mostra "11 de 50 famílias pedem atenção". Toque em **Rivera** (FICTÍCIA): aparece o ensaio "e se fosse hoje?" pelo plano atual, com as pendências e a tabela de distribuição. O menu com o nome, no canto do cabeçalho, troca de conta (assessora, titular, pessoa de confiança, Renato pelo edital público, analista, herdeira), e **Reiniciar demonstração** volta tudo ao começo.
 2. Em **Cenário**, escolha **Sem plano**: vale a partilha padrão do país A, a neta deixa de receber e as barras de prazo se movem.
 3. Em **Pendências**, toque em **Ver regra B-3** para ler a explicação e a regra citada. Na tabela, toque no nome de um herdeiro para ver o que ele recebe de cada bem. A aba **Família** mostra a árvore, os bens e o plano.
