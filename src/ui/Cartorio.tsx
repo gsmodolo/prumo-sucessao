@@ -412,6 +412,7 @@ function Verificacao({ caso, regra }: { caso: Caso; regra: Regra | undefined }) 
               {regra.ficticia ? ", FICTÍCIA" : ""}
             </p>
             <p>{regra.texto}</p>
+            {regra.inspiracao && <p className="citacao__origem">De onde vem: {regra.inspiracao}</p>}
           </blockquote>
         </>
       )}

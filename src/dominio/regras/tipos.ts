@@ -95,6 +95,8 @@ export interface Regra {
   ficticia: boolean;
   /** Obrigatória quando a regra não é fictícia. */
   fonte?: { artigo: string; link: string };
+  /** De onde vem a regra fictícia: a lei real que a inspirou ou a exigência do desafio. */
+  inspiracao?: string;
   efeito: Efeito;
 }
 

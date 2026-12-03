@@ -244,6 +244,7 @@ function Resposta({ resposta, aqui, aoIr, aoPedir, children }: PropsDaResposta) 
             {r.texto}
             <footer>
               Regra {r.ficticia ? "FICTÍCIA " : ""}do país {r.pais}, versão {r.versao}
+              {r.inspiracao && <span className="fala__origem">De onde vem: {r.inspiracao}</span>}
             </footer>
           </blockquote>
         </details>

@@ -127,7 +127,7 @@ function efeito(v: unknown, erros: string[]): Efeito | undefined {
 export function validarRegra(dado: unknown): ResultadoRegra {
   if (!ehObjeto(dado)) return { ok: false, erros: ["a regra deve ser um objeto"] };
   const erros: string[] = [];
-  const { id, pais, versao, vigenteDesde, titulo, texto, ficticia, fonte } = dado;
+  const { id, pais, versao, vigenteDesde, titulo, texto, ficticia, fonte, inspiracao } = dado;
 
   if (!ehTexto(pais) || !/^[A-Z]{1,3}$/.test(pais)) erros.push("pais deve ser um código de 1 a 3 letras maiúsculas");
   if (typeof id !== "string" || !/^[A-Z]{1,3}-\d+$/.test(id)) erros.push("id deve ter o formato PAIS-número (ex.: B-3)");
@@ -140,6 +140,7 @@ export function validarRegra(dado: unknown): ResultadoRegra {
   if (ficticia === false && !(ehObjeto(fonte) && ehTexto(fonte.artigo) && ehTexto(fonte.link) && /^https:\/\//.test(fonte.link))) {
     erros.push("regra não fictícia precisa de fonte { artigo, link https }");
   }
+  if (inspiracao !== undefined && !ehTexto(inspiracao)) erros.push("inspiracao, quando existe, deve ser um texto");
   const e = efeito(dado.efeito, erros);
 
   if (erros.length > 0 || !e) return { ok: false, erros };
@@ -155,6 +156,7 @@ export function validarRegra(dado: unknown): ResultadoRegra {
   };
   const texto_ = (x: unknown) => (typeof x === "string" ? x : "");
   if (ehObjeto(fonte)) regra.fonte = { artigo: texto_(fonte.artigo), link: texto_(fonte.link) };
+  if (ehTexto(inspiracao)) regra.inspiracao = inspiracao;
   return { ok: true, regra };
 }
 
