@@ -118,7 +118,16 @@ export function abrirCasoDemo(familia: Familia, plano: Plano, regras: Regra[], d
   } catch (erro) {
     if (!(erro instanceof EnsaioImpossivel)) throw erro;
   }
-  const r = abrirCaso({ id: "rivera-1", familia, plano, regras, data, ...cartorioRivera });
+  const r = abrirCaso({
+    id: "rivera-1",
+    familia,
+    plano,
+    regras,
+    data,
+    ...cartorioRivera,
+    // As pessoas de confiança são as da versão do plano em que o caso abriu; a constante só vale sem a lista.
+    confirmadores: plano.pessoasDeConfianca ?? cartorioRivera.confirmadores,
+  });
   if (!r.ok) return r.motivo;
   const cadeia = registrar([], r.caso, r.eventos);
   publicar({ caso: r.caso, eventos: r.eventos, cadeia, ancora: ancoraDe(cadeia), escolhas: [], dia: data, retorno: null, ensaioNaAbertura });
