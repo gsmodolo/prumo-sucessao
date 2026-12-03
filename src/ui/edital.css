@@ -19,8 +19,19 @@
   font-size: 13.5px;
   color: var(--tinta-2);
 }
-.edital__vinculo .escolha {
-  flex-wrap: wrap;
+.edital__opcao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.edital__opcao input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--petroleo-700);
 }
 .edital__campo {
   margin-top: 16px;

@@ -7,7 +7,8 @@ import { CODIGO_DA_CERTIDAO, CODIGO_FALSO, familiaRivera, planoRiveraV1, regrasD
 import { Cartorio } from "./Cartorio";
 import { abrirCasoDemo, casoAgora, enviarCertidaoDemo, reiniciarCaso } from "./casoDemo";
 
-const tela = () => renderToStaticMarkup(createElement(Cartorio, { familia: familiaRivera, plano: planoRiveraV1, regras: regrasDemo, data: "2026-12-02" }));
+const tela = (papel?: "analista") =>
+  renderToStaticMarkup(createElement(Cartorio, { familia: familiaRivera, plano: planoRiveraV1, regras: regrasDemo, data: "2026-12-02", papel }));
 
 describe("Cartório, visto pela assessora", () => {
   beforeEach(() => {
@@ -38,6 +39,9 @@ describe("Cartório, visto pela assessora", () => {
     expect(html).toContain('target="_blank" rel="noopener"');
     expect(html.match(/Copiar mensagem/g)).toHaveLength(4);
     expect(html).toContain("para Bruno, o responsável");
+    // Quem fala com a família é a assessora: o analista vê só se o aviso saiu.
+    expect(tela("analista")).not.toContain("wa.me");
+    expect(tela("analista")).toContain("para Bruno, o responsável");
     expect(html).toContain("Na demo, o botão abre o seu WhatsApp com o texto pronto. Num produto real, a mensagem sai do WhatsApp oficial da corretora e por e-mail.");
   });
 });

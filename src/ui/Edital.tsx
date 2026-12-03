@@ -10,7 +10,6 @@ import { dataPorExtenso } from "./formato";
 import { contestacaoQueEncerrou } from "./formatoCartorio";
 import { type PedidoNoEdital, RENATO, VINCULOS_DO_EDITAL, editalDoCaso, pedidoPeloEdital } from "./formatoEdital";
 import { IconeOk } from "./Icones";
-import "./decisao.css";
 import "./versoes.css";
 import "./edital.css";
 
@@ -119,14 +118,12 @@ function Pedido({ correndo, prazoAte }: { correndo: boolean; prazoAte: string })
         </label>
         <fieldset className="edital__vinculo">
           <legend>Vínculo com {familiaRivera.titular.nome.split(" ")[0]}</legend>
-          <div className="escolha">
-            {VINCULOS_DO_EDITAL.map((v) => (
-              <label key={v.id} className="escolha__opcao">
-                <input type="radio" name="vinculo" value={v.id} checked={pedido.vinculo === v.id} onChange={() => setPedido({ ...pedido, vinculo: v.id })} />
-                {v.rotulo}
-              </label>
-            ))}
-          </div>
+          {VINCULOS_DO_EDITAL.map((v) => (
+            <label key={v.id} className="edital__opcao">
+              <input type="radio" name="vinculo" value={v.id} checked={pedido.vinculo === v.id} onChange={() => setPedido({ ...pedido, vinculo: v.id })} />
+              {v.rotulo}
+            </label>
+          ))}
         </fieldset>
         <label className="campo campo--largo edital__campo">
           O que você pode provar

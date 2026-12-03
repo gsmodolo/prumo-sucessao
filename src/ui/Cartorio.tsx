@@ -33,7 +33,7 @@ function Recolhivel({ recolhido, resumo, children }: { recolhido: boolean; resum
 
 export function Cartorio({ familia, plano, regras, data, papel }: { familia: Familia; plano: Plano; regras: Regra[]; data: string; papel?: Papel }) {
   if (papel === "confirmador") return <ParaPessoaDeConfianca familia={familia} />;
-  return <CartorioDoAssessor familia={familia} plano={plano} regras={regras} data={data} />;
+  return <CartorioDoAssessor familia={familia} plano={plano} regras={regras} data={data} enviaAvisos={papel !== "analista"} />;
 }
 
 /**
@@ -89,13 +89,13 @@ function ParaPessoaDeConfianca({ familia }: { familia: Familia }) {
             Bastam {caso.confirmacoesExigidas} de {caso.confirmadores.length}
           </p>
         </div>
-        <p className="caso__texto">{quantasBastam(caso.confirmacoesExigidas, caso.confirmadores.length)}</p>
         <ul className="pendencias__lista">
           {caso.confirmadores.map((p) => {
             const em = quando.get(p);
             return <Item key={p} ok={em !== undefined} rotuloOk="Confirmou" titulo={nomeDe(p)} detalhe={em ? `Confirmou em ${dataPorExtenso(em)}.` : "Ainda não confirmou."} />;
           })}
         </ul>
+        <p className="caso__texto">{quantasBastam(caso.confirmacoesExigidas, caso.confirmadores.length)}</p>
         {emVerificacao ? (
           faltam.length > 0 && (
             <Alavancas
@@ -116,7 +116,8 @@ function ParaPessoaDeConfianca({ familia }: { familia: Familia }) {
   );
 }
 
-function CartorioDoAssessor({ familia, plano, regras, data }: { familia: Familia; plano: Plano; regras: Regra[]; data: string }) {
+/** `enviaAvisos`: quem fala com a família é a assessora; o analista só vê se o aviso saiu. */
+function CartorioDoAssessor({ familia, plano, regras, data, enviaAvisos }: { familia: Familia; plano: Plano; regras: Regra[]; data: string; enviaAvisos: boolean }) {
   const demo = useCasoDemo();
   const [erroAbertura, setErroAbertura] = useState<string | null>(null);
   const titular = nomeDe(familia.titular.id);
@@ -192,7 +193,7 @@ function CartorioDoAssessor({ familia, plano, regras, data }: { familia: Familia
         <div>
           <Verificacao caso={caso} eventos={eventos} regra={regra} />
           <Contestacao caso={caso} dia={dia} />
-          <Avisos caso={caso} familia={familia} plano={plano} regras={regras} />
+          <Avisos caso={caso} familia={familia} plano={plano} regras={regras} envia={enviaAvisos} />
         </div>
         <Registro eventos={eventos} recolhido={naDecisao} />
       </div>
@@ -526,7 +527,7 @@ function Contestacao({ caso, dia }: { caso: Caso; dia: string }) {
 /** O endereço desta página, para os links da mensagem (página do herdeiro e edital). */
 const enderecoBase = () => (typeof location === "undefined" ? "" : `${location.origin}${location.pathname}`);
 
-function Avisos({ caso, familia, plano, regras }: { caso: Caso; familia: Familia; plano: Plano; regras: Regra[] }) {
+function Avisos({ caso, familia, plano, regras, envia }: { caso: Caso; familia: Familia; plano: Plano; regras: Regra[]; envia: boolean }) {
   const assessora = contaDe("assessor").nome;
   return (
     <section className="caso__secao" aria-labelledby="caso-avisos">
@@ -536,9 +537,11 @@ function Avisos({ caso, familia, plano, regras }: { caso: Caso; familia: Familia
           {caso.avisos.length} de {caso.herdeiros.length} herdeiros
         </p>
       </div>
-      <p className="caso__texto avisos__nota">
-        Na demo, o botão abre o seu WhatsApp com o texto pronto. Num produto real, a mensagem sai do WhatsApp oficial da corretora e por e-mail.
-      </p>
+      {envia && (
+        <p className="caso__texto avisos__nota">
+          Na demo, o botão abre o seu WhatsApp com o texto pronto. Num produto real, a mensagem sai do WhatsApp oficial da corretora e por e-mail.
+        </p>
+      )}
       <ul className="avisos">
         {caso.avisos.map((a) => {
           const d = destinatarioDoAviso(a.herdeiroId, familia, caso.planoVersao === null ? null : plano, regras, caso.abertoEm);
@@ -556,18 +559,24 @@ function Avisos({ caso, familia, plano, regras }: { caso: Caso; familia: Familia
                 {caso.identificados.includes(a.herdeiroId) ? "Já provou quem é." : "Ainda não provou quem é."}
               </p>
               <div className="aviso__acoes">
-                <a className="botao" href={linkDoWhatsApp(texto)} target="_blank" rel="noopener">
-                  Abrir no WhatsApp
-                </a>
-                <BotaoCopiar texto={texto} />
+                {envia && (
+                  <>
+                    <a className="botao" href={linkDoWhatsApp(texto)} target="_blank" rel="noopener">
+                      Abrir no WhatsApp
+                    </a>
+                    <BotaoCopiar texto={texto} />
+                  </>
+                )}
                 <a className="link-texto" href={`#/indicado/${a.herdeiroId}`}>
                   Abrir a página de {nomeDe(a.herdeiroId)}
                 </a>
               </div>
-              <details className="recolhido">
-                <summary>Ver a mensagem</summary>
-                <p className="aviso__mensagem">{texto}</p>
-              </details>
+              {envia && (
+                <details className="recolhido">
+                  <summary>Ver a mensagem</summary>
+                  <p className="aviso__mensagem">{texto}</p>
+                </details>
+              )}
             </li>
           );
         })}
