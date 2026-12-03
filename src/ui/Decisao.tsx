@@ -233,7 +233,7 @@ function SaidaDoCaso({
   // O calendário é simulado: o prazo e os documentos que faltavam saem da simulação guardada (ou da paga, que é a mesma conta).
   const simulacao = executado ? (ensaioNaAbertura ?? executado.distribuicao) : null;
   const relogio = simulacao && prazoDaSimulacao(simulacao, nomeDe);
-  const paradas = simulacao ? partesParadas(simulacao, nomeDe) : [];
+  const paradas = simulacao ? partesParadas(simulacao, nomeDe, caso.documentosRecebidos) : [];
 
   return (
     <section className="caso__secao decisao__secao" aria-labelledby="caso-saida">

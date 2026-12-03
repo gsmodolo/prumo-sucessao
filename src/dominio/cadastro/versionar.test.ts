@@ -1,7 +1,8 @@
 // Versionar o plano: (histórico, mudanças) → nova versão ou recusa. Invariantes 1 e 10.
 // Família e plano mínimos, FICTÍCIOS, escritos aqui para o teste não depender do seed da demo.
 import { describe, expect, it } from "vitest";
-import { type Familia, type Plano, iniciarHistorico, versionar } from "../index";
+import { regrasDemo } from "../../dados";
+import { type Familia, type Plano, ensaiar, iniciarHistorico, versionar } from "../index";
 
 const familia: Familia = {
   id: "f",
@@ -75,6 +76,14 @@ describe("versionar o plano", () => {
       data: "2026-12-01",
       plano: { versao: 2, beneficiarios: [{ pessoaId: "c", percentual: 60 }, { pessoaId: "d", percentual: 40 }] },
     });
+  });
+
+  it("o titular revoga a indicação anterior: Eva sai do plano na versão 2, e a versão 1, com ela, continua no histórico", () => {
+    const r = versionar(inicio(), [{ tipo: "percentuais", beneficiarios: [{ pessoaId: "c", percentual: 60 }, { pessoaId: "d", percentual: 40 }] }], "2026-12-01");
+    if (!r.ok) throw new Error(r.motivos.join("; "));
+    expect(r.historico.map((v) => v.plano.beneficiarios.map((b) => b.pessoaId))).toEqual([["c", "d", "e"], ["c", "d"]]);
+    const ensaioV2 = ensaiar(r.historico[1]!.familia, r.historico[1]!.plano, regrasDemo, "2026-12-02");
+    expect(ensaioV2.recebimentos.map((x) => x.herdeiroId)).not.toContain("e");
   });
 
   it("recusa uma correção que não muda nada", () => {

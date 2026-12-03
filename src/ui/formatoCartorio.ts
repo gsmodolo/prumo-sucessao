@@ -51,10 +51,14 @@ export function prazoDaSimulacao(ensaio: Ensaio, nomeDe: NomeDe): string | null 
 const documentos = (r: Recebimento) => juntar(r.documentosFaltando.map((d) => `a ${minuscula(d)}`));
 
 /** Uma frase por herdeiro a quem a simulação diz que falta documento: num inventário de verdade, a parte dele esperaria. */
-export function partesParadas(ensaio: Ensaio, nomeDe: NomeDe): string[] {
+export function partesParadas(ensaio: Ensaio, nomeDe: NomeDe, recebidos: readonly string[] = []): string[] {
   return ensaio.recebimentos
     .filter((r) => r.documentosFaltando.length > 0)
-    .map((r) => `A parte de ${nomeDe(r.herdeiroId)} ficaria parada até chegar ${documentos(r)}.`);
+    .map((r) =>
+      r.documentosFaltando.every((d) => recebidos.includes(d))
+        ? `A parte de ${nomeDe(r.herdeiroId)} esperou ${documentos(r)}, que ${r.documentosFaltando.length === 1 ? "chegou" : "chegaram"} antes do pagamento.`
+        : `A parte de ${nomeDe(r.herdeiroId)} ficaria parada até chegar ${documentos(r)}.`,
+    );
 }
 
 /** O prazo na página do herdeiro. Depois de pago, ele deixa de ser "quando" e passa a ser o de um inventário de verdade. */
