@@ -535,6 +535,7 @@ function Pendencia({
               {regra.ficticia ? ", FICTÍCIA" : ""}.
             </p>
             <p>{regra.texto}</p>
+            {regra.inspiracao && <p className="citacao__origem">De onde vem: {regra.inspiracao}</p>}
             {regra.fonte && (
               <p>
                 Fonte:{" "}

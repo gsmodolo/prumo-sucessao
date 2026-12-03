@@ -7,18 +7,21 @@
       "id": "B-1", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Partilha sem plano",
       "texto": "Sem plano, um quarto do patrimônio fica com o cônjuge ou companheiro, e o resto é dividido em partes iguais entre os filhos. A parte de um beneficiário do plano que morre no mesmo evento que o titular segue esta mesma partilha entre os que ficam.",
+      "inspiracao": "Fictícia, para contrastar com o país A: a mesma família recebe partes diferentes conforme o país.",
       "efeito": { "tipo": "partilha-padrao", "fracaoConjuge": 0.25 }
     },
     {
       "id": "B-2", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Imposto de entrada",
       "texto": "Quem mora no país B e recebe herança de bens que estão em outro país paga de 2% a 3% de imposto de entrada.",
+      "inspiracao": "Inspirada no ITCMD sobre herança de bens no exterior, que a LC 227/2026 passou a regular no Brasil.",
       "efeito": { "tipo": "imposto-de-entrada", "custoExtraPercentual": { "min": 2, "max": 3 } }
     },
     {
       "id": "B-3", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Representante local",
       "texto": "Quem mora no país B só recebe bens vindos de outro país por meio de um representante local, constituído por procuração. Sem representante, o recebimento fica parado: soma de 3 a 6 meses e de 1% a 2% de custo.",
+      "inspiracao": "Inspirada na exigência de representante no país para o investidor que mora fora, como fazem as regras do Banco Central e da CVM no Brasil.",
       "efeito": {
         "tipo": "exige-representante-local",
         "prazoExtraMeses": { "min": 3, "max": 6 },
@@ -30,6 +33,7 @@
       "id": "B-4", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Inventário no país B",
       "texto": "Bens que estão no país B, sem beneficiário designado, passam pelo inventário de B: de 3 a 8 meses, com custo de 4% a 7%.",
+      "inspiracao": "Prazos fictícios. A ideia é real: cada país cuida dos bens no seu território; no Brasil, só a Justiça brasileira partilha bens que estão aqui (CPC, art. 23, II).",
       "efeito": {
         "tipo": "prazo-de-recebimento",
         "tiposDeBem": ["conta", "investimento", "imovel", "previdencia"],
@@ -42,6 +46,7 @@
       "id": "B-5", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Previdência com beneficiário designado no país B",
       "texto": "No país B, a previdência com beneficiário designado é paga direto a ele: de 1 a 3 meses, com custo de até 1%.",
+      "inspiracao": "Mesma ideia da regra A-3: previdência com beneficiário sai fora do inventário.",
       "efeito": {
         "tipo": "prazo-de-recebimento",
         "tiposDeBem": ["previdencia"],
@@ -54,6 +59,7 @@
       "id": "B-6", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Verificação do óbito",
       "texto": "O caso sucessório só segue com a certidão de óbito apostilada, a biometria de quem pediu a abertura e a confirmação das 3 pessoas de confiança indicadas. Depois, 60 dias para contestar.",
+      "inspiracao": "Exigência do desafio D-6 (confirmações e prazo para contestar), sem paralelo na lei. A certidão apostilada é real: é como um documento vale em outro país (Convenção da Apostila de Haia).",
       "efeito": {
         "tipo": "verificacao-do-obito",
         "confirmacoesExigidas": 3,
@@ -66,6 +72,7 @@
       "id": "B-7", "pais": "B", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Receber previdência e investimentos herdados em dinheiro",
       "texto": "Quem herda previdência ou investimentos no país B pode manter o investimento, sem custo, ou receber em dinheiro, pagando 2% do valor.",
+      "inspiracao": "Penalidade fictícia, como o desafio D-6 pede.",
       "efeito": { "tipo": "penalidade-de-resgate", "tiposDeBem": ["previdencia", "investimento"], "percentual": 2 }
     }
   ]

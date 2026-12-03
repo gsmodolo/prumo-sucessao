@@ -739,6 +739,11 @@ a.estado:hover .estado__regra {
 .citacao a {
   color: var(--petroleo-700);
 }
+/* De onde vem a regra fictícia: nota de rodapé, abaixo do texto. */
+.citacao__origem {
+  font-size: 13px;
+  color: var(--tinta-2);
+}
 /* "§ Ler a regra A-5": remissão a artigo, como num parecer. Link de texto, alvo de 44 px. */
 .botao-regra {
   display: inline-flex;

@@ -7,12 +7,14 @@
       "id": "A-1", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Partilha sem plano",
       "texto": "Sem plano, metade do patrimônio fica com o cônjuge ou companheiro, e a outra metade é dividida em partes iguais entre os filhos. Sem filhos, tudo fica com o cônjuge ou companheiro; sem cônjuge nem companheiro, tudo fica com os filhos. A parte de um beneficiário do plano que morre no mesmo evento que o titular segue esta mesma partilha entre os que ficam.",
+      "inspiracao": "Simplifica a herança do Código Civil (arts. 1.829 e 1.832). A lei real também olha o regime de bens e reserva metade aos herdeiros obrigatórios (art. 1.846); o Prumo não modela isso.",
       "efeito": { "tipo": "partilha-padrao", "fracaoConjuge": 0.5 }
     },
     {
       "id": "A-2", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Inventário",
       "texto": "Contas, investimentos, imóveis e previdência sem beneficiário designado passam por inventário: de 6 a 12 meses, com custo de 6% a 10% do valor (imposto de transmissão e custas).",
+      "inspiracao": "O inventário no Brasil: ITCMD de até 8% (LC 227/2026), mais cartório e advogado. Em cartório e com acordo, sai em meses; na Justiça, pode levar anos. Prazos e custos daqui são fictícios.",
       "efeito": {
         "tipo": "prazo-de-recebimento",
         "tiposDeBem": ["conta", "investimento", "imovel", "previdencia"],
@@ -25,6 +27,7 @@
       "id": "A-3", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Previdência com beneficiário designado",
       "texto": "A previdência com beneficiário designado é paga direto a ele, fora do inventário: de 1 a 2 meses, com custo de até 1%.",
+      "inspiracao": "Previdência privada (VGBL e PGBL) com beneficiário não entra no inventário nem paga ITCMD no Brasil: STF, Tema 1.214 (2024), e LC 227/2026.",
       "efeito": {
         "tipo": "prazo-de-recebimento",
         "tiposDeBem": ["previdencia"],
@@ -37,12 +40,14 @@
       "id": "A-4", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Herdeiro menor e tutor",
       "texto": "Herdeiro com menos de 18 anos recebe por meio de tutor. O plano indica os tutores em ordem: o primeiro e os reservas, que assumem se o anterior faltar. Se nenhum tutor indicado puder assumir, o juiz nomeia um, o que soma de 6 a 12 meses ao recebimento.",
+      "inspiracao": "Código Civil, arts. 1.728 e 1.729: o tutor entra quando faltam pai e mãe, e pode ser indicado em testamento. A Res. CNJ 571/2024 permite inventário em cartório com herdeiro menor.",
       "efeito": { "tipo": "menor-exige-tutor", "maioridade": 18, "prazoExtraSemTutorMeses": { "min": 6, "max": 12 } }
     },
     {
       "id": "A-5", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "União estável sem escritura",
       "texto": "A união estável sem escritura pública só produz efeitos na herança depois de reconhecida na Justiça. Até lá, a parte do companheiro no inventário fica reservada: soma de 12 a 24 meses e de 3% a 6% de custo.",
+      "inspiracao": "Simplifica o caso disputado. No Brasil, a união estável não exige escritura e o companheiro herda como o cônjuge (STF, Tema 809); se os herdeiros não reconhecem a união, ela vai à Justiça.",
       "efeito": {
         "tipo": "uniao-sem-escritura",
         "prazoExtraMeses": { "min": 12, "max": 24 },
@@ -54,6 +59,7 @@
       "id": "A-6", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Verificação do óbito",
       "texto": "O caso sucessório só segue com a certidão de óbito, a biometria de quem pediu a abertura e a confirmação de 2 das 3 pessoas de confiança indicadas, cada pessoa contada uma vez. Depois, qualquer interessado tem 30 dias para contestar.",
+      "inspiracao": "Exigência do desafio D-6, sem paralelo na lei: no Brasil, a certidão de óbito já basta como prova. As confirmações são uma trava da plataforma contra fraude.",
       "efeito": {
         "tipo": "verificacao-do-obito",
         "confirmacoesExigidas": 2,
@@ -66,12 +72,14 @@
       "id": "A-7", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Receber a previdência herdada em dinheiro",
       "texto": "Quem herda previdência no país A pode manter o investimento, sem custo, ou receber em dinheiro, pagando 3% do valor.",
+      "inspiracao": "Penalidade fictícia, como o desafio D-6 pede. No Brasil, quem resgata previdência paga imposto de renda, não multa.",
       "efeito": { "tipo": "penalidade-de-resgate", "tiposDeBem": ["previdencia"], "percentual": 3 }
     },
     {
       "id": "A-8", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Receber investimentos herdados em dinheiro",
       "texto": "Quem herda investimentos no país A pode manter o investimento, sem custo, ou receber em dinheiro antes do vencimento, pagando 1% do valor.",
+      "inspiracao": "Penalidade fictícia, como o desafio D-6 pede. No Brasil, o resgate de investimento paga imposto de renda sobre o ganho, não multa.",
       "efeito": { "tipo": "penalidade-de-resgate", "tiposDeBem": ["investimento"], "percentual": 1 }
     }
   ]

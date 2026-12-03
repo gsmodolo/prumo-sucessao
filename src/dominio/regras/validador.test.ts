@@ -60,6 +60,16 @@ describe("validador de regra", () => {
     ).toBe(true);
   });
 
+  it("guarda de onde veio a regra fictícia: a lei real que a inspirou ou a exigência do desafio", () => {
+    const r = validarRegra({ ...representanteB, inspiracao: "Exigência do desafio D-6." });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.regra.inspiracao).toBe("Exigência do desafio D-6.");
+    const sem = validarRegra(representanteB);
+    if (sem.ok) expect(sem.regra).not.toHaveProperty("inspiracao");
+    expect(validarRegra({ ...representanteB, inspiracao: 3 }).ok).toBe(false);
+    expect(validarRegra({ ...representanteB, inspiracao: "  " }).ok).toBe(false);
+  });
+
   it("recusa o que nem é objeto", () => {
     expect(validarRegra(null).ok).toBe(false);
     expect(validarRegra("B-3").ok).toBe(false);
