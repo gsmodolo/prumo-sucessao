@@ -9,6 +9,12 @@ describe("origem das regras da demo", () => {
     expect(sem).toEqual([]);
   });
 
+  it("toda origem se apresenta como inspiração ou invenção, nunca como cópia da lei", () => {
+    const comeco = /^(Inspirada|Simplifica|Exigência do desafio|Penalidade fictícia|Fictícia|Prazos fictícios|Mesma ideia)/;
+    const soltas = regrasDemo.filter((r) => !comeco.test(r.inspiracao ?? "")).map((r) => r.id);
+    expect(soltas).toEqual([]);
+  });
+
   it("a regra inventada só para o desafio diz isso, sem fingir base legal", () => {
     for (const id of ["A-6", "B-6"]) {
       expect(regrasDemo.find((r) => r.id === id)?.inspiracao).toMatch(/desafio D-6/);

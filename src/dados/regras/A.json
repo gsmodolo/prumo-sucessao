@@ -14,7 +14,7 @@
       "id": "A-2", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Inventário",
       "texto": "Contas, investimentos, imóveis e previdência sem beneficiário designado passam por inventário: de 6 a 12 meses, com custo de 6% a 10% do valor (imposto de transmissão e custas).",
-      "inspiracao": "O inventário no Brasil: ITCMD de até 8% (LC 227/2026), mais cartório e advogado. Em cartório e com acordo, sai em meses; na Justiça, pode levar anos. Prazos e custos daqui são fictícios.",
+      "inspiracao": "Inspirada no inventário do Brasil: ITCMD de até 8% (LC 227/2026), mais cartório e advogado. Em cartório e com acordo, sai em meses; na Justiça, pode levar anos. Prazos e custos daqui são fictícios.",
       "efeito": {
         "tipo": "prazo-de-recebimento",
         "tiposDeBem": ["conta", "investimento", "imovel", "previdencia"],
@@ -27,7 +27,7 @@
       "id": "A-3", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Previdência com beneficiário designado",
       "texto": "A previdência com beneficiário designado é paga direto a ele, fora do inventário: de 1 a 2 meses, com custo de até 1%.",
-      "inspiracao": "Previdência privada (VGBL e PGBL) com beneficiário não entra no inventário nem paga ITCMD no Brasil: STF, Tema 1.214 (2024), e LC 227/2026.",
+      "inspiracao": "Inspirada no Brasil, onde a previdência privada (VGBL e PGBL) com beneficiário não entra no inventário nem paga ITCMD: STF, Tema 1.214 (2024), e LC 227/2026.",
       "efeito": {
         "tipo": "prazo-de-recebimento",
         "tiposDeBem": ["previdencia"],
@@ -40,7 +40,7 @@
       "id": "A-4", "pais": "A", "versao": 1, "vigenteDesde": "2020-01-01", "ficticia": true,
       "titulo": "Herdeiro menor e tutor",
       "texto": "Herdeiro com menos de 18 anos recebe por meio de tutor. O plano indica os tutores em ordem: o primeiro e os reservas, que assumem se o anterior faltar. Se nenhum tutor indicado puder assumir, o juiz nomeia um, o que soma de 6 a 12 meses ao recebimento.",
-      "inspiracao": "Código Civil, arts. 1.728 e 1.729: o tutor entra quando faltam pai e mãe, e pode ser indicado em testamento. A Res. CNJ 571/2024 permite inventário em cartório com herdeiro menor.",
+      "inspiracao": "Inspirada no Código Civil (arts. 1.728 e 1.729), em que o tutor entra quando faltam pai e mãe, e pode ser indicado em testamento. A Res. CNJ 571/2024 permite inventário em cartório com herdeiro menor.",
       "efeito": { "tipo": "menor-exige-tutor", "maioridade": 18, "prazoExtraSemTutorMeses": { "min": 6, "max": 12 } }
     },
     {
