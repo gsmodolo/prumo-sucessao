@@ -86,6 +86,7 @@ export function abrirCaso(p: AberturaDeCaso): ResultadoCaso {
     analistaId: p.analistaId,
     executorId: p.executorId,
     regrasAplicadas,
+    regrasNaAbertura: ensaio.regrasVigentes,
     jurisdicoes,
     pareceres: [],
     execucao: null,

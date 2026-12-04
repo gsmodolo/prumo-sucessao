@@ -25,11 +25,13 @@ export {
   type ContextoDaExecucao,
   type PedidoDeExecucao,
   type PedidoDeParecer,
+  FALTAM_REGRAS_DA_ABERTURA,
   calcularSaidas,
   documentosDasRegras,
   emitirParecer,
   parecerDasRegras,
   executarSaida,
   parecerVigente,
+  regrasDoCaso,
   regrasDoPais,
 } from "./decisao";

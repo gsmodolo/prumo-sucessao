@@ -1,5 +1,5 @@
 // Textos do cartório: só descrevem o caso que o motor devolveu. Nada aqui decide nem recomenda.
-import { type Canal, type Caso, type Decisao, type Ensaio, type EstadoCaso, type EventoCaso, type Papel, type Recebimento, type Regra, type Verificacao, parecerVigente } from "../dominio";
+import { type Canal, type Caso, type Decisao, type Ensaio, type EstadoCaso, type EventoCaso, type Papel, type Recebimento, type Regra, type Saida, type Verificacao, parecerVigente } from "../dominio";
 import { dataPorExtenso, faixaDeMeses, juntar, prazoDaUltimaParte, reais } from "./formato";
 
 type NomeDe = (id: string) => string;
@@ -14,15 +14,16 @@ function mesmoConteudo(a: unknown, b: unknown): boolean {
   return ka.every((k) => Object.hasOwn(b, k) && mesmoConteudo((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
 }
 
-/**
- * O selo do pagamento: compara o que foi pago com a simulação guardada quando o inventário abriu (antes de o
- * caso existir), nunca com uma conta refeita agora. Sem a simulação guardada, não afirma nada. A lista de regras
- * vigentes fica de fora: uma lei nova que entra com o inventário aberto a aumenta sem mudar nenhuma parcela.
- */
-export function pagoComoSimulado(pago: Ensaio, simulacaoNaAbertura: Ensaio | null): "igual" | "difere" | null {
-  if (!simulacaoNaAbertura) return null;
+/** Confere a distribuição guardada e as saídas previstas pelas escolhas e regras da abertura. */
+export function pagoComoSimulado(
+  pago: Ensaio,
+  simulacaoNaAbertura: Ensaio | null,
+  saidas: { pagas: readonly Saida[]; previstas: readonly Saida[] | null },
+): "igual" | "difere" | null {
+  if (!simulacaoNaAbertura || !saidas.previstas) return null;
   const semLista = ({ regrasVigentes: _, ...resto }: Ensaio) => resto;
-  return mesmoConteudo(semLista(pago), semLista(simulacaoNaAbertura)) ? "igual" : "difere";
+  const mesmaDistribuicao = mesmoConteudo(semLista(pago), semLista(simulacaoNaAbertura));
+  return mesmaDistribuicao && mesmoConteudo(saidas.pagas, saidas.previstas) ? "igual" : "difere";
 }
 
 /*

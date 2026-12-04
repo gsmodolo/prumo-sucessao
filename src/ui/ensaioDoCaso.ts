@@ -3,7 +3,7 @@ import { carregarHistorico } from "../adaptadores/historico";
 import { carregarSinais } from "../adaptadores/sinais";
 import { dataPlanoRiveraV1 } from "../dados";
 import { fatosDaRivera } from "./fatosDaRivera";
-import { type Caso, type Ensaio, type Regra, EnsaioImpossivel, ensaiar } from "../dominio";
+import { type Caso, type Ensaio, type Regra, EnsaioImpossivel, ensaiar, regrasDoCaso } from "../dominio";
 
 /** A versão do plano travada no caso, com a família daquela versão; `undefined` se ela não está guardada. */
 function versaoDoCaso(caso: Caso, regras: readonly Regra[]) {
@@ -17,10 +17,13 @@ export const instrucoesDoCaso = (caso: Caso, regras: readonly Regra[]): string[]
 
 /** O ensaio da versão do plano travada no caso, ou `null` se ela não está guardada ou não fecha. */
 export function ensaioDoCaso(caso: Caso, regras: readonly Regra[]): Ensaio | null {
-  const versao = versaoDoCaso(caso, regras);
+  if (caso.execucao) return caso.execucao.distribuicao;
+  const regrasDaAbertura = regrasDoCaso(caso, regras);
+  if (!regrasDaAbertura) return null;
+  const versao = versaoDoCaso(caso, regrasDaAbertura);
   if (!versao) return null;
   try {
-    return ensaiar(versao.familia, versao.plano, regras, caso.abertoEm);
+    return ensaiar(versao.familia, versao.plano, regrasDaAbertura, caso.abertoEm);
   } catch (erro) {
     if (erro instanceof EnsaioImpossivel) return null;
     throw erro;

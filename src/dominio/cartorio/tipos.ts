@@ -124,6 +124,8 @@ export interface Caso {
   executorId: string;
   /** As regras que o ensaio da abertura aplicou, mais a de verificação do óbito: o parecer só cita estas. */
   regrasAplicadas: Citacao[];
+  /** Versões disponíveis na abertura, incluindo taxas de resgate. Casos salvos antes deste campo podem recuperá-lo pelo ensaio. */
+  regrasNaAbertura?: Citacao[];
   /** Países cujas regras o ensaio alcança: cada um precisa de parecer. O do titular vem primeiro. */
   jurisdicoes: string[];
   /** Os pareceres na ordem em que saíram; vale o último de cada país. */

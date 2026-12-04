@@ -13,10 +13,12 @@ import {
   type Regra,
   type Saida,
   EnsaioImpossivel,
+  FALTAM_REGRAS_DA_ABERTURA,
   calcularSaidas,
   ensaiar,
   parecerDasRegras,
   parecerVigente,
+  regrasDoCaso,
   regrasDoPais,
 } from "../dominio";
 import { emitirParecerDemo, executar, executarSaidaDemo, nomeNoCaso } from "./casoDemo";
@@ -61,7 +63,8 @@ export function DecisaoDoCaso({
   /** A simulação guardada quando o inventário abriu: o selo do pagamento compara com ela. */
   ensaioNaAbertura: Ensaio | null;
 }) {
-  const ensaio = distribuicaoDoCaso(familia, plano, regras, caso);
+  const regrasDaAbertura = regrasDoCaso(caso, regras);
+  const ensaio = ensaioNaAbertura ?? caso.execucao?.distribuicao ?? (regrasDaAbertura && distribuicaoDoCaso(familia, plano, regrasDaAbertura, caso));
   return (
     <>
       <section className="caso__secao decisao__secao" aria-labelledby="caso-parecer">
@@ -75,7 +78,19 @@ export function DecisaoDoCaso({
           ))}
         </div>
       </section>
-      {caso.estado !== "negado" && ensaio && <SaidaDoCaso caso={caso} familia={familia} plano={plano} regras={regras} ensaio={ensaio} escolhas={escolhas} ensaioNaAbertura={ensaioNaAbertura} />}
+      {caso.estado !== "negado" && ensaio && (regrasDaAbertura || caso.execucao) && (
+        <SaidaDoCaso
+          caso={caso}
+          familia={familia}
+          plano={plano}
+          regras={regras}
+          regrasDaAbertura={regrasDaAbertura}
+          ensaio={ensaio}
+          escolhas={escolhas}
+          ensaioNaAbertura={ensaioNaAbertura}
+        />
+      )}
+      {caso.estado === "em-decisao" && !regrasDaAbertura && <p role="status" className="caso__texto">{FALTAM_REGRAS_DA_ABERTURA}</p>}
     </>
   );
 }
@@ -204,6 +219,7 @@ function SaidaDoCaso({
   familia,
   plano,
   regras,
+  regrasDaAbertura,
   ensaio,
   escolhas,
   ensaioNaAbertura,
@@ -212,24 +228,30 @@ function SaidaDoCaso({
   familia: Familia;
   plano: Plano;
   regras: Regra[];
+  regrasDaAbertura: Regra[] | null;
   ensaio: Ensaio;
   escolhas: EscolhaDeSaida[];
   ensaioNaAbertura: Ensaio | null;
 }) {
   const executado = caso.execucao;
-  const previa = calcularSaidas(ensaio, familia, regras, escolhas);
-  const saidas: Saida[] = executado ? executado.saidas : previa.ok ? previa.saidas : [];
+  const previa = regrasDaAbertura && calcularSaidas(ensaio, familia, regrasDaAbertura, escolhas);
+  const saidas: Saida[] = executado ? executado.saidas : previa?.ok ? previa.saidas : [];
   const bem = (id: string) => familia.bens.find((b) => b.id === id)!;
   const soma = (f: (s: Saida) => number) => somarEmCentavos(saidas.map(f));
   const total = { posicao: soma((s) => s.posicao), penalidade: soma((s) => s.penalidade), liquido: soma((s) => s.liquido) };
   const resgates = saidas.filter((s) => s.tipo === "resgate");
-  // Compara com a simulação guardada na abertura, nunca com a mesma conta refeita agora (que não teria como diferir).
-  const selo = executado ? pagoComoSimulado(executado.distribuicao, ensaioNaAbertura) : null;
+  const selo = executado ? pagoComoSimulado(executado.distribuicao, ensaioNaAbertura, {
+    pagas: executado.saidas,
+    previstas: previa?.ok ? previa.saidas : null,
+  }) : null;
   const podeExecutar = caso.estado === "em-decisao";
   // Ninguém recebe sem provar quem é: cada herdeiro prova na própria página (documento e biometria simulados).
   const semProva = caso.herdeiros.filter((h) => !caso.identificados.includes(h));
   // O menor prova pelo responsável, o mesmo que recebeu o aviso por ele.
-  const quemProva = semProva.map((h) => (destinatarioDoAviso(h, familia, caso.planoVersao === null ? null : plano, regras, caso.abertoEm).responsavel ? `${nomeDe(h)} (pelo responsável)` : nomeDe(h)));
+  const quemProva = semProva.map((h) => {
+    const { responsavel } = destinatarioDoAviso(h, familia, caso.planoVersao === null ? null : plano, regrasDaAbertura ?? regras, caso.abertoEm);
+    return responsavel ? `${nomeDe(h)} (pelo responsável)` : nomeDe(h);
+  });
   // O calendário é simulado: o prazo e os documentos que faltavam saem da simulação guardada (ou da paga, que é a mesma conta).
   const simulacao = executado ? (ensaioNaAbertura ?? executado.distribuicao) : null;
   const relogio = simulacao && prazoDaSimulacao(simulacao, nomeDe);
@@ -326,12 +348,13 @@ function SaidaDoCaso({
       {resgates.length > 0 && (
         <ul className="saida__contas">
           {resgates.map((s) => {
-            const r = regras.find((x) => x.id === s.regra!.id && x.versao === s.regra!.versao)!;
+            const citacao = s.regra!;
+            const regra = regras.find((x) => x.id === citacao.id && x.versao === citacao.versao);
             return (
               <li key={`${s.herdeiroId}-${s.bemId}`}>
                 {nomeDe(s.herdeiroId)} paga {String(s.percentual).replace(".", ",")}% de {dinheiro(s.posicao)} ao receber em dinheiro{" "}
-                {bem(s.bemId).descricao.toLowerCase()}, ou {dinheiro(s.penalidade)} (regra {r.id}, versão {r.versao}
-                {r.ficticia ? ", FICTÍCIA" : ""}).
+                {bem(s.bemId).descricao.toLowerCase()}, ou {dinheiro(s.penalidade)} (regra {citacao.id}, versão {citacao.versao}
+                {regra?.ficticia ? ", FICTÍCIA" : ""}).
               </li>
             );
           })}

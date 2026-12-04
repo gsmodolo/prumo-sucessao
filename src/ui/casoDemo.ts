@@ -83,7 +83,9 @@ function valido(d: CasoDemo | null): CasoDemo | null {
     typeof d.caso.fonteDoObito === "string" &&
     d.caso.titularNoRegistro &&
     d.caso.certidao !== undefined;
-  return ok ? d : null;
+  if (!ok) return null;
+  const regrasNaAbertura = d.caso.regrasNaAbertura ?? d.ensaioNaAbertura?.regrasVigentes;
+  return regrasNaAbertura ? { ...d, caso: { ...d.caso, regrasNaAbertura } } : d;
 }
 
 let atual: CasoDemo | null = valido(ler<CasoDemo>(CHAVE));
@@ -189,7 +191,7 @@ export function emitirParecerDemo(p: Omit<PedidoDeParecer, "data" | "por">, regr
 
 /** Guarda a escolha de um herdeiro; a prévia e a execução usam a mesma conta do motor. */
 export function escolherSaida(e: EscolhaDeSaida): void {
-  if (!atual) return;
+  if (!atual || atual.caso.execucao) return;
   const escolhas = [...atual.escolhas.filter((x) => !(x.herdeiroId === e.herdeiroId && x.bemId === e.bemId)), e];
   publicar({ ...atual, escolhas, retorno: null });
 }

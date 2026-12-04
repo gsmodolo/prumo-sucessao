@@ -17,7 +17,7 @@ Uma ferramenta do assessor de investimentos.
 - **Carteira:** a demo abre nas 50 famílias (FICTÍCIAS) do assessor, cada uma com o estado do plano calculado pelo mesmo ensaio da ficha: "A rever" (há mudança que ninguém conferiu), "Pendência grave" (o ensaio acusa problema grave) ou "Ok até a última mudança". Nunca "em dia". O resumo responde quem precisa de atenção: "11 de 50 famílias pedem atenção" (7 com mudança por conferir e 4 com pendência grave). **Toda família abre**: a simulação "E se fosse hoje?", a família e o plano, que a assessora corrige ali mesmo; a correção fica no navegador e muda a família na carteira. O inventário só abre quando o titular falece: na demo, isso acontece com a Rivera, que também é a única com mudanças para conferir.
 - **Ensaio "e se fosse hoje?":** mostra quem recebe o quê, quando, quanto custa e o que falta. Funciona com plano e sem plano.
 - **Sensores de "a vida mudou":** a anotação da reunião e o bloco "família e vida" do suitability (Res. CVM 30) geram **suspeitas**, cada uma com o trecho de origem, e o assessor confirma ou descarta com 1 toque. ✅ Só o evento confirmado muda a família e refaz o ensaio (invariante 2: [propriedade, 1000 casos](src/dominio/sinais/propriedades.test.ts); [exemplos](src/dominio/sinais/sinais.test.ts)); o motor recusa sugestão cujo trecho não está no texto, pessoa fora da família ou país sem regras; em teste o extrator nunca usa a rede, e sem LLM ou com falha a demo segue na leitura de reserva ([teste](src/adaptadores/extrator.test.ts)); "a Ana vai morar no país B" → suspeita → confirmar → alerta B-3 ([teste](src/dados/rivera-sinais.test.ts)). Aba Sinais: [suspeita](docs/prints/fatia-8-suspeita-desktop.webp), [confirmada](docs/prints/fatia-8-confirmada-desktop.webp).
-- **Cartório digital:** executa **o mesmo plano ensaiado**. O motor executa a mesma conta da simulação. Na demo, o calendário é simulado: o prazo que a simulação dá é o de um inventário de verdade, e o dia anda num toque. A tela diz isso ao lado do pagamento, com o prazo e os documentos tirados da simulação ([teste](src/ui/formatoCartorio.test.ts)).
+- **Cartório digital:** usa o plano e as versões de regra da abertura para calcular a distribuição e as taxas. O selo confere a distribuição e o valor líquido de cada saída. As faixas de prazo vêm das regras fictícias do ensaio. No fluxo do cartório, o calendário avança por simulação. [Teste do selo](src/ui/formatoCartorio.test.ts) · [Teste de lei retroativa](src/dominio/cartorio/decisao.test.ts)
 
 Regra da IA: a IA suspeita e explica; o motor calcula; o humano confirma e decide.
 
@@ -56,7 +56,7 @@ Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda nã
 - [`docs/design.md`](docs/design.md): a direção de design (humano, explicável, acessível).
 
 ## Testes realizados
-- **Automatizados.** A suíte local com Vitest e fast-check passou em 591 testes de 66 arquivos. Nove testes que chamam o serviço de LLM ficaram fora dessa execução.
+- **Automatizados.** A suíte local com Vitest e fast-check passou em 594 testes de 66 arquivos. Nove testes que chamam o serviço de LLM ficaram fora dessa execução.
 - **Teste do cartório** (aba **Testes**; [`src/provas/provas.test.ts`](src/provas/provas.test.ts)): famílias de 1 a 6 pessoas, titular em A ou B, bens nos dois países, com plano ou sem plano, uma versão nova de regra que entra no meio do caso e comandos de todos os papéis em ordem sorteada. `numRuns: 1000` em cada invariante, a cada envio:
   ```
   # saída do vitest, resumida
@@ -75,6 +75,7 @@ Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda nã
 - A escolha de como receber é feita pelo herdeiro na página dele e guardada no navegador. O pagamento registra o que cada parte recebeu, mas o motor ainda não grava quem fez a escolha.
 - A disputa de herança não é resolvida pelo Prumo: ele segura o pagamento e registra. Quem é herdeiro, a Justiça decide.
 - Na tela, o cartório roda só para a família Rivera.
+- A integração com o mercado secundário do D-9 fica para uma etapa futura.
 - Não há conexão com CENSEC, Open Finance ou SIRC (citados como futuro).
 - Os países A, B e C e as suas regras são fictícios.
 - Nada aqui é aconselhamento jurídico ou de investimento.

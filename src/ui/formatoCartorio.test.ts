@@ -1,7 +1,7 @@
 // Textos do cartório: frases montadas só a partir do caso que o motor devolveu (sem recomendar nada).
 import { describe, expect, it } from "vitest";
 import { CODIGO_DA_CERTIDAO, certidaoDoCarlos, cartorioRivera, correcaoRivera, familiaRivera, planoRiveraV1, regrasDemo } from "../dados";
-import { type Caso, type Comando, abrirCaso, ensaiar, emitirParecer, executarSaida, iniciarHistorico, linguagemDeRecomendacao, transicionar, verificar, versionar } from "../dominio";
+import { type Caso, type Comando, abrirCaso, calcularSaidas, ensaiar, emitirParecer, executarSaida, iniciarHistorico, linguagemDeRecomendacao, transicionar, verificar, versionar } from "../dominio";
 import { quantasBastam, andamentoParaOHerdeiro, faltaParaOHerdeiro, pagoComoSimulado, partesParadas, prazoDaSimulacao, quandoParaOHerdeiro, dinheiro, eventoPorExtenso, faltasDoCaso, justificativaDoParecer, resumoDaCadeia, resumoDoCaso } from "./formatoCartorio";
 
 const nomeDe = (id: string) =>
@@ -151,28 +151,37 @@ describe("textos da decisão, da saída e da auditoria", () => {
 
 describe("selo do pagamento: compara com a simulação guardada na abertura, não com uma conta refeita", () => {
   const ensaioNaAbertura = ensaiar(familiaRivera, planoRiveraV1, regrasDemo, "2026-12-02");
+  const semDiferencaNasSaidas = { pagas: [], previstas: [] };
 
   it("diz igual quando o pago é a simulação da abertura, mesmo com as chaves em outra ordem", () => {
     const copia = JSON.parse(JSON.stringify(ensaioNaAbertura));
     const reordenado = Object.fromEntries(Object.entries(copia).reverse());
-    expect(pagoComoSimulado(copia, ensaioNaAbertura)).toBe("igual");
-    expect(pagoComoSimulado(reordenado as unknown as typeof ensaioNaAbertura, ensaioNaAbertura)).toBe("igual");
+    expect(pagoComoSimulado(copia, ensaioNaAbertura, semDiferencaNasSaidas)).toBe("igual");
+    expect(pagoComoSimulado(reordenado as unknown as typeof ensaioNaAbertura, ensaioNaAbertura, semDiferencaNasSaidas)).toBe("igual");
   });
 
   it("diz difere quando uma parcela paga não bate com a simulação", () => {
     const pago = JSON.parse(JSON.stringify(ensaioNaAbertura));
     pago.recebimentos[0].valor += 1;
-    expect(pagoComoSimulado(pago, ensaioNaAbertura)).toBe("difere");
+    expect(pagoComoSimulado(pago, ensaioNaAbertura, semDiferencaNasSaidas)).toBe("difere");
   });
 
   it("diz igual quando uma lei nova entra com o inventário aberto e nenhuma parcela muda", () => {
     const pago = JSON.parse(JSON.stringify(ensaioNaAbertura));
     pago.regrasVigentes.push({ id: "C-1", versao: 1 });
-    expect(pagoComoSimulado(pago, ensaioNaAbertura)).toBe("igual");
+    expect(pagoComoSimulado(pago, ensaioNaAbertura, semDiferencaNasSaidas)).toBe("igual");
+  });
+
+  it("detecta diferença na taxa de resgate mesmo quando a distribuição continua igual", () => {
+    const previa = calcularSaidas(ensaioNaAbertura, familiaRivera, regrasDemo, [{ herdeiroId: "ana", bemId: "investimentos", tipo: "resgate" }]);
+    if (!previa.ok) throw new Error(previa.motivo);
+    const pagas = previa.saidas.map((s) => s.tipo === "resgate" ? { ...s, penalidade: s.penalidade + 1, liquido: s.liquido - 1 } : s);
+    expect(pagoComoSimulado(ensaioNaAbertura, ensaioNaAbertura, { pagas, previstas: previa.saidas })).toBe("difere");
   });
 
   it("sem a simulação da abertura guardada, não afirma nada", () => {
-    expect(pagoComoSimulado(ensaioNaAbertura, null)).toBeNull();
+    expect(pagoComoSimulado(ensaioNaAbertura, null, semDiferencaNasSaidas)).toBeNull();
+    expect(pagoComoSimulado(ensaioNaAbertura, ensaioNaAbertura, { pagas: [], previstas: null })).toBeNull();
   });
 });
 

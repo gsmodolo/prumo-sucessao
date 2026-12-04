@@ -3,7 +3,7 @@
 // o motor devolveu. As alavancas tracejadas simulam o que as outras pessoas fariam; o motor aceita ou recusa.
 import { type ReactNode, useId, useState } from "react";
 import { CODIGO_DA_CERTIDAO, CODIGO_FALSO, cartorioRivera } from "../dados";
-import type { Caso, Comando, EstadoCaso, EventoCaso, Familia, Plano, Regra } from "../dominio";
+import { type Caso, type Comando, type EstadoCaso, type EventoCaso, type Familia, type Plano, type Regra, regrasDoCaso } from "../dominio";
 import { type Papel, contaDe } from "./rota";
 import { destinatarioDoAviso, linkDoWhatsApp, mensagemDoAviso } from "./formatoAviso";
 import { abrirCasoDemo, adiantarDias, enviarCertidaoDemo, executar, nomeNoCaso, reiniciarCaso, useCasoDemo } from "./casoDemo";
@@ -193,7 +193,7 @@ function CartorioDoAssessor({ familia, plano, regras, data, enviaAvisos }: { fam
         <div>
           <Verificacao caso={caso} eventos={eventos} regra={regra} />
           <Contestacao caso={caso} dia={dia} />
-          <Avisos caso={caso} familia={familia} plano={plano} regras={regras} envia={enviaAvisos} />
+          <Avisos caso={caso} familia={familia} plano={plano} regras={regrasDoCaso(caso, regras) ?? regras} envia={enviaAvisos} />
         </div>
         <Registro eventos={eventos} recolhido={naDecisao} />
       </div>

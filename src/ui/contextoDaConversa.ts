@@ -2,7 +2,7 @@
 // (`contextoDaAjuda`). Só lê: nenhum adaptador que grave entra aqui (guarda em arquitetura.test.ts).
 import { hoje } from "../adaptadores/relogio";
 import { familiaRivera } from "../dados";
-import { type ContextoDaAjuda, type Ensaio, type Familia, type Plano, type Regra, type TelaDaAjuda, EnsaioImpossivel, avaliarCarteira, contextoDaAjuda, ensaiar, primeiroNome } from "../dominio";
+import { type ContextoDaAjuda, type Ensaio, type Familia, type Plano, type Regra, type TelaDaAjuda, EnsaioImpossivel, avaliarCarteira, contextoDaAjuda, ensaiar, primeiroNome, regrasDoCaso } from "../dominio";
 import { lerEntradasDaCarteira } from "./carteiraDemo";
 import { casoAgora } from "./casoDemo";
 import { ensaioDoCaso } from "./ensaioDoCaso";
@@ -77,6 +77,7 @@ export function lerContexto(r: RotaComConta, regras: readonly Regra[], comCartei
       papel: "herdeiro",
       herdeiroId: r.herdeiroId,
       familia: familiaRivera,
+      regras: caso ? regrasDoCaso(caso, regras) ?? [] : regras,
       ensaio: caso && identificado ? ensaioDoCaso(caso, regras) : null,
       data: caso?.abertoEm ?? base.data,
     });

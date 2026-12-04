@@ -2,7 +2,7 @@
 // O que a pessoa recebe vem do mesmo `ensaiar` que o assessor usa; o andamento vem do caso do motor.
 import { familiaRivera } from "../dados";
 import { useId } from "react";
-import { type Ensaio, type EscolhaDeSaida, type Regra, type Saida, calcularSaidas } from "../dominio";
+import { type Ensaio, type EscolhaDeSaida, type Regra, type Saida, calcularSaidas, regrasDoCaso } from "../dominio";
 import { escolherSaida, executar, nomeNoCaso, useCasoDemo } from "./casoDemo";
 import { ensaioDoCaso, instrucoesDoCaso } from "./ensaioDoCaso";
 import { Trilho } from "./Cartorio";
@@ -91,6 +91,7 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
   const nome = nomeNoCaso(herdeiroId);
   const genero = familiaRivera.pessoas.find((p) => p.id === herdeiroId)?.genero;
   const ensaio = ensaioDoCaso(caso, regras);
+  const regrasDaAbertura = regrasDoCaso(caso, regras);
   const r = ensaio?.recebimentos.find((x) => x.herdeiroId === herdeiroId);
   const prazo = caso.prazoContestacaoAte;
   const minhas = caso.contestacoes.filter((c) => c.pessoaId === herdeiroId);
@@ -142,8 +143,8 @@ function Conteudo({ herdeiroId, titular, regras }: { herdeiroId: string; titular
         </section>
       )}
 
-      {ensaio && r && !["executado", "negado", "revogado"].includes(caso.estado) && (
-        <ComoReceber herdeiroId={herdeiroId} ensaio={ensaio} regras={regras} escolhas={escolhas} />
+      {ensaio && r && regrasDaAbertura && !["executado", "negado", "revogado"].includes(caso.estado) && (
+        <ComoReceber herdeiroId={herdeiroId} ensaio={ensaio} regras={regrasDaAbertura} escolhas={escolhas} />
       )}
 
       {instrucoes.length > 0 && (

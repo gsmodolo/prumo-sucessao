@@ -49,7 +49,7 @@ O glossário registra os termos usados nas telas, nas regras e no código. A [es
 7. **Auditoria** (cadeia de registros)
 8. **Explicação** (Lina: transforma o resultado em texto e responde à ajuda, sem recomendar)
 
-O Ensaio calcula a distribuição. O Cartório usa essa mesma operação no pagamento, com o plano e as regras da abertura. A propriedade "ensaio = execução" verifica a equivalência.
+O Ensaio calcula a distribuição. O Cartório usa a mesma operação no pagamento, com o plano e as versões de regra registradas na abertura. A propriedade "ensaio = execução" verifica a equivalência.
 
 ## Estados do caso sucessório
 ```
@@ -72,10 +72,10 @@ Precisões (fatia 4, `src/dominio/cartorio/`):
 
 Precisões (fatia 5, `src/dominio/cartorio/decisao.ts` e `src/dominio/auditoria/`):
 - **Jurisdições do caso:** o país do titular e os países de toda regra que o ensaio da abertura citou (na família Rivera, A e B). Cada uma precisa de parecer.
-- **Regras aplicadas:** na abertura, o caso guarda as regras que o ensaio citou, mais a de verificação do óbito.
+- **Regras da abertura:** o caso guarda as versões disponíveis na abertura, inclusive as taxas de resgate. Uma lei aprovada depois vale para novos ensaios e inventários. O caso em andamento continua com as versões que registrou. O parecer cita o subconjunto de regras que o ensaio aplicou, incluindo a verificação do óbito.
 - **Parecer:** só o analista, só em decisão. Cita só **regras aplicadas pelo caso, do próprio país, vigentes na data da abertura** (a sucessão segue a lei do tempo do óbito, e o ensaio e a execução calculam nessa data). Vale o último parecer de cada país. `pede-documentos` mantém o caso em decisão e acrescenta o pedido; o documento pode chegar em decisão, e só então **aquele** país aprova (o pedido de um país não segura o outro). `nega` encerra o caso como **negado** (o plano segue travado). País aprovado não recebe outro parecer.
 - **Saída:** só Operações executa, depois de parecer que aprova em todas as jurisdições e de todos os herdeiros provarem quem são, sobre o **plano em que o caso abriu**. Cada herdeiro escolhe a saída da própria parte. A execução chama `ensaiar(família, plano, regras, data da abertura)`; cada parcela vai por **manter o investimento** (sem custo) ou **receber em dinheiro**, este só se uma regra `penalidade-de-resgate` do país do bem cobre o tipo do bem. A conta é em centavos inteiros: custo = arredondamento de posição × percentual; líquido = posição − custo.
-- Depois de **executado**, a distribuição fica encerrada. O comando `identificar` ainda pode liberar a consulta do aviso de quem tem direito. **Negado** e **revogado** encerram o caso.
+- Quando o caso está **executado**, os herdeiros já se identificaram e podem consultar a própria parte. Repetir a identificação preserva o estado e a trilha. **Negado** e **revogado** também encerram o caso.
 - **Ensaio por bem:** cada bem é repartido em centavos exatos (piso de cada parte; os centavos que sobram vão às maiores frações perdidas), então as posições de um bem somam o valor dele sem sobra.
 - **Registro de auditoria:** um por evento. Guarda código do caso e pseudônimo do ator (hash com o **segredo do cartório**, que fica fora do registro), papel, ação, data, estado antes e depois, regras como `id@versão` e o **hash do conteúdo** do evento (com valores e motivos, também com o segredo); nunca nome, documento ou motivo escrito. Cada registro guarda o hash do anterior (o primeiro, a gênese de zeros).
 - **Âncora:** quantos registros havia e o hash do último, guardados fora da trilha a cada registro legítimo. Com ela, `verificar` acusa também o fim apagado e a cadeia refeita inteira. `conferirEventos` acusa evento guardado que não bate com o hash de conteúdo do registro.
@@ -119,7 +119,7 @@ Este recorte de Event Storming acompanha uma família antes do óbito e um caso 
 | Assessora · Sinais, Cadastro e Ensaio | Confirmar a mudança da Ana para o país B e corrigir o plano | A suspeita precisa de confirmação. A correção preserva a versão anterior | Evento de vida registrado, ensaio recalculado e versão 2 do plano |
 | Bruno · Cartório | Abrir o inventário de Carlos | O ensaio da abertura determina quem deve ser avisado e quais regras o caso usa | `CasoAberto` e um `HerdeiroAvisado` por pessoa alcançada. A demo gera a mensagem para envio |
 | Bruno, Marta e Jorge · Cartório | Enviar a certidão, fazer a biometria e confirmar o óbito | A regra A-6 exige certidão conferida, biometria e duas pessoas de confiança distintas | `CertidaoConferida`, `BiometriaConfirmada` e duas `ConfirmacaoRecebida`. A conferência recusada gera `CertidaoRecusada` sem avançar a etapa |
-| Cartório | Concluir a verificação e abrir prazo | Todas as provas chegaram. A regra A-6 dá 30 dias | `VerificacaoConcluida` e publicação do caso no edital |
+| Cartório | Processar a última prova exigida | A verificação se conclui na mesma transição. A regra A-6 dá 30 dias | `VerificacaoConcluida` e publicação do caso no edital |
 | Renato e analista · Cartório | Contestar por parentesco, decidir e, após o prazo, encerrá-lo | Contestação aberta bloqueia o encerramento. Se o pedido de parentesco procede, o caso termina negado com o plano travado | `ContestacaoAberta`, `ContestacaoDecidida` e, se o pedido for improcedente, `PrazoEncerrado` após o prazo |
 | Analista · Cartório e Regras | Emitir os pareceres dos países A e B | Cada aprovação confere as regras da abertura e os documentos exigidos | Um `ParecerEmitido` por decisão. A entrega de documento pedido gera `DocumentoRecebido` |
 | Herdeiros e Operações · Cartório e Ensaio | Provar a identidade, escolher a saída e pagar | Todos os herdeiros precisam se identificar e todas as jurisdições precisam aprovar. A distribuição usa o ensaio da abertura | `HerdeiroIdentificado` por pessoa e `SaidaExecutada` com a distribuição. A escolha da saída fica no estado da demo |
@@ -132,7 +132,7 @@ O [tipo `EventoCaso`](../src/dominio/cartorio/tipos.ts) lista todos os eventos q
 3. A mesma pessoa confirmando duas vezes conta como uma.
 4. No máximo uma execução por caso, mesmo com confirmações e contestações concorrentes.
 5. Não há mudança no plano depois de iniciada a análise do caso.
-6. **Ensaio = execução**: para os mesmos fatos e as mesmas versões de regra, a distribuição executada é igual à ensaiada. Vale para a conta (quem, quanto, como); o prazo do ensaio é o de um inventário de verdade, e na demo o calendário do cartório é simulado (a tela diz isso ao lado do pagamento).
+6. **Ensaio = execução**: para os mesmos fatos e as mesmas versões de regra, a distribuição executada é igual à ensaiada. A saída segue a escolha do herdeiro, com a taxa da abertura. As faixas de prazo são estimativas do cenário fictício, e o calendário do cartório avança por simulação.
 7. Todo parecer e todo alerta citam uma regra que existe, na versão vigente.
 8. Nenhum texto gerado contém linguagem de recomendação.
 9. Adulterar um registro de auditoria quebra a cadeia.
@@ -143,6 +143,6 @@ O [tipo `EventoCaso`](../src/dominio/cartorio/tipos.ts) lista todos os eventos q
 14. Toda família aceita pelo cadastro pode ser ensaiada: sem plano, e com qualquer plano válido (invariante 1), `ensaiar` e `checar` não lançam erro.
 15. O rascunho lido de um texto nunca entra sozinho na carteira, e todo nome, data e valor dele está no texto.
 16. A ajuda só diz texto do time ou do motor, e só do que o papel pode ver: a assessora e o titular, a família; a herdeira, a própria parte; a pessoa de confiança, o processo; o analista, processo e regras. Toda regra citada existe e está em vigor (inv. 7). A ajuda não grava, confirma, aprova nem paga. Pergunta que nenhum tema cobre pode ter resposta redigida pela IA, mas só com a **ficha de fatos** da conta (frases do motor e do time, já recortadas pelo papel), e ela só aparece se o verificador aceitar: cita ao menos um fato da ficha; todo número, número por extenso e nome do texto está num fato citado; não há linguagem de recomendação. Senão, a ajuda diz que não sabe.
-17. Sem provar quem é, o herdeiro não vê valor na página nem na ajuda. Só quem foi avisado prova (`identificar` → `HerdeiroIdentificado`, uma vez por pessoa, sem mudar a etapa; vale até depois do pagamento, não no inventário revogado ou negado). A identidade também trava o pagamento: Operações só paga depois que todos os herdeiros provaram quem são (o menor, pelo responsável). Quem provou escolhe na própria página entre manter o investimento e receber em dinheiro.
+17. Sem provar quem é, o herdeiro não vê valor na página nem na ajuda. Só quem foi avisado prova (`identificar` → `HerdeiroIdentificado`, uma vez por pessoa, sem mudar a etapa). Operações só paga depois que todos os herdeiros provaram quem são (o menor, pelo responsável). Quem provou escolhe na própria página entre manter o investimento e receber em dinheiro.
 18. O prazo de contestação só abre com a certidão conferida no registro oficial do país do titular.
 19. Quem herda pelo plano (beneficiário ou beneficiário designado de um bem), o titular e a pessoa repetida não são pessoa de confiança, em nenhuma versão aceita. A troca é uma mudança do plano versionado; o número de pessoas é o que a regra do país pede (A-6: 3), e a tela troca uma por uma, então o número não muda.

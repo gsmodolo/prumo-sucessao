@@ -36,15 +36,16 @@ As dependências passam pelo `index.ts` do contexto de destino. O mapa inclui im
 | auditoria | `lancamentosDoCaso`, `anexar`, `verificar` e `conferirEventos` | 9 | cartorio, regras (apenas tipos) |
 | explicacao | `contextoDaAjuda` recorta a informação por papel. `responder`, `fatosDaAjuda` e `conferirRedacao` sustentam as respostas da Lina | 8, 16, 17 | cadastro, carteira, ensaio, regras |
 
-- A execução chama `ensaiar` com os fatos, a versão do plano e as regras da abertura. O mesmo cálculo determina a distribuição (invariante 6).
-- Cada operação aceita do cartório retorna eventos tipados. A composição em `casoDemo.ts` anexa um registro por evento e salva caso, trilha e âncora no mesmo registro da demo. Veja a [jornada da Rivera](dominio.md#jornada-da-rivera-em-eventos) e seus pontos de decisão.
+- O caso guarda o ID e a versão de cada regra vigente na abertura. Parecer, prévia e execução consultam essas mesmas versões, inclusive para calcular o resgate. Na leitura de um caso já salvo, a demo recupera as versões do ensaio que guardou. Se faltar alguma versão, o motor segura a decisão e o pagamento.
+- O selo compara a distribuição com o ensaio guardado e confere as saídas previstas para as escolhas dos herdeiros, incluindo taxa e líquido.
+- O cartório emite eventos tipados quando registra uma ação. Repetir uma confirmação aceita preserva a trilha. A composição em `casoDemo.ts` anexa um registro por evento e salva caso, trilha e âncora no mesmo registro da demo. Veja a [jornada da Rivera](dominio.md#jornada-da-rivera-em-eventos).
 - **Tempo, aleatoriedade, LLM e hash** entram por parâmetro: a data-base, o gerador, a porta do extrator e a função de hash. Por isso o motor é determinístico e testável com fast-check.
 - O hash do navegador é `src/adaptadores/sha256.ts` (SHA-256 síncrono, porque o `crypto.subtle` é assíncrono), conferido contra o SHA-256 do Node em teste. Nos testes do motor, o hash é o do Node.
 
 ## Guardas automáticas (`src/arquitetura.test.ts`, rodam no CI)
 1. O motor só importa o próprio motor: nada de React, UI, adaptadores ou pacotes.
 2. O motor é puro: sem `Date.now()`, `new Date()` sem argumento, `Math.random()`, `fetch` ou APIs do navegador.
-3. Um contexto importa outro pelo `index.ts` e nas direções do mapa.
+3. Um contexto importa outro pelo `index.ts` do destino e nas direções do mapa. O ponto de entrada geral do motor é reservado às camadas externas.
 4. Fora do motor, importa-se só `dominio/index.ts`.
 5. Nenhum texto do produto tem linguagem de recomendação (checagem estática da invariante 8).
 6. Nenhum dado parece um CPF.

@@ -3,7 +3,7 @@
 // Família Rivera (FICTÍCIA), plano v1. Valores esperados tirados das regras A-7 (3%) e A-8 (1%).
 import { describe, expect, it } from "vitest";
 import { CODIGO_DA_CERTIDAO, certidaoDoCarlos, familiaRivera, planoRiveraV1, regrasDemo } from "../../dados";
-import { type Caso, type Comando, abrirCaso, emitirParecer, ensaiar, executarSaida, parecerDasRegras, regrasDoPais, transicionar } from "../index";
+import { type Caso, type Comando, abrirCaso, aplicarPropostas, aprovarProposta, emitirParecer, ensaiar, executarSaida, parecerDasRegras, proporRegras, regrasDoPais, transicionar } from "../index";
 
 const ABERTURA = "2026-12-02";
 const DECISAO = "2027-01-05";
@@ -212,6 +212,50 @@ describe("saída do caso", () => {
     expect(saidas.find((x) => x.herdeiroId === "ana" && x.bemId === "investimentos")).toMatchObject({ posicao: 300_000, penalidade: 3_000, liquido: 297_000 });
     const outras = saidas.filter((x) => !(x.herdeiroId === "ana" && x.bemId === "investimentos"));
     expect(outras.every((x) => x.tipo === "portabilidade" && x.penalidade === 0 && x.liquido === x.posicao && x.regra === null)).toBe(true);
+  });
+
+  it("um inventário aberto mantém o parecer e a taxa de resgate mesmo com lei retroativa aprovada depois", () => {
+    const caso = emDecisao();
+    const a2 = regrasDemo.find((r) => r.id === "A-2")!;
+    const a8 = regrasDemo.find((r) => r.id === "A-8")!;
+    if (a2.efeito.tipo !== "prazo-de-recebimento" || a8.efeito.tipo !== "penalidade-de-resgate") throw new Error("Regras FICTÍCIAS de A não conferem.");
+    const proposta = proporRegras({
+      id: "lei-retroativa-ficticia",
+      textoDaLei: "Nova lei FICTÍCIA de prazos e resgate no país A.",
+      sugestao: {
+        pais: "A", nome: "País A", regras: [
+          { ...a2, versao: 2, vigenteDesde: ABERTURA, efeito: { ...a2.efeito, prazoMeses: { min: 60, max: 72 } } },
+          { ...a8, versao: 2, vigenteDesde: ABERTURA, efeito: { ...a8.efeito, percentual: 7 } },
+        ],
+      },
+      origem: "exemplo",
+      data: DECISAO,
+    }, regrasDemo);
+    if (!proposta.ok) throw new Error(proposta.erros.join(", "));
+    const aprovada = aprovarProposta(proposta.proposta, regrasDemo, { por: "assessora", data: DECISAO });
+    if (!aprovada.ok) throw new Error(aprovada.erros.join(", "));
+    const regras = aplicarPropostas(regrasDemo, [aprovada.proposta]);
+    const parecerA = emitirParecer(caso, aprovaA, regras);
+    if (!parecerA.ok) throw new Error(parecerA.motivo);
+    const parecerB = emitirParecer(parecerA.caso, aprovaB, regras);
+    if (!parecerB.ok) throw new Error(parecerB.motivo);
+    const identificado = aplicar(parecerB.caso, ...caso.herdeiros.map((por) => ({ tipo: "identificar" as const, por, data: DECISAO })));
+    const pago = executarSaida(identificado, { ...execucao, escolhas: [{ herdeiroId: "ana", bemId: "investimentos", tipo: "resgate" }] }, { ...contexto, regras });
+    if (!pago.ok) throw new Error(pago.motivo);
+    expect(pago.caso.execucao?.distribuicao).toEqual(ensaiar(familiaRivera, planoRiveraV1, regrasDemo, ABERTURA));
+    expect(pago.caso.execucao?.saidas.find((s) => s.herdeiroId === "ana" && s.bemId === "investimentos")).toMatchObject({
+      percentual: 1,
+      penalidade: 3_000,
+      liquido: 297_000,
+      regra: { id: "A-8", versao: 1 },
+    });
+  });
+
+  it("recusa o pagamento se uma regra usada na abertura sumiu do catálogo", () => {
+    const regras = regrasDemo.filter((r) => r.id !== "A-8");
+    expect(executarSaida(aprovado(), execucao, { ...contexto, regras })).toMatchObject({
+      ok: false, motivo: expect.stringContaining("regras da abertura"),
+    });
   });
 
   it("o apartamento não tem regra de resgate: só se transfere", () => {

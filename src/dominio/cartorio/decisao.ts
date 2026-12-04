@@ -22,11 +22,19 @@ export function parecerVigente(caso: Caso, pais: string): Parecer | undefined {
   return caso.pareceres.filter((p) => p.pais === pais).at(-1);
 }
 
-/**
- * A sucessão segue as regras vigentes na data do óbito (a abertura do caso), não na data do parecer:
- * é com elas que o ensaio e a execução calculam.
- */
-const vigentesNoCaso = (caso: Caso, regras: readonly Regra[]) => regrasVigentes(regras, caso.abertoEm);
+/** Busca as versões guardadas na abertura, inclusive quando o catálogo ganhou uma regra retroativa. */
+export function regrasDoCaso(caso: Caso, catalogo: readonly Regra[]): Regra[] | null {
+  if (!Array.isArray(caso.regrasNaAbertura) || caso.regrasNaAbertura.length === 0) return null;
+  const regras: Regra[] = [];
+  for (const citacao of caso.regrasNaAbertura) {
+    const regra = catalogo.find((r) => r.id === citacao?.id && r.versao === citacao?.versao);
+    if (!regra) return null;
+    regras.push(regra);
+  }
+  return regras;
+}
+
+export const FALTAM_REGRAS_DA_ABERTURA = "Faltam regras da abertura deste inventário. Confira o histórico do caso antes de continuar.";
 
 /** As regras que o caso aplicou num país, em ordem de id (A-2, A-3, …, A-10). */
 export function regrasDoPais(caso: Caso, regras: readonly Regra[], pais: string): Regra[] {
@@ -64,7 +72,8 @@ export function emitirParecer(caso: Caso, p: PedidoDeParecer, regras: readonly R
   if (anterior?.decisao === "aprova") return recusa(`O país ${p.pais} já tem parecer que aprova.`);
   if (p.justificativa.trim() === "") return recusa("O parecer precisa de justificativa.");
   if (p.regras.length === 0) return recusa("O parecer precisa citar ao menos uma regra.");
-  const vigentes = vigentesNoCaso(caso, regras);
+  const vigentes = regrasDoCaso(caso, regras);
+  if (!vigentes) return recusa(FALTAM_REGRAS_DA_ABERTURA);
   for (const c of p.regras) {
     const regra = vigentes.find((r) => r.id === c.id && r.versao === c.versao);
     if (!regra) return recusa(`A regra ${c.id} versão ${c.versao} não existe ou não estava vigente na abertura do inventário.`);
@@ -167,15 +176,17 @@ export function executarSaida(caso: Caso, x: PedidoDeExecucao, ctx: ContextoDaEx
     return recusa(`O inventário abriu sobre o plano versão ${caso.planoVersao ?? "padrão"}, e é ele que se paga.`);
   }
 
+  const regras = regrasDoCaso(caso, ctx.regras);
+  if (!regras) return recusa(FALTAM_REGRAS_DA_ABERTURA);
   let distribuicao: Ensaio;
   try {
     // A mesma função do ensaio, com os fatos da data do óbito (invariante 6).
-    distribuicao = ensaiar(ctx.familia, ctx.plano, ctx.regras, caso.abertoEm);
+    distribuicao = ensaiar(ctx.familia, ctx.plano, regras, caso.abertoEm);
   } catch (erro) {
     if (erro instanceof EnsaioImpossivel) return recusa(erro.message);
     throw erro;
   }
-  const r = calcularSaidas(distribuicao, ctx.familia, ctx.regras, x.escolhas);
+  const r = calcularSaidas(distribuicao, ctx.familia, regras, x.escolhas);
   if (!r.ok) return recusa(r.motivo);
 
   const execucao: Execucao = { data: x.data, por: x.por, planoVersao: caso.planoVersao, distribuicao, saidas: r.saidas };

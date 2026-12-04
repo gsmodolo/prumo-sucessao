@@ -13,6 +13,7 @@ import {
   type Mudanca,
   type Sinais as EstadoSinais,
   planoTravado,
+  regrasDoCaso,
   sinaisVazios,
   transicionar,
   versionar,
@@ -78,12 +79,14 @@ function FichaRivera({ regras, papel = "assessor", abaInicial = "ensaio", abas, 
   const visiveis = abas ? ABAS.filter((a) => abas.includes(a.id)) : ABAS;
   // Os fatos da família vêm do cadastro mais os eventos de vida confirmados; o plano versiona por cima.
   const [sinais, setSinais] = useState<EstadoSinais>(carregarSinais);
+  const demo = useCasoDemo();
   const [historico, setHistorico] = useState<Historico>(() => {
-    const partida = fatosDaRivera(sinais.eventos, regras);
+    const caso = demo?.caso;
+    const regrasDaFamilia = caso && planoTravado(caso) ? regrasDoCaso(caso, regras) ?? regras : regras;
+    const partida = fatosDaRivera(sinais.eventos, regrasDaFamilia);
     return carregarHistorico(partida.familia, partida.plano, dataPlanoRiveraV1);
   });
   const { familia, plano } = historico.at(-1)!;
-  const demo = useCasoDemo();
   // Depois de aberta, a aba Testes fica montada: trocar de aba não perde a rodada.
   const [provasAbertas, setProvasAbertas] = useState(aba === "provas");
   useEffect(() => {
