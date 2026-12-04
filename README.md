@@ -1,10 +1,10 @@
 # Prumo
 
-**[Abra a demonstração](https://prumo-sucessao.vercel.app/)** · Sem conta ou instalação · Hacklab Glina 2026, desafio D-6
+**[Abra a demonstração](https://prumo-sucessao.vercel.app/)** · Sem conta ou instalação · Dados fictícios · Hacklab Glina 2026, desafio D-6
 
 <img src="https://prumo-sucessao.vercel.app/og.png" alt="Prumo, com o símbolo do fio de prumo" width="400">
 
-Ana vai morar no país B. No plano da família Rivera, isso basta para travar parte da herança: a regra daquele país exige um representante local. O Prumo mostra essa pendência à assessora enquanto a família ainda pode corrigir o plano.
+Ana vai morar no país B. Pela regra desse país, ela precisa de um representante local para receber parte da herança. O Prumo mostra a pendência à assessora enquanto a família ainda pode corrigir o plano.
 
 A assessora acompanha as famílias pela carteira. O ensaio mostra quem receberia cada bem, a faixa de prazo, o custo estimado e os documentos que faltariam. Depois de um óbito simulado, o cartório usa o plano e as versões de regra guardadas na abertura. A Lina ajuda a entender o que mudou. As pessoas conferem os dados e tomam as decisões.
 
@@ -12,8 +12,8 @@ A assessora acompanha as famílias pela carteira. O ensaio mostra quem receberia
 
 1. **Entre como Renata.** A carteira abre com **11 de 50 famílias pedindo atenção**. Se quiser ver o efeito de uma lei nova, vá a **Leis**, leia a lei de exemplo do país C e aprove. O número sobe para **14**, e a prévia mostra o que muda para cada pessoa.
 2. **Abra a família Rivera.** Em **Mudanças**, clique em **Ler esta anotação** e confirme a mudança da Ana. A regra B-3 aparece no ensaio. Em **Plano**, registre a escritura, indique um representante local e escolha um tutor reserva. Salve a versão 2 para comparar os dois planos.
-3. **Abra o inventário.** Na aba **Cartório**, tente a certidão falsa em **Ver casos-limite**. Depois envie a correta, faça a biometria simulada e confirme com Marta e Jorge. Pelo menu da conta, entre como **Renato** e conteste pelo edital. Volte ao cartório para ver por que o prazo fica parado até a decisão.
-4. **Siga até o pagamento.** Depois que o analista resolver a contestação e o prazo encerrar, confira os pareceres de A e B. Se faltar um documento, simule a entrega antes da aprovação. Entre como **Ana Rivera**, prove a identidade e veja a taxa antes de escolher o resgate. A conta do analista permite simular a prova dos demais herdeiros e executar o pagamento em **Operações paga**. O selo confere a distribuição e o líquido de cada saída.
+3. **Abra o inventário.** Na aba **Cartório**, clique em **Bruno abre o inventário de Carlos** e teste a certidão falsa em **Ver casos-limite**. Depois envie a certidão correta, faça a biometria simulada e confirme com Marta e Jorge. Pelo menu da conta, entre como Renato, clique em **Enviar o pedido** no edital e volte ao cartório da Rivera como Renata.
+4. **Siga até o pagamento.** Para continuar o roteiro, clique em **Analista nega a contestação**, **Passar 31 dias** e **Encerrar o prazo**. Na conta **Analista do cartório**, confira os pareceres de A e B. Se faltar um documento, simule a entrega antes da aprovação. Entre como **Ana Rivera**, prove a identidade e veja a taxa antes de escolher o resgate. Volte ao analista, simule a prova dos demais herdeiros e clique em **Operações paga**. O selo confere a distribuição e o líquido de cada saída.
 5. **Confira as provas.** Em **Auditoria**, veja os registros e teste uma adulteração. Na aba **Testes** da assessora, rode uma nova sequência de 1.000 inventários fictícios.
 
 O menu da conta tem **Como usar esta tela** e **Reiniciar demonstração**. Para comparar os países, abra também **Ibiapina**, cujo titular mora no país B. [Entrada no celular](docs/prints/entrada-celular.webp) · [Carteira](docs/prints/fatia-7-carteira-desktop.webp) · [Família Ibiapina](docs/prints/familia-ibiapina-desktop.webp)
