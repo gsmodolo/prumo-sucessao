@@ -20,8 +20,8 @@ function semComentarios(codigo: string): string {
 }
 
 function importacoes(codigo: string): string[] {
-  const padrao = /(?:from\s*|import\s*\(\s*|import\s+)["']([^"']+)["']/g;
-  return [...codigo.matchAll(padrao)].map((m) => m[1]!);
+  const padrao = /(?:from\s*|import\s*\(\s*|import\s+)(["'`])([^"'`]+)\1/g;
+  return [...codigo.matchAll(padrao)].map((m) => m[2]!);
 }
 
 const rel = (caminho: string) => relative(SRC, caminho).split(sep).join("/");
@@ -88,15 +88,15 @@ describe("arquitetura", () => {
 
   it("as dependências entre contextos seguem as direções do mapa", () => {
     const violacoes = doMotor
-      .filter((arquivo) => dirname(arquivo) !== DOMINIO)
+      .filter((arquivo) => arquivo !== join(DOMINIO, "index.ts"))
       .flatMap((arquivo) => {
         const origem = contextoDe(arquivo)!;
         const permitidos = dependenciasPorContexto[origem] ?? [];
         return importacoes(semComentarios(readFileSync(arquivo, "utf8")))
           .filter((alvo) => alvo.startsWith("."))
           .map((alvo) => resolve(dirname(arquivo), alvo))
-          .filter((alvo) => alvo.startsWith(DOMINIO + sep))
-          .map((alvo) => contextoDe(alvo)!)
+          .filter((alvo) => alvo === DOMINIO || alvo.startsWith(DOMINIO + sep))
+          .map((alvo) => alvo === DOMINIO ? "index.ts do motor" : contextoDe(alvo)!)
           .filter((destino) => destino !== origem && !permitidos.includes(destino))
           .map((destino) => `${rel(arquivo)} depende de ${destino}`);
       });
