@@ -30,6 +30,18 @@ const doMotor = todos.filter((a) => a.startsWith(DOMINIO + sep));
 const foraDoMotor = todos.filter((a) => !a.startsWith(DOMINIO + sep));
 const contextoDe = (caminho: string) => relative(DOMINIO, caminho).split(sep)[0];
 
+// As setas do mapa em docs/arquitetura.md incluem dependências só de tipos.
+const dependenciasPorContexto: Readonly<Record<string, readonly string[]>> = {
+  cadastro: ["regras"],
+  regras: [],
+  ensaio: ["cadastro", "regras"],
+  sinais: ["cadastro", "ensaio", "regras"],
+  carteira: ["cadastro", "ensaio", "regras"],
+  cartorio: ["cadastro", "ensaio", "regras"],
+  auditoria: ["cartorio", "regras"],
+  explicacao: ["cadastro", "carteira", "ensaio", "regras"],
+};
+
 describe("arquitetura", () => {
   it("o motor só importa arquivos do próprio motor (sem React, UI, adaptadores ou pacotes)", () => {
     const violacoes = doMotor.flatMap((arquivo) =>
@@ -74,6 +86,23 @@ describe("arquitetura", () => {
     expect(violacoes).toEqual([]);
   });
 
+  it("as dependências entre contextos seguem as direções do mapa", () => {
+    const violacoes = doMotor
+      .filter((arquivo) => dirname(arquivo) !== DOMINIO)
+      .flatMap((arquivo) => {
+        const origem = contextoDe(arquivo)!;
+        const permitidos = dependenciasPorContexto[origem] ?? [];
+        return importacoes(semComentarios(readFileSync(arquivo, "utf8")))
+          .filter((alvo) => alvo.startsWith("."))
+          .map((alvo) => resolve(dirname(arquivo), alvo))
+          .filter((alvo) => alvo.startsWith(DOMINIO + sep))
+          .map((alvo) => contextoDe(alvo)!)
+          .filter((destino) => destino !== origem && !permitidos.includes(destino))
+          .map((destino) => `${rel(arquivo)} depende de ${destino}`);
+      });
+    expect(violacoes).toEqual([]);
+  });
+
   it("fora do motor, só se importa a interface pública do motor (dominio/index.ts)", () => {
     const violacoes = foraDoMotor.flatMap((arquivo) =>
       importacoes(semComentarios(readFileSync(arquivo, "utf8")))
@@ -87,7 +116,15 @@ describe("arquitetura", () => {
   });
 
   it("a conversa não grava, confirma, aprova nem paga: só lê (invariante 16)", () => {
-    const daConversa = ["ui/Conversa.tsx", "ui/ColarTexto.tsx", "ui/contextoDaConversa.ts", "ui/ensaioDoCaso.ts", "adaptadores/entenderPergunta.ts", "adaptadores/leitorDeFamilia.ts"];
+    const daConversa = [
+      "ui/Conversa.tsx",
+      "ui/ColarTexto.tsx",
+      "ui/contextoDaConversa.ts",
+      "ui/ensaioDoCaso.ts",
+      "adaptadores/entenderPergunta.ts",
+      "adaptadores/leitorDeFamilia.ts",
+      "adaptadores/redigirResposta.ts",
+    ];
     const proibido =
       /^(transicionar|abrirCaso\w*|executar\w*|emitirParecer\w*|receberSinal|anexar|escolherSaida|adiantarDias|reiniciar\w*|versionar|iniciarHistorico|refazerHistorico|confirmar(Suspeita|\w*Evento)?|descartar\w*|aprovar\w*|recusarProposta|aplicarPropostas|guardar\w*|gravar|criarPlano|corrigirPlano|cadastrar(Familia)?|\* as .*)$/;
     const violacoes = daConversa.flatMap((arquivo) => {

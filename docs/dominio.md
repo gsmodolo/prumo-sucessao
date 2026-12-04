@@ -1,6 +1,6 @@
-# Modelo de domínio (linguagem ubíqua, PT-BR). O código usa estes nomes, sem acento nos identificadores (`ConfirmacaoRecebida`).
+# Modelo de domínio
 
-Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
+O glossário registra os termos usados nas telas, nas regras e no código. A [especificação](spec.md) descreve o escopo. Todos os dados de exemplo são FICTÍCIOS.
 
 ## Glossário
 | Termo | Significado |
@@ -21,7 +21,7 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Efeito** | O que uma regra faz, num vocabulário fixo que o motor interpreta: `partilha-padrao`, `prazo-de-recebimento`, `exige-representante-local`, `imposto-de-entrada`, `uniao-sem-escritura`, `menor-exige-tutor`, `verificacao-do-obito` (registro oficial que confere a certidão, documentos a mais, confirmações e prazo de contestação do caso). Vale no país do titular, do bem ou de residência do herdeiro, conforme o efeito. Um país novo combina esses efeitos em JSON (invariante 11) |
 | **Alerta** | Um problema achado pelo ensaio ou por uma checagem: tipo, gravidade, regra citada, explicação |
 | **Checagem "e se"** | Uma propriedade testada sobre futuros de morte simultânea (tutor único, herdeiro no exterior, união, parte sem destino). Só aparece quando quebra |
-| **Sinal** | Algo que pode indicar mudança de vida. Fonte: `suitability`, `reunião`, `cliente`, `lei` |
+| **Sinal** | Algo que pode indicar mudança de vida. As fontes previstas são suitability, reunião, cliente, lei e base de óbitos |
 | **Suspeita** | Um evento de vida **possível**, extraído de um sinal, com o trecho de origem. Nunca altera nada sozinha |
 | **Evento de vida** | Uma suspeita **confirmada pelo assessor**. Dispara um novo ensaio. Gera "último evento confirmado em [data]" |
 | **Carteira** | As famílias de um assessor, cada uma com o estado do plano: `sem-plano` · `ok-até-último-evento` · `pode-estar-velho` · `quebrado` |
@@ -34,7 +34,7 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 | **Confirmador** | Uma das pessoas de confiança do plano, que confirma o óbito. As pessoas de confiança fazem parte do plano e **mudam por versão** (o titular, em vida, troca quem quiser, com histórico); o caso usa as da versão em que abriu, e com o inventário aberto não se troca mais (inv. 5). **A mesma pessoa conta 1**; quem pediu a abertura não confirma. Na Rivera, são de fora do plano (Marta, amiga; Jorge, contador; Paulo, sócio), porque quem herda não confirma o próprio inventário |
 | **Aviso** | A mensagem ao herdeiro que o ensaio alcança, uma por caso (invariante 12), pelo canal `whatsapp` ou `e-mail`. Leva o link da página do herdeiro e o do edital. O herdeiro menor (regra de tutor do país do titular) recebe pelo primeiro tutor do plano |
 | **Contestação** | Uma objeção feita dentro do prazo da regra. Suspende o caso. Fundamento **parentesco**: quem não está entre os herdeiros diz ter parte na herança |
-| **Edital** | A página pública dos inventários com prazo de contestação correndo: de quem é, quando abriu e até quando se pede. Nada de valor, plano ou herdeiros. Sai quando a verificação conclui. Quem não foi avisado e acha que tem direito pede por ele, sem conta: filho, filha, cônjuge ou companheiro viram contestação por parentesco; outro vínculo, contestação sem fundamento |
+| **Edital** | Página pública que mostra de quem é o inventário, quando abriu e até quando recebe pedidos. O caso aparece quando a verificação conclui e expõe apenas esses dados. Quem ficou de fora faz o pedido sem conta. Filho, filha, cônjuge ou companheiro podem contestar por parentesco |
 | **Parecer** | A decisão por jurisdição: `aprova | nega | pede-documentos`, com a justificativa citando regra e versão |
 | **Saída** | manter o investimento (`portabilidade` no código: a parte continua aplicada, no nome do herdeiro, sem custo) ou receber em dinheiro (`resgate` no código: o investimento é vendido, com custo fictício calculado pela regra `penalidade-de-resgate` do país do bem) |
 | **Registro de auditoria** | caso (código), ator (pseudônimo), papel, ação, instante, estado anterior, estado novo, regras com versão, hash anterior, hash |
@@ -43,13 +43,13 @@ Rascunho 1 (30/11). Spec: `spec.md`. Todos os dados de exemplo são FICTÍCIOS.
 1. **Cadastro** (Família, Bem, Plano e versões)
 2. **Regras** (Jurisdição, Regra, Proposta de regra)
 3. **Ensaio** (Ensaio, Recebimento, Alerta, Checagens)
-4. **Sinais** (Sinal, Suspeita, Evento de vida). A LLM só aparece aqui, na proposta de regra, no rascunho lido de um texto (Cadastro) e para entender a pergunta da ajuda (Explicação), sempre atrás de uma interface com reserva sem rede
+4. **Sinais** (Sinal, Suspeita, Evento de vida)
 5. **Carteira** (estado de cada família)
 6. **Cartório** (Caso sucessório, Certidão conferida, Confirmação, Contestação, Parecer, Saída)
 7. **Auditoria** (cadeia de registros)
 8. **Explicação** (Lina: transforma o resultado em texto e responde à ajuda, sem recomendar)
 
-**Princípio central:** o Ensaio e o Cartório chamam **a mesma função do motor**. A propriedade "ensaio = execução" garante isso.
+O Ensaio calcula a distribuição. O Cartório usa essa mesma operação no pagamento, com o plano e as regras da abertura. A propriedade "ensaio = execução" verifica a equivalência.
 
 ## Estados do caso sucessório
 ```
@@ -75,7 +75,7 @@ Precisões (fatia 5, `src/dominio/cartorio/decisao.ts` e `src/dominio/auditoria/
 - **Regras aplicadas:** na abertura, o caso guarda as regras que o ensaio citou, mais a de verificação do óbito.
 - **Parecer:** só o analista, só em decisão. Cita só **regras aplicadas pelo caso, do próprio país, vigentes na data da abertura** (a sucessão segue a lei do tempo do óbito, e o ensaio e a execução calculam nessa data). Vale o último parecer de cada país. `pede-documentos` mantém o caso em decisão e acrescenta o pedido; o documento pode chegar em decisão, e só então **aquele** país aprova (o pedido de um país não segura o outro). `nega` encerra o caso como **negado** (o plano segue travado). País aprovado não recebe outro parecer.
 - **Saída:** só Operações executa, depois de parecer que aprova em todas as jurisdições e de todos os herdeiros provarem quem são, sobre o **plano em que o caso abriu**. Cada herdeiro escolhe a saída da própria parte. A execução chama `ensaiar(família, plano, regras, data da abertura)`; cada parcela vai por **manter o investimento** (sem custo) ou **receber em dinheiro**, este só se uma regra `penalidade-de-resgate` do país do bem cobre o tipo do bem. A conta é em centavos inteiros: custo = arredondamento de posição × percentual; líquido = posição − custo.
-- **Executado** e **negado** são finais: nenhum comando muda o caso depois deles.
+- Depois de **executado**, a distribuição fica encerrada. O comando `identificar` ainda pode liberar a consulta do aviso de quem tem direito. **Negado** e **revogado** encerram o caso.
 - **Ensaio por bem:** cada bem é repartido em centavos exatos (piso de cada parte; os centavos que sobram vão às maiores frações perdidas), então as posições de um bem somam o valor dele sem sobra.
 - **Registro de auditoria:** um por evento. Guarda código do caso e pseudônimo do ator (hash com o **segredo do cartório**, que fica fora do registro), papel, ação, data, estado antes e depois, regras como `id@versão` e o **hash do conteúdo** do evento (com valores e motivos, também com o segredo); nunca nome, documento ou motivo escrito. Cada registro guarda o hash do anterior (o primeiro, a gênese de zeros).
 - **Âncora:** quantos registros havia e o hash do último, guardados fora da trilha a cada registro legítimo. Com ela, `verificar` acusa também o fim apagado e a cadeia refeita inteira. `conferirEventos` acusa evento guardado que não bate com o hash de conteúdo do registro.
@@ -110,8 +110,21 @@ Precisões (fatia 13, `src/dominio/cadastro/rascunhoDeTexto.ts`):
 - **O que o motor não confere:** se a IA pôs a data certa na pessoa errada. Por isso uma pessoa confere, com o texto à mão, antes de cadastrar.
 - **Dado pessoal:** texto com CPF, e-mail ou telefone não sai do navegador (`dadoPessoalNoTexto`), e o servidor também recusa.
 
-## Eventos
-`PlanoVersionado` · `SinalRecebido` · `SuspeitaCriada` · `EventoDeVidaConfirmado` · `SuspeitaDescartada` · `EnsaioRefeito` · `RegraProposta` · `RegraAprovada` · `CarteiraReensaiada` · `CasoAberto` · `HerdeiroAvisado` · `HerdeiroIdentificado` · `CertidaoConferida` · `CertidaoRecusada` · `DocumentoRecebido` · `BiometriaConfirmada` · `ConfirmaçãoRecebida` · `DocumentoPedido` · `VerificacaoConcluida` · `ContestaçãoAberta` · `ContestacaoDecidida` · `PrazoEncerrado` · `ParecerEmitido` · `SaídaExecutada` · `CasoRevogado`
+## Jornada da Rivera em eventos
+
+Este recorte de Event Storming acompanha uma família antes do óbito e um caso com contestação. Cada linha liga uma decisão de negócio ao resultado que o produto registra ou calcula.
+
+| Quem age e em que contexto | Comando ou ação | Regra aplicada | Resultado |
+|---|---|---|---|
+| Assessora · Sinais, Cadastro e Ensaio | Confirmar a mudança da Ana para o país B e corrigir o plano | A suspeita precisa de confirmação. A correção preserva a versão anterior | Evento de vida registrado, ensaio recalculado e versão 2 do plano |
+| Bruno · Cartório | Abrir o inventário de Carlos | O ensaio da abertura determina quem deve ser avisado e quais regras o caso usa | `CasoAberto` e um `HerdeiroAvisado` por pessoa alcançada. A demo gera a mensagem para envio |
+| Bruno, Marta e Jorge · Cartório | Enviar a certidão, fazer a biometria e confirmar o óbito | A regra A-6 exige certidão conferida, biometria e duas pessoas de confiança distintas | `CertidaoConferida`, `BiometriaConfirmada` e duas `ConfirmacaoRecebida`. A conferência recusada gera `CertidaoRecusada` sem avançar a etapa |
+| Cartório | Concluir a verificação e abrir prazo | Todas as provas chegaram. A regra A-6 dá 30 dias | `VerificacaoConcluida` e publicação do caso no edital |
+| Renato e analista · Cartório | Contestar por parentesco, decidir e, após o prazo, encerrá-lo | Contestação aberta bloqueia o encerramento. Se o pedido de parentesco procede, o caso termina negado com o plano travado | `ContestacaoAberta`, `ContestacaoDecidida` e, se o pedido for improcedente, `PrazoEncerrado` após o prazo |
+| Analista · Cartório e Regras | Emitir os pareceres dos países A e B | Cada aprovação confere as regras da abertura e os documentos exigidos | Um `ParecerEmitido` por decisão. A entrega de documento pedido gera `DocumentoRecebido` |
+| Herdeiros e Operações · Cartório e Ensaio | Provar a identidade, escolher a saída e pagar | Todos os herdeiros precisam se identificar e todas as jurisdições precisam aprovar. A distribuição usa o ensaio da abertura | `HerdeiroIdentificado` por pessoa e `SaidaExecutada` com a distribuição. A escolha da saída fica no estado da demo |
+
+O [tipo `EventoCaso`](../src/dominio/cartorio/tipos.ts) lista todos os eventos que entram na trilha do cartório. O [mapa de contextos](arquitetura.md#mapa-de-contextos) mostra as dependências que sustentam a jornada.
 
 ## Invariantes (viram testes)
 1. A soma dos % do plano é 100; não há beneficiário duplicado.

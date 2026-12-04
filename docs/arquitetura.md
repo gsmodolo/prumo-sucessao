@@ -1,48 +1,50 @@
 # Arquitetura
 
-Rascunho 1 (30/11). Domínio: `dominio.md`. Decisão: `decisoes/004-arquitetura.md` (repositório de planejamento).
-
-**Princípio:** *Domain first. AI second. Architecture always.* O domínio é um **motor puro** em `src/dominio/`. Todo o resto é casca fina em volta dele.
+O [modelo de domínio](dominio.md) define a linguagem usada nas interfaces. O motor puro em `src/dominio/` aplica as regras de sucessão. A interface coordena os fluxos por papel, e os adaptadores dão acesso ao navegador e ao servidor.
 
 ```mermaid
 flowchart LR
   UI["ui/ (React, telas por papel)"] --> M["dominio/index.ts<br/>(interface pública do motor)"]
   UI --> AD["adaptadores/<br/>(LLM, armazenamento, relógio)"]
   AD --> M
-  DADOS["dados/<br/>(família Rivera e regras A, B, C em JSON, FICTÍCIOS)"] --> M
-  FN["api/<br/>(Vercel Function: proxy da LLM com limite)"] -.HTTP.-> AD
+  UI --> DADOS["dados/<br/>(famílias e regras iniciais, FICTÍCIAS)"]
+  DADOS --> M
+  AD -.HTTP.-> FN["api/<br/>(funções da Vercel com limite)"]
 ```
 
 ## Pastas
 | Pasta | O que vive ali | Pode importar |
 |---|---|---|
 | `src/dominio/<contexto>/` | Um contexto do domínio; a interface é o `index.ts` | Só o próprio motor, e outros contextos pelo `index.ts` |
-| `src/dados/` | Seed FICTÍCIO e regras como dado (JSON) | `dominio/index.ts` |
-| `src/adaptadores/` | Fronteira com o mundo: LLM (rede ou resposta gravada), `localStorage`, relógio | `dominio/index.ts` |
-| `src/ui/` | React: carteira, ficha, ensaio, cartório, entrada e menu da conta | `dominio/index.ts`, `adaptadores/`, `dados/` |
-| `api/` | Vercel Function `POST /api/suspeitas` (`suspeitas.ts` só liga as peças de `_suspeitas/`: rota, limite e DeepSeek). Mais `propostas.ts`, `familias.ts` e `ajuda.ts`, no mesmo molde; `_comum/` guarda a ordem da rota e a chamada à DeepSeek. A chave fica em `DEEPSEEK_API_KEY`, variável de ambiente da Vercel | Nada do `src/` (guardado em `src/arquitetura.test.ts`) |
+| `src/dados/` | Famílias fictícias, regras iniciais em JSON e dados de exemplo | `dominio/index.ts` |
+| `src/adaptadores/` | LLM (rede ou resposta de reserva), `localStorage` e relógio | `dominio/index.ts` e dados de exemplo usados na reserva |
+| `src/ui/` | React e composição da demo. `Raiz.tsx` compartilha as regras vigentes, e `casoDemo.ts` liga cartório, relógio, auditoria e persistência | `dominio/index.ts`, `adaptadores/` e `dados/` |
+| `api/` | Cinco funções POST para `suspeitas`, `propostas`, `familias`, `ajuda` e `lina`. `_comum/` concentra a sequência de validação e a chamada ao DeepSeek. A chave `DEEPSEEK_API_KEY` fica no servidor | Código de `api/`, com isolamento de `src/` verificado no CI |
 
-## Contextos e interfaces (o desenho exato sai do TDD de cada fatia)
-| Contexto | Interface pública prevista | Invariantes | Depende de |
+## Mapa de contextos
+
+As dependências passam pelo `index.ts` do contexto de destino. O mapa inclui imports usados apenas para tipos.
+
+| Contexto | Operações públicas | Invariantes | Depende de |
 |---|---|---|---|
-| cadastro | `cadastrarFamilia(rascunho, regras, data)` → família ou recusas; `conferirRascunho(json, texto, data)` → rascunho com lacunas, campos a conferir e o que ficou de fora; versionar o plano: (plano, mudança) → nova versão ou recusa | 1, 5, 10, 14, 15 | regras |
-| regras | validar uma regra ou proposta (JSON) | 7, 11 | nada |
-| ensaio | `ensaiar(família, plano, regras, data)` → recebimentos e alertas | 7 | cadastro, regras |
-| sinais | confirmar ou descartar uma suspeita; a porta `ExtratorDeSuspeitas` | 2 | cadastro |
-| carteira | reensaiar a carteira: (famílias, regras) → famílias que mudaram | 7 | ensaio |
-| cartorio | transição: (caso, comando) → (caso, eventos); executar → distribuição | 3, 4, 5, 6, 12, 13 | ensaio, cadastro, regras |
-| auditoria | anexar e verificar a cadeia | 9 | nada |
-| explicacao | a Lina: (ensaio ou parecer) → texto; e o jeito único de escrever valor, prazo e nome (`reais`, `faixaDeReais`, `prazoPorExtenso`, `primeiroNome`), que a tela reexporta em `formato.ts`; `contextoDaAjuda(dados)` → o recorte do papel, e `responder(pedido, contexto)` → texto, regras e tela | 8, 16 | cadastro, ensaio, regras |
+| cadastro | `cadastrarFamilia`, `conferirRascunho`, `versionar` | 1, 5, 10, 14, 15, 19 | regras |
+| regras | `validarJurisdicao`, `proporRegras`, `aprovarProposta`, `regrasVigentes` | 7, 11 | — |
+| ensaio | `ensaiar` calcula recebimentos e alertas. `checar` avalia cenários de óbito simultâneo | 7 | cadastro, regras |
+| sinais | `receberSinal`, `confirmarSuspeita`, `descartarSuspeita` e a porta `ExtratorDeSuspeitas` | 2 | cadastro, ensaio, regras |
+| carteira | `avaliarCarteira` e `reensaiarCarteira` mostram quais famílias pedem atenção e de quem muda a parte | 7 | cadastro, ensaio, regras |
+| cartorio | `abrirCaso`, `transicionar`, `emitirParecer` e `executarSaida` retornam o caso e os eventos ou o motivo da recusa | 3, 4, 5, 6, 12, 13, 17, 18 | cadastro, ensaio, regras |
+| auditoria | `lancamentosDoCaso`, `anexar`, `verificar` e `conferirEventos` | 9 | cartorio, regras (apenas tipos) |
+| explicacao | `contextoDaAjuda` recorta a informação por papel. `responder`, `fatosDaAjuda` e `conferirRedacao` sustentam as respostas da Lina | 8, 16, 17 | cadastro, carteira, ensaio, regras |
 
-- **Ensaio = execução** (invariante 6) é arquitetura, não só teste: o cartório **chama a mesma função** do ensaio para distribuir. Não existe um segundo cálculo.
-- A transição do caso devolve **eventos de domínio** com os nomes do `dominio.md`. A auditoria anexa um registro por evento.
+- A execução chama `ensaiar` com os fatos, a versão do plano e as regras da abertura. O mesmo cálculo determina a distribuição (invariante 6).
+- Cada operação aceita do cartório retorna eventos tipados. A composição em `casoDemo.ts` anexa um registro por evento e salva caso, trilha e âncora no mesmo registro da demo. Veja a [jornada da Rivera](dominio.md#jornada-da-rivera-em-eventos) e seus pontos de decisão.
 - **Tempo, aleatoriedade, LLM e hash** entram por parâmetro: a data-base, o gerador, a porta do extrator e a função de hash. Por isso o motor é determinístico e testável com fast-check.
 - O hash do navegador é `src/adaptadores/sha256.ts` (SHA-256 síncrono, porque o `crypto.subtle` é assíncrono), conferido contra o SHA-256 do Node em teste. Nos testes do motor, o hash é o do Node.
 
 ## Guardas automáticas (`src/arquitetura.test.ts`, rodam no CI)
 1. O motor só importa o próprio motor: nada de React, UI, adaptadores ou pacotes.
 2. O motor é puro: sem `Date.now()`, `new Date()` sem argumento, `Math.random()`, `fetch` ou APIs do navegador.
-3. Um contexto importa outro só pelo `index.ts`.
+3. Um contexto importa outro pelo `index.ts` e nas direções do mapa.
 4. Fora do motor, importa-se só `dominio/index.ts`.
 5. Nenhum texto do produto tem linguagem de recomendação (checagem estática da invariante 8).
 6. Nenhum dado parece um CPF.
@@ -55,7 +57,7 @@ Também roda no CI: `npm run licencas`, que falha com qualquer dependência fora
 - A Vercel (plano Hobby, repositório privado) só publica commits do dono da conta. Por isso o PR de outra pessoa entra na `main` só por **merge commit feito pelo P1**, nunca por squash ou rebase.
 
 ## Estado comum da demo (fatia 9; base da fatia 12)
-- **Uma fonte só:** `src/ui/estadoDaDemo.ts` (`useEstadoDaDemo`, chamado no `Raiz`) guarda as leis propostas e devolve as **regras em vigor** (`aplicarPropostas(regrasDemo, propostas)`); o `Raiz` as passa por parâmetro à carteira, à ficha (`App`) e à página do herdeiro. Nenhuma tela importa `regrasDemo`. As famílias da carteira vêm de `lerEntradasDaCarteira()` (`src/ui/carteiraDemo.ts`), relidas a cada troca de tela: é ali que entram as famílias cadastradas.
+- `useEstadoDaDemo` aplica as propostas aprovadas às regras iniciais. O `Raiz` passa as **regras em vigor** à carteira, à ficha e à página do herdeiro. As famílias da carteira vêm de `lerEntradasDaCarteira`, que reúne as famílias iniciais e as cadastradas no navegador.
 - **Armazenamento:** `src/adaptadores/armazenamento.ts` (`ler`, `lerConferido`, `gravar`, todos com um `Guarda` injetável para teste e try/catch). Chaves `prumo:<nome>:v<n>`; dado que não passa na conferência volta ao seed. As leis ficam em `prumo:leis:v1` (`src/adaptadores/leis.ts`), refeitas pelo motor ao carregar.
 - **"Reiniciar demonstração"** apaga toda chave `prumo:` (menos o segredo do cartório): leis, famílias cadastradas e o que vier depois com o mesmo prefixo.
 - **Famílias cadastradas (fatia 12):** `src/adaptadores/familias.ts`, chave `prumo:familias:v1`. Guarda só o rascunho, a data do cadastro, o plano da versão 1 e as correções; ao carregar, cada família passa de novo por `cadastrarFamilia`, `iniciarHistorico` e `versionar` (a adulterada fica de fora, as outras ficam). `lerEntradasDaCarteira(regras)` as acrescenta à carteira. Rotas: `#/nova-familia` (cadastro em 3 passos, `NovaFamilia.tsx`) e `#/familia/<código>` (`FichaCadastrada.tsx`: "E se fosse hoje?", Família e Plano; mudanças, cartório e auditoria seguem só na Rivera). O cabeçalho da ficha é o mesmo componente nas duas (`CabecalhoDaFamilia.tsx`). Recarregar numa âncora da carteira (`#familia-holanda`) abre a carteira (`rotaDaAncora`).

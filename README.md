@@ -5,7 +5,7 @@
 
 # Prumo: a vida mudou, o plano não (Hacklab Glina 2026 · Desafio D-6)
 
-Ensaio da herança + cartório digital.
+O Prumo mostra à assessora quais planos sucessórios pedem revisão. Quando o titular falece, o cartório digital simula a conferência do óbito, a contestação e a partilha entre jurisdições.
 
 > **Demo:** https://project-prumoo.vercel.app abre no navegador, sem login · **Vídeo:** _(a publicar até 04/12)_ · Todos os nomes, países e regras são **FICTÍCIOS**.
 
@@ -21,7 +21,7 @@ Uma ferramenta do assessor de investimentos.
 
 Regra da IA: a IA suspeita e explica; o motor calcula; o humano confirma e decide.
 
-## Como testar (avaliador, 3 cliques)
+## Como testar a demo
 Sem saber por onde começar: na entrada, **Como usar a demonstração** abre um guia em balões que leva a história de conta em conta, da carteira ao pagamento. Em qualquer tela, o menu com o nome da conta tem **Como usar esta tela**.
 
 1. Abra a demo e entre como **Renata Quintela**, a assessora (1 clique, sem senha): a carteira mostra "11 de 50 famílias pedem atenção". Toque em **Rivera** (FICTÍCIA): aparece o ensaio "e se fosse hoje?" pelo plano atual, com as pendências e a tabela de distribuição. O menu com o nome, no canto do cabeçalho, troca de conta (assessora, titular, pessoa de confiança, Renato pelo edital público, analista, herdeira), e **Reiniciar demonstração** volta tudo ao começo.
@@ -49,14 +49,14 @@ Status: ✅ teste passando e tela no ar · 🟡 só um dos dois · ❌ ainda nã
 | Demo sem login (checklist 9.2-A) | Carteira (`avaliarCarteira`), entrada com seis contas (`Entrada`), menu da conta e "Reiniciar demonstração" | O estado de cada família segue o ensaio e os sinais, cada família conta uma vez e nenhum texto diz "em dia" ([propriedade, 100 casos](src/dominio/carteira/propriedades.test.ts)); a Rivera vai de "pode estar velho" a "quebrado" e a "ok até o último evento" ([exemplos](src/dominio/carteira/carteira.test.ts)); a demo abre com "11 de 50 famílias pedem atenção" ([teste](src/ui/carteiraDemo.test.ts)); cada conta entra com 1 clique, sem senha ([teste](src/ui/rota.test.ts)); reiniciar apaga o que a demo guardou ([teste](src/adaptadores/reiniciar.test.ts)); **ajuda da Lina** em toda conta: qualquer tema em qualquer papel responde ou diz que não sabe, sem recomendar, só com regra em vigor, e a herdeira só vê o que é dela ([exemplos e propriedade, 100 casos](src/dados/ajuda.test.ts)); a IA só devolve ids da lista ([teste](api/_ajuda/rota.test.ts)); a conversa não importa nada que grave, confirme, aprove ou pague ([guarda](src/arquitetura.test.ts)) | Entrada: [desktop](docs/prints/entrada-desktop.webp), [celular](docs/prints/entrada-celular.webp); [menu da conta](docs/prints/menu-da-conta-desktop.webp); carteira: [desktop](docs/prints/fatia-7-carteira-desktop.webp), [celular](docs/prints/fatia-7-carteira-celular.webp); ajuda: [desktop](docs/prints/fatia-14-ajuda-desktop.webp), [celular](docs/prints/fatia-14-ajuda-celular.webp) | ✅ |
 
 ## Arquitetura e domínio
-- [`docs/dominio.md`](docs/dominio.md): glossário (linguagem ubíqua), contextos, estados, eventos e invariantes.
-- [`docs/arquitetura.md`](docs/arquitetura.md): o motor puro, os contextos e as regras de dependência, verificadas por teste em `src/arquitetura.test.ts`.
+- [Modelo de domínio](docs/dominio.md) com o glossário, os estados e as invariantes. A [jornada da Rivera](docs/dominio.md#jornada-da-rivera-em-eventos) liga os papéis, as decisões e os eventos do cartório.
+- [Mapa de contextos](docs/arquitetura.md#mapa-de-contextos) com as direções de dependência verificadas no [teste de arquitetura](src/arquitetura.test.ts).
 - [`docs/spec.md`](docs/spec.md): escopo, fora do escopo e a história da demo.
 - [`docs/tecnologia-x-lei.md`](docs/tecnologia-x-lei.md): o que o sistema resolve e o que depende da lei, as regras A e B lado a lado e a matriz de papéis.
 - [`docs/design.md`](docs/design.md): a direção de design (humano, explicável, acessível).
 
 ## Testes realizados
-- **Automatizados:** `npm test` (Vitest + fast-check): 584 testes passando em 66 arquivos (8 pulados: chamam a LLM ao vivo e só rodam com chave).
+- **Automatizados.** A suíte local com Vitest e fast-check passou em 591 testes de 66 arquivos. Nove testes que chamam o serviço de LLM ficaram fora dessa execução.
 - **Teste do cartório** (aba **Testes**; [`src/provas/provas.test.ts`](src/provas/provas.test.ts)): famílias de 1 a 6 pessoas, titular em A ou B, bens nos dois países, com plano ou sem plano, uma versão nova de regra que entra no meio do caso e comandos de todos os papéis em ordem sorteada. `numRuns: 1000` em cada invariante, a cada envio:
   ```
   # saída do vitest, resumida
@@ -93,6 +93,8 @@ npm run dev     # http://127.0.0.1:5173
 npm run check   # segredos + typecheck + testes + licenças + build (o mesmo do CI)
 ```
 A leitura por IA roda em cinco Vercel Functions (`api/suspeitas.ts`, a anotação; `api/propostas.ts`, a lei nova; `api/familias.ts`, a família nova; `api/ajuda.ts`, a pergunta da ajuda; `api/lina.ts`, a pergunta livre, conferida contra a ficha de fatos), que o `npm run dev` não sobe; localmente a demo usa a leitura de reserva. A chave da LLM vai só em `DEEPSEEK_API_KEY`, numa variável de ambiente da Vercel ou num `.env` local fora do git (modelo em `.env.example`). O CI recusa arquivo versionado com cara de segredo (`scripts/sem-segredos.mjs`).
+
+Para ativar essas funções na demo publicada, configure a chave no ambiente de produção da Vercel e gere o build com `VITE_EXTRATOR_LLM=1` e `VITE_PROPOSTA_LLM=1`. As duas opções de build são públicas. A chave fica no servidor.
 
 ## Tecnologias, componentes de terceiros e licenças
 Tabela gerada por `npm run licencas -- --tabela`. O CI falha se qualquer dependência, inclusive as indiretas, tiver licença fora da lista permissiva.
