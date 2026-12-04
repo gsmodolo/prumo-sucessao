@@ -4,10 +4,11 @@ O time e o projeto se chamam **Prumo**. O prumo não opina: a gravidade mostra a
 
 | Arquivo | Uso |
 |---|---|
-| `prumo-horizontal-claro.svg` / `prumo-horizontal-branco.svg` | Cabeçalho do README (tema claro / escuro) |
+| `prumo-horizontal-claro.svg` / `prumo-horizontal-branco.svg` | Versões horizontais da marca, para fundos claro e escuro |
 | `prumo-avatar.svg` | Avatar do time (plataforma e GitHub) |
 | `prumo-capa.png` | Capa da página do projeto e thumbnail do vídeo |
-| `../../public/favicon.svg`, `apple-touch-icon.png`, `og.png` | Aba do navegador, ícone no celular e prévia do link |
+| [`favicon.svg`](../../public/favicon.svg) e [`apple-touch-icon.png`](../../public/apple-touch-icon.png) | Aba do navegador e ícone no celular |
+| [`og.png`](../../public/og.png) | Capa do README e prévia do [link da demo](https://prumo-sucessao.vercel.app/) |
 | `../../src/ui/Marca.tsx` | A marca no cabeçalho do app |
 
 **Nome:** contorno da Droid Serif Regular (Google, Apache-2.0), gravado no script. O símbolo é desenho próprio.

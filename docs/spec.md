@@ -1,10 +1,6 @@
-# Spec: "A vida mudou, o plano não", ensaio da herança + cartório digital (D-6)
+# Especificação do Prumo
 
-- **Status:** rascunho 1 (30/11).
-- **Decisão:** `decisoes/002-solucao.md`.
-- **Ideia completa:** `planejamento/ideias/2026-11-30-ensaio-da-heranca-v2.md`, seção v2.1.
-- **Domínio:** `dominio.md`.
-- **Plano de execução:** `planejamento/plano-implementacao.md`.
+[Demonstração do desafio D-6](https://prumo-sucessao.vercel.app/) · [Modelo de domínio](dominio.md) · [Arquitetura](arquitetura.md)
 
 **Todos os nomes, países (A, B, C) e regras são FICTÍCIOS.**
 
@@ -14,7 +10,7 @@
   - nascimento de filho ou neto;
   - herdeiro que se muda de país;
   - lei nova.
-- A maioria das famílias **nem tem plano**.
+- A carteira também inclui famílias que ainda precisam montar um plano.
 - A família só descobre isso tarde demais: dinheiro preso, briga, custo.
 
 ## 2. Público
@@ -58,7 +54,7 @@
 - O mercado secundário do D-9.
 - Dados reais, países reais e qualquer recomendação de investimento ou de doação.
 
-## 5. A história da demo (uma família, ~2 min de vídeo)
+## 5. A história da demo
 1. Carteira: "11 de 50 famílias pedem atenção": 7 têm mudança por conferir e 4 têm pendência grave.
 2. Abrir a família Rivera (FICTÍCIA). Anotação da reunião: "a Ana vai morar no país B". A LLM aponta a suspeita, e o assessor confirma.
 3. O ensaio fica vermelho:
@@ -67,8 +63,8 @@
    - a neta não tem tutor reserva.
 4. Assessor e titular corrigem. Nasce a versão 2 do plano, e o ensaio fica verde. A Lina explica.
 5. Lei nova no país C: na aba Leis da carteira, o assessor cola o texto, vê ao lado o que entra nas regras e "se aprovar, muda a situação de 3 famílias", com o prazo e o custo de cada herdeiro hoje e com a lei, aprova, e a carteira avisa "3 famílias mudaram" (Holanda, Toledo e Novaes), com link para cada uma.
-6. O titular morre (simulado). O caso é aberto, a Ana recebe o aviso, a certidão é conferida no registro civil, chegam 2 de 3 confirmações, o prazo de contestação passa, sai o parecer e a execução acontece.
-7. **O resultado executado é idêntico ao ensaio da v2**, e a auditoria mostra a cadeia.
+6. O óbito é simulado e o cartório prepara um aviso para cada herdeiro. O registro civil simulado confere a certidão. Com a biometria e duas de três confirmações, abre-se o prazo de contestação. Um pedido em aberto segura o caso até o analista decidir.
+7. Depois dos pareceres, os herdeiros se identificam e escolhem como receber. O pagamento usa o plano e as regras guardadas na abertura, com a taxa da saída escolhida. A auditoria mostra os registros do caso.
 
 ## 6. Rastreabilidade (D-6 "Esperado" → função → teste → evidência)
 Os testes citam `arquivo › nome do teste`, com o caminho a partir de `src/dominio/` (os que começam por `provas/`, `ui/` ou `adaptadores/` ficam em `src/`). Rodar: `npm test`.
@@ -90,16 +86,14 @@ Os testes citam `arquivo › nome do teste`, com o caminho a partir de `src/domi
 - Nenhum texto do sistema ou da Lina contém "recomendamos", "você deveria" ou similar (há teste para isso).
 - Só licenças permissivas (MIT, Apache-2.0, BSD, ISC). Toda dependência é declarada no README.
 
-## 8. Stack (esqueleto pronto em 30/11; detalhes em `arquitetura.md`)
+## 8. Tecnologia
 - **TypeScript 7.** O **motor é puro** (`src/dominio/`, sem UI, rede, relógio ou aleatoriedade), usado no navegador e nos testes. Um teste de arquitetura garante isso.
-- **UI:** Vite 7 + React 19 (MIT). Vite 7, e não 8, porque o 8 puxa o `lightningcss` (MPL-2.0, copyleft fraco). O grafo da família em SVG simples, ou React Flow (MIT) se der tempo.
-- **Testes:** Vitest (MIT) + **fast-check (MIT)**, reaproveitando as ideias de `produto/prototipo-testamento-testado/`, reescritas no repositório de entrega e não copiadas. A regra 9.6 vale: tudo é escrito durante o evento, e o protótipo foi escrito em 29/11.
-- **Deploy:** Vercel (plano Hobby) + 1 Vercel Function em `api/` (mesmo domínio, sem CORS: proxy da LLM, com limite). A demo entregue é o domínio de produção, porque o preview pede login. Deploy no dia 1. **Nunca servir a demo desta VM.**
+- A interface usa Vite 7, React 19 e SVG para a árvore da família.
+- Vitest e fast-check exercitam o motor, as funções do servidor e a lógica de interface.
+- A [demo de produção](https://prumo-sucessao.vercel.app/) usa Vercel e cinco funções em `api/`, no mesmo domínio.
 - **LLM:** DeepSeek (`deepseek-flash`), via Vercel Function (`api/suspeitas`, `api/propostas`, `api/familias`, `api/ajuda` e `api/lina`), com saída em JSON conferida pelo motor. Detalhes e limites em `arquitetura.md`.
 
-## 9. Validação (o que vai para o README)
-- **Testes de propriedade:** "ensaio = execução" (a mesma conta; na demo, o calendário do cartório é simulado), no máximo 1 execução, a mesma pessoa conta 1, a soma é 100%, e nenhuma transferência fora da regra. Com o número de casos gerados.
-- **Mini-teste da LLM:** de 15 a 20 anotações de reunião **escritas por pessoas de fora do time**. Medimos quantos eventos ela acertou e quantos alarmes falsos deu, com numerador e denominador.
-- **Entrevistas:** de 3 a 5 (assessor, advogado, pessoa que passou por inventário), em fichas anônimas P01… em `planejamento/entrevistas/`.
-- **Usabilidade** (o manual resume Relevância como "completo e fácil de usar"; decisão 003): uma pessoa de fora do time faz o fluxo principal sem ajuda. Registramos o tempo, os pontos em que travou e o que corrigimos, em ficha anônima.
-- **Regras jurídicas conferidas:** cada regra brasileira da demo cita artigo de lei e link; regras de países fictícios aparecem como FICTÍCIAS.
+## 9. Validação
+- Os [testes de propriedade](../src/provas/provas.test.ts) exercitam a equivalência entre ensaio e distribuição executada, execução única e bloqueios do pagamento. A aba **Testes** roda 1.000 cenários fictícios por rodada no navegador.
+- A [conversa exploratória](validacao/entrevistas.md) com um estudante de Direito orientou a contestação por parentesco e o aviso sobre separação. A próxima etapa é observar pessoas do público-alvo usando a demo e medir a leitura de anotações que elas escreverem.
+- As regras da demo são fictícias. Quando uma regra se inspira na legislação brasileira, a [nota de tecnologia e lei](tecnologia-x-lei.md) explica a inspiração e o limite da simulação.
