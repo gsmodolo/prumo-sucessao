@@ -224,6 +224,7 @@ describe("como anda o inventário (tema e ficha)", () => {
   it("cada etapa tem frase própria", () => {
     expect(responder(inventario, com("analista", { ...caso, estado: "em-contestacao", prazoContestacaoAte: "2027-01-02" }, "2027-02-01")).texto).toContain("acabou em 02/01/2027");
     expect(responder(inventario, com("analista", { ...caso, estado: "em-decisao", pareceres: [] })).texto).toContain("está nos pareceres");
+    expect(responder(inventario, com("analista", { ...caso, estado: "em-decisao", documentosPedidos: ["Escritura da união"] })).texto).toContain("à espera de 1 documento que o analista pediu");
     expect(responder(inventario, com("analista", { ...caso, estado: "negado" })).texto).toBe("O inventário foi negado. Nada foi pago.");
   });
 
