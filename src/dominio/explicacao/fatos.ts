@@ -52,6 +52,7 @@ const TEMAS_NA_FICHA: [TemaDaAjuda, string][] = [
   ["contestar", "Contestação"],
   ["portabilidade-resgate", "Manter o investimento ou receber em dinheiro"],
   ["pagamento", "Pagamento"],
+  ["inventario", "Andamento do inventário"],
   ["auditoria", "Auditoria"],
   ["provas", "Testes"],
   ["trocar-conta", "Trocar de conta"],
@@ -59,10 +60,29 @@ const TEMAS_NA_FICHA: [TemaDaAjuda, string][] = [
 
 const pedido = (tema: TemaDaAjuda): PedidoDeAjuda => ({ tema, pessoaId: null, regraId: null, recado: null });
 
+/**
+ * O que o Prumo é e garante, nas palavras do time (README e docs/tecnologia-x-lei.md). Vale para toda conta: não
+ * tem nome nem valor de ninguém. Serve às perguntas de quem avalia: "o que é isto?", "por que confiar?", "e a LGPD?".
+ */
+export const FATOS_DO_PRUMO: readonly string[] = [
+  "Sobre o Prumo: é uma estrutura única para a herança. A assessora ensaia o plano com a família em vida, e, no óbito, um cartório digital executa exatamente o plano ensaiado, com as regras da data de abertura. Nada é pago fora das regras, ninguém recebe duas vezes, e cada passo fica numa trilha auditável.",
+  "Quem faz o quê: a IA suspeita e explica, nunca decide nem recomenda. O motor calcula: é uma função pura, sem rede, relógio ou sorteio, então a mesma família, o mesmo plano e as mesmas regras dão sempre o mesmo resultado. As pessoas decidem: a assessora confirma a mudança na família, a lei nova só vale depois de aprovada, o analista assina o parecer de cada país e Operações paga.",
+  "Funções separadas, contra fraude: quem pede a abertura do inventário não confirma o óbito, e quem decide não pede, não confirma e não paga. O inventário recusa a abertura que misture os papéis. As pessoas de confiança que confirmam o óbito não herdam pelo plano.",
+  "Quem vê o quê: o herdeiro só vê a própria parte, e só depois de provar quem é. A pessoa de confiança só confirma o óbito. O analista pede documento, decide contestação e assina os pareceres, mas não paga. Operações paga uma única vez, depois de todos os pareceres e de todos os herdeiros provarem quem são. A autorização é conferida no motor a cada comando.",
+  "Segurança da auditoria: cada passo do inventário vira um registro encadeado por hash SHA-256, com um ponto de controle guardado fora da trilha. Mudar qualquer registro antigo quebra a cadeia exatamente nele, e a conferência acusa. Não é blockchain: é um registro convencional, verificável.",
+  "Garantias testadas: o que se paga é o que se ensaiou, há uma única execução por inventário e nada sai antes da certidão, da biometria, das confirmações, do prazo de contestação e do parecer de cada país. A aba Testes roda mil inventários novos no navegador a cada clique para conferir isso.",
+  "País novo e lei nova: um país entra como dado, sem mudar o código. A lei nova é colada, a IA a lê, a tela mostra quem passa a demorar ou pagar mais, e ela só vale depois que uma pessoa aprova. Numa versão real, cada regra cita a fonte e passa por revisão de advogado.",
+  "O que a demo simula: o óbito, o registro civil que confere a certidão, a biometria, as confirmações e o pagamento. Nenhum dinheiro se move. O motor não calcula imposto real: os custos são faixas fictícias. O aviso ao herdeiro abre o WhatsApp de quem usa com o texto pronto, sem envio automático.",
+  "Privacidade e LGPD: a demo usa só dados fictícios, guardados no navegador de quem usa. Cada conta vê só o que o papel dela permite, e a Lina recebe só esse recorte. Com dados reais, seria preciso base legal na LGPD, consentimento e sigilo entre os papéis.",
+  "A Lina: explica com frases do time e números do motor. Não dá conselho de investimento, não aprova, não paga e não muda nada. Quando os fatos não bastam, diz que não sabe em vez de inventar. Cada número que ela escreve é conferido contra estes fatos antes de aparecer.",
+  "O que a tecnologia não substitui: a decisão de qual lei vale para um óbito real, a disputa entre herdeiros, que é da Justiça, e a transferência de verdade, que depende de alvará, escritura ou ordem da instituição.",
+];
+
 /** A ficha da conta, em frases curtas: só o que o papel pode ver. */
 export function fatosDaAjuda(c: ContextoDaAjuda): Fato[] {
   const linhas: { texto: string; regras?: Regra[] }[] = [];
   const nome = (id: string) => c.pessoas.find((p) => p.id === id)?.nome ?? "";
+  linhas.push(...FATOS_DO_PRUMO.map((texto) => ({ texto })));
   linhas.push({ texto: `Esta conta é ${PAPEL[c.papel]}. Ela abre: ${c.telas.map((t) => NOME_DA_TELA[t]).join(", ")}. Quem atende a família é ${c.assessora}, a assessora.` });
 
   if (c.nomeDaFamilia) {
@@ -148,7 +168,7 @@ function fatosDaCarteira(k: CarteiraDaAjuda): { texto: string }[] {
 
 export const RECADOS_DA_REDACAO = ["conselho", "acao", "fora", "sem-fato"] as const;
 export type RecadoDaRedacao = (typeof RECADOS_DA_REDACAO)[number];
-export const REDACAO_MAX = 480;
+export const REDACAO_MAX = 640;
 
 export type Redacao = { ok: true; texto: string; fatos: Fato[] } | { ok: false; recado: RecadoDaRedacao; motivo: string };
 

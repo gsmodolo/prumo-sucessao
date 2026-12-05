@@ -10,8 +10,10 @@ import {
   type TelaDaAjuda,
   RECADOS_DA_AJUDA,
   TEMAS_DA_AJUDA,
+  abrirCaso,
   contextoDaAjuda,
   ensaiar,
+  fatosDaAjuda,
   linguagemDeRecomendacao,
   primeiroNome,
   regrasVigentes,
@@ -186,5 +188,58 @@ describe("invariante 16: só o que o papel pode ver", () => {
         for (const x of s) expect(responder(x.pedido, c).texto).not.toMatch(/Essa eu não sei/);
       }
     }
+  });
+});
+
+describe("como anda o inventário (tema e ficha)", () => {
+  const aberto = abrirCaso({
+    id: "caso-1",
+    familia: familiaRivera,
+    plano: planoRiveraV1,
+    regras: regrasDemo,
+    data: HOJE,
+    solicitanteId: "bruno",
+    confirmadores: ["marta", "jorge", "paulo"],
+    analistaId: "analista",
+    executorId: "operacoes",
+    canal: "whatsapp",
+  });
+  if (!aberto.ok) throw new Error(aberto.motivo);
+  const caso = aberto.caso;
+  const com = (papel: PapelNaAjuda, c = caso, dia = HOJE) => ctx(papel, { herdeiroId: "ana", inventario: { caso: c, dia, familia: familiaRivera.nome } });
+  const inventario = pedido({ tema: "inventario" });
+
+  it("sem inventário aberto, diz isso e onde ele começa", () => {
+    expect(responder(inventario, ctx("assessor")).texto).toBe("Nenhum inventário está aberto agora. Ele começa na aba Cartório, quando a família informa o falecimento.");
+    expect(responder(inventario, ctx("confirmador")).texto).toBe("Nenhum inventário está aberto agora.");
+  });
+
+  it("aberto, diz a etapa e o que falta; a assessora ouve o nome da família", () => {
+    const r = responder(inventario, com("assessor"));
+    expect(r.texto).toMatch(/^O inventário da família Rivera foi aberto em 02\/12\/2026 e está na primeira etapa/);
+    expect(r.texto).toContain("confirmações de pessoas de confiança");
+    expect(r.ir).toBe("cartorio");
+  });
+
+  it("cada etapa tem frase própria", () => {
+    expect(responder(inventario, com("analista", { ...caso, estado: "em-contestacao", prazoContestacaoAte: "2027-01-02" }, "2027-02-01")).texto).toContain("acabou em 02/01/2027");
+    expect(responder(inventario, com("analista", { ...caso, estado: "em-decisao", pareceres: [] })).texto).toContain("está nos pareceres");
+    expect(responder(inventario, com("analista", { ...caso, estado: "negado" })).texto).toBe("O inventário foi negado. Nada foi pago.");
+  });
+
+  it("herdeira, pessoa de confiança e analista não ouvem nome de ninguém nem valor", () => {
+    const nomes = [familiaRivera.titular, ...familiaRivera.pessoas].map((p) => primeiroNome(p.nome));
+    for (const papel of ["herdeiro", "confirmador", "analista"] as const) {
+      const t = responder(inventario, com(papel)).texto;
+      for (const n of nomes) expect(t).not.toContain(n);
+      expect(t).not.toMatch(/R\$|Rivera/);
+    }
+  });
+
+  it("a ficha da pergunta livre traz o andamento e os fatos do Prumo", () => {
+    const ficha = fatosDaAjuda(com("assessor")).map((f) => f.texto);
+    expect(ficha.some((t) => t.startsWith("Andamento do inventário: O inventário da família Rivera"))).toBe(true);
+    expect(ficha.some((t) => t.startsWith("Sobre o Prumo:"))).toBe(true);
+    expect(ficha.length).toBeLessThanOrEqual(120);
   });
 });

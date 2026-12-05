@@ -49,7 +49,10 @@ function tentarEnsaio(familia: Familia, plano: Plano | null, regras: readonly Re
 
 /** `comCarteira`: a assessora leva a carteira inteira (só na pergunta livre, que precisa dela; custa um ensaio por família). */
 export function lerContexto(r: RotaComConta, regras: readonly Regra[], comCarteira = false): ContextoDaAjuda {
-  const base = { telas: telasDaRota(r), regras, data: hoje(), assessora: primeiroNome(contaDe("assessor").nome) };
+  // O inventário da demo (família Rivera): o motor recorta o que cada papel pode ler dele.
+  const demo = casoAgora();
+  const inventario = demo ? { caso: demo.caso, dia: demo.dia, familia: familiaRivera.nome } : null;
+  const base = { telas: telasDaRota(r), regras, data: hoje(), assessora: primeiroNome(contaDe("assessor").nome), inventario };
   if (r.papel === "assessor" || r.papel === "titular") {
     const entradas = lerEntradasDaCarteira(regras);
     const id = familiaDaRota(r) ?? familiaRivera.id;
