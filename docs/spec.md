@@ -95,5 +95,5 @@ Os testes citam `arquivo › nome do teste`, com o caminho a partir de `src/domi
 
 ## 9. Validação
 - Os [testes de propriedade](../src/provas/provas.test.ts) exercitam a equivalência entre ensaio e distribuição executada, execução única e bloqueios do pagamento. A aba **Testes** roda 1.000 cenários fictícios por rodada no navegador.
-- A [conversa exploratória](validacao/entrevistas.md) com um estudante de Direito orientou a contestação por parentesco e o aviso sobre separação. A próxima etapa é observar pessoas do público-alvo usando a demo e medir a leitura de anotações que elas escreverem.
+- Uma entrevista exploratória orientou a contestação por parentesco e o aviso sobre separação. Cinco das seis respostas ao formulário viram valor na ideia (quatro afirmaram utilidade e uma viu potencial, com ressalvas). Duas contribuições coletadas na divulgação online destacaram a consulta ao advogado. Uma trouxe um caso de retrabalho num inventário familiar. O piloto deve medir se apresentar o histórico e o que falta agiliza a triagem profissional. [Resultados e limites da pesquisa](validacao/entrevistas.md)
 - As regras da demo são fictícias. Quando uma regra se inspira na legislação brasileira, a [nota de tecnologia e lei](tecnologia-x-lei.md) explica a inspiração e o limite da simulação.
