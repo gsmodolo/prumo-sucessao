@@ -1,20 +1,24 @@
-# Conversas com pessoas de fora
+# Validação com pessoas
 
-Fichas anônimas, publicadas com autorização. Aqui entra também o que contrariou o projeto.
+Até 04 de dezembro de 2026, reunimos nove contribuições à pesquisa exploratória. Foram uma entrevista com um estudante de Direito, seis respostas ao formulário e dois retornos espontâneos à divulgação online. Cinco respostas constavam na planilha e a equipe recuperou a sexta diretamente no Forms. Entre as cinco da planilha, três pessoas já haviam passado por inventário na família e duas declararam trabalhar com herança.
 
-## E01 · estudante de Direito (recebida em 02/12/2026)
-- **Quem:** estudante de Direito, conhecido do time, que diz não ser da área de família.
-- **Como:** conversa por voz, com transcrição automática. Ouviu a descrição da ideia e **não viu a demo**.
-- **Limite:** é uma pessoa só, sem caso próprio de herança para contar, e que conhece o time. Não é parecer jurídico nem validação de mercado.
+O formulário incluiu participação do Brasil e do Paraguai. Uma das contribuições online trouxe a perspectiva do Chile. O país da outra pessoa ficou sem identificação. A interface da demo está em português e as jurisdições são fictícias. Um piloto em outra jurisdição exigiria adaptar o idioma e revisar as regras com profissionais locais.
 
-| O que disse (resumo) | O que fizemos |
+## O que ouvimos
+
+| Achado | Como se relaciona com o Prumo |
 |---|---|
-| Herança dá problema porque aparece parente que ninguém esperava e pede a parte dele. | **Mudou o produto.** O cartório ganhou a contestação por parentesco: alguém de fora diz ser herdeiro, nada é pago até o analista decidir e tudo fica na trilha. Se o analista aceita, o inventário termina sem pagamento: o cartório não decide filiação. |
-| Precisa da concordância de todas as partes, e a boa vontade não existe. | Reforça o prazo de contestação e o parecer, que já existiam. |
-| No divórcio, o cônjuge já sai da herança. | **Mudou a tela.** A herança pela lei e o plano são coisas diferentes. Ao confirmar a separação, a tela diz o que o plano e a previdência ainda dão a quem se separou. A simulação não se refaz sozinha (está nas limitações). |
-| Só mostrar quem está na linha de herança não basta: a pessoa já consegue saber. | O vídeo e a página não abrem por "quem herda", e sim por quando recebe, o que falta e o que trava. |
-| "A ideia é boa, mas eu acho que era de difícil execução": abrangente, e pede um profissional de família. | As regras da demo são FICTÍCIAS, e a regra real só entraria revisada por advogado (`../tecnologia-x-lei.md`). |
+| **2 das 4 pessoas** que descreveram dificuldades nas cinco respostas da planilha citaram discordâncias ou disputas entre herdeiros. Burocracia e administração de bens até a partilha também apareceram. A sexta resposta trouxe famílias que receberam cobranças após o óbito mesmo sem receber bens. | O cartório dá visibilidade ao que falta e registra o que precisa de decisão antes de pagar. Cobranças de dívidas do falecido e inventário negativo ficam fora da demo. [Parecer e próximos passos](../prints/fatia-5-parecer-e-saida-desktop.webp) |
+| **Cinco das seis respostas viram valor na ideia (quatro afirmaram utilidade e uma viu potencial com ressalvas).** A organização e a informação aos herdeiros apareceram como usos. Entre as ressalvas, surgiram diferenças entre casos, como testamentos e antecipação de legítima, e o risco de criar expectativa de direito sem confirmação. | O edital permite que alguém fora do plano apresente um pedido. O pagamento fica bloqueado até a decisão do analista. A apuração de filiação, a busca de testamentos e a descoberta de bens ocultos ficam fora da demo. [Contestação na tela](../prints/disputa-contestacao-desktop.webp) · [Teste do bloqueio](../../src/dominio/cartorio/caso.test.ts) |
+| **2 das 5 respostas da planilha** descreveram um planejamento que deixou de servir. Os motivos apontados foram mudanças de regras ao longo do tempo e conflitos após a abertura. | O ensaio ajuda a revisar o plano em vida. Uma vez aberto o inventário, o motor guarda a versão das regras usada na abertura. [Revisão de regra na tela](../prints/lei-antes-depois-desktop.webp) · [Teste da versão usada no pagamento](../../src/dominio/cartorio/decisao.test.ts) |
+| **Os 2 retornos da divulgação online** apontaram a consulta a um advogado como caminho. Uma pessoa relatou que, com vários herdeiros, a família precisou repetir uma etapa do inventário. Também questionou a disposição de planejar cedo e viu espaço para orientação simples. | A carteira ajuda a assessora a encontrar a pendência numa conversa que já teria com a família. No inventário, o analista vê qual documento falta, a regra usada e o registro das decisões. O piloto pode medir se isso poupa tempo na triagem. [Carteira](../prints/fatia-7-carteira-desktop.webp) · [Proposta de piloto](../tecnologia-x-lei.md#como-testar-a-aplicação-num-piloto) |
 
-**O que ela não confirmou:** que plano desatualizado é a dor principal; que alguém usaria ou pagaria; o assessor como usuário.
+## O que mudou no produto
 
-**O que conferimos depois** (Código Civil, texto do Planalto, 02/12/2026): irmão não é herdeiro necessário (art. 1.845) e pode ficar de fora por testamento (art. 1.850); o divorciado não herda por lei (art. 1.830), mas há divergência sobre o testamento que o beneficia ([IBDFAM](https://ibdfam.org.br/noticias/8016/)); descendente que o testador não tinha ou não conhecia rompe o testamento (art. 1.973).
+A entrevista exploratória trouxe o cenário de alguém que aparece no inventário alegando direito à herança. Incorporamos a contestação por parentesco e o aviso para revisar o plano após uma separação. Na demo, Renato faz o pedido pelo edital. Enquanto o pedido aguarda análise, o pagamento fica bloqueado. Quando uma contestação por parentesco é aceita, a execução simulada é encerrada sem pagamento.
+
+## Limites da evidência
+
+A amostra foi pequena e por adesão, um primeiro passo. As respostas e os comentários revelam experiências e percepções. A conclusão autônoma de tarefas, a frequência dos problemas, a adoção por assessores e os ganhos de tempo ou custo ainda precisam ser medidos. Uma tarefa proposta é pedir a alguém que envie a contestação pelo edital fictício e explique o que o envio significa para o direito alegado e para o pagamento.
+
+As pessoas, os documentos e as regras usados na demonstração são fictícios. A proposta de piloto começa pela revisão de planos e pela conferência do fluxo em paralelo à operação de um parceiro. [Tecnologia e lei](../tecnologia-x-lei.md#como-testar-a-aplicação-num-piloto)

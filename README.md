@@ -37,13 +37,15 @@ O fluxo da Rivera cobre o nível **Médio** e inclui revogação, substituição
 - **594 testes automatizados.** A suíte cobre cadastro, regras, transições, cálculo, auditoria, interface e APIs. Os nove testes que usam o provedor ao vivo ficam fora da execução padrão.
 - **1.000 inventários fictícios por rodada.** A aba **Testes** usa o mesmo motor para conferir a distribuição, a execução única e os bloqueios. Os testes incluem casos em que alguém tenta pagar cedo, pagar duas vezes ou adulterar valores.
 - **Demonstração publicada.** A leitura da anotação e a proposta de lei foram conferidas no navegador com as funções da Vercel. As duas retornaram HTTP 200 no teste com os exemplos fictícios.
-- **Uma conversa com uma pessoa de fora.** Um estudante de Direito ouviu a proposta. A conversa levou à contestação por parentesco e ao aviso sobre separação. A pessoa ainda não usou a demo. [Ficha anônima](docs/validacao/entrevistas.md)
+- **Nove contribuições à pesquisa exploratória.** Uma entrevista, seis respostas ao formulário e dois retornos espontâneos à divulgação online. A escuta reuniu participantes do Brasil e do Paraguai e incluiu uma perspectiva do Chile. Cinco das seis respostas viram valor na ideia (quatro afirmaram utilidade e uma viu potencial para esclarecer dúvidas, com ressalvas). A entrevista orientou o pedido por parentesco que a banca pode testar no edital. [Resultados, método e limites](docs/validacao/entrevistas.md)
 
 ## Limites da demonstração
 
 Todos os perfis, documentos, jurisdições e regras são **fictícios**. A demo usa um registro civil simulado e um calendário que avança por ação. A saída financeira também é simulada. A mensagem do WhatsApp fica pronta para envio manual.
 
 O inventário completo roda na interface para a Rivera. O caso de titular do país B está coberto por testes. A comprovação da identidade e da representação do menor é simulada, e a opção de saída fica guardada no navegador. Uma disputa de parentesco segura o pagamento e exige decisão humana.
+
+O primeiro piloto proposto acompanha um tipo de posição financeira com um assessor parceiro. O Prumo registra pendências e o parceiro confere o resultado em paralelo com seu processo de sucessão. [Como testar a aplicação num piloto](docs/tecnologia-x-lei.md#como-testar-a-aplicação-num-piloto)
 
 Use somente dados fictícios ao colar textos ou fazer perguntas. O texto pode ser enviado ao provedor externo. A Lina pode explicar o que está no caso ou na ficha de fatos autorizada para aquele papel. O motor calcula, e a decisão fica com as pessoas. [Limites técnicos e jurídicos](docs/tecnologia-x-lei.md)
 
