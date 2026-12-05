@@ -73,6 +73,15 @@ function porPalavras(texto: string, alvo: AlvoDaPergunta): PedidoDeAjuda {
   return tema ? { ...vazio, tema, pessoaId } : { ...vazio, recado: "fora" };
 }
 
+/**
+ * "Por que eu deveria confiar nisso?" pergunta sobre o Prumo, não pede conselho: o "deveria" engana a IA. Sem falar
+ * de dinheiro, a pergunta sobre confiança, segurança ou fraude segue para a resposta com os fatos do Prumo.
+ */
+const SOBRE_CONFIAR = /\bconfi(ar|o|avel|aveis|anca)\b|\bsegur(o|a|anca)\b|\bfraude/;
+const DE_DINHEIRO = /invest|aplic|resgat|vend|compr|dinheiro/;
+const semConselhoFalso = (p: PedidoDeAjuda, texto: string): PedidoDeAjuda =>
+  p.recado === "conselho" && SOBRE_CONFIAR.test(texto) && !DE_DINHEIRO.test(texto) ? { ...p, recado: null } : p;
+
 /** Só o que está nas listas passa, venha de onde vier. */
 function conferir(json: unknown, alvo: AlvoDaPergunta): PedidoDeAjuda | null {
   if (typeof json !== "object" || json === null || Array.isArray(json)) return null;
@@ -124,8 +133,9 @@ export function criarEntendedor({ buscar, rota = "/api/ajuda", tempoLimiteMs = 7
         body: JSON.stringify({ pergunta, ...alvo }),
         signal: controle.signal,
       }).then(async (r) => (r.ok ? ((await r.json()) as unknown) : null));
-      const pedido = conferir(await Promise.race([resposta, limite]), alvo);
-      if (!pedido) return reserva;
+      const lido = conferir(await Promise.race([resposta, limite]), alvo);
+      if (!lido) return reserva;
+      const pedido = semConselhoFalso(lido, texto);
       entendidas.set(chave, pedido);
       return { origem: "llm", pedido };
     } catch {

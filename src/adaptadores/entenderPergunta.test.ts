@@ -12,6 +12,12 @@ const responde = (corpo: unknown, status = 200) => vi.fn<typeof fetch>(async () 
 const lida = { tema: "pessoa", pessoa: "ana", regra: "", recado: "" };
 
 describe("entender a pergunta", () => {
+  it("pergunta sobre confiar no Prumo não vira conselho; sobre dinheiro, continua", async () => {
+    const conselho = { tema: "", pessoa: "", regra: "", recado: "conselho" };
+    expect(await criarEntendedor({ buscar: responde(conselho) })("Por que eu deveria confiar nisso?", alvo)).toMatchObject({ origem: "llm", pedido: { recado: null } });
+    expect(await criarEntendedor({ buscar: responde(conselho) })("Devo confiar e investir mais?", alvo)).toMatchObject({ origem: "llm", pedido: { recado: "conselho" } });
+  });
+
   it("com rede, os ids vêm da rota; a mesma pergunta, sem acento, caixa e espaço, não chama de novo", async () => {
     const buscar = responde(lida);
     const entender = criarEntendedor({ buscar });
