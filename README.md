@@ -4,7 +4,11 @@
 
 <img src="https://prumo-sucessao.vercel.app/og.png" alt="Prumo, com o símbolo do fio de prumo" width="400">
 
-Ana vai morar no país B. Pela regra desse país, ela precisa de um representante local para receber parte da herança. O Prumo mostra a pendência à assessora enquanto a família ainda pode corrigir o plano.
+**O Prumo é uma estrutura única para a herança: a assessora ensaia o plano com a família em vida, e no óbito um cartório digital executa exatamente o plano ensaiado, com as regras da data de abertura.** Nada é pago fora das regras, ninguém recebe duas vezes, e cada passo fica numa trilha auditável.
+
+**Provas:** 594 testes automatizados · 1.000 inventários gerados no seu navegador (aba **Testes**) · trilha com cadeia SHA-256 (aba **Auditoria**) · [arquitetura verificada por teste](docs/arquitetura.md#guardas-automáticas-srcarquiteturatestts-rodam-no-ci) · [rastreabilidade do D-6](#atendimento-ao-desafio-d-6)
+
+**Exemplo:** Ana vai morar no país B. Pela regra desse país, ela precisa de um representante local para receber parte da herança. O Prumo mostra a pendência à assessora enquanto a família ainda pode corrigir o plano.
 
 A assessora acompanha as famílias pela carteira. O ensaio mostra quem receberia cada bem, a faixa de prazo, o custo estimado e os documentos que faltariam. Depois de um óbito simulado, o cartório usa o plano e as versões de regra guardadas na abertura. A Lina ajuda a entender o que mudou. As pessoas conferem os dados e tomam as decisões.
 
@@ -30,7 +34,7 @@ O menu da conta tem **Como usar esta tela** e **Reiniciar demonstração**. Para
 | Trilha de auditoria | Cada registro identifica quem agiu por um pseudônimo e guarda data, ação e versão da regra. Na aba **Auditoria**, dá para alterar um registro de teste e ver onde a cadeia SHA-256 acusa a diferença. [Exemplo](docs/prints/fatia-5-auditoria-adulterada-desktop.webp) · [Testes](src/dominio/auditoria/cadeia.test.ts) |
 | Estados explícitos, testes e limites jurídicos | O motor recusa atalhos como pagar duas vezes, pagar com contestação aberta ou concluir sem que todos se identifiquem. [Modelo do caso](docs/dominio.md#jornada-da-rivera-em-eventos) · [Casos gerados](src/provas/provas.test.ts) · [Tecnologia e lei](docs/tecnologia-x-lei.md) |
 
-O fluxo da Rivera cobre o nível **Médio** e inclui revogação, substituição de pessoas de confiança, beneficiária menor e entrada de país novo por regras cadastradas como dados. A integração com o mercado secundário do D-9 fica para uma etapa futura. [Rastreabilidade detalhada](docs/spec.md)
+O fluxo da Rivera cobre o nível **Médio** completo e quase todo o **Difícil**: revogação, substituição de pessoas de confiança, beneficiária menor e entrada de país novo por regras cadastradas como dados. A integração com o mercado secundário do D-9 fica para uma etapa futura. [Rastreabilidade detalhada](docs/spec.md)
 
 ## O que foi verificado
 
@@ -43,7 +47,7 @@ O fluxo da Rivera cobre o nível **Médio** e inclui revogação, substituição
 
 Todos os perfis, documentos, jurisdições e regras são **fictícios**. A demo usa um registro civil simulado e um calendário que avança por ação. A saída financeira também é simulada. A mensagem do WhatsApp fica pronta para envio manual.
 
-O inventário completo roda na interface para a Rivera. O caso de titular do país B está coberto por testes. A comprovação da identidade e da representação do menor é simulada, e a opção de saída fica guardada no navegador. Uma disputa de parentesco segura o pagamento e exige decisão humana.
+Na interface, a Rivera percorre o inventário completo. O motor processa qualquer família cadastrada, e os testes automáticos cobrem o inventário de um titular do país B, então levar o cartório às outras famílias na tela é uma extensão direta. A comprovação da identidade e da representação do menor é simulada, e a opção de saída fica guardada no navegador. Uma disputa de parentesco segura o pagamento e exige decisão humana.
 
 O primeiro piloto proposto acompanha um tipo de posição financeira com um assessor parceiro. O Prumo registra pendências e o parceiro confere o resultado em paralelo com seu processo de sucessão. [Como testar a aplicação num piloto](docs/tecnologia-x-lei.md#como-testar-a-aplicação-num-piloto)
 
@@ -84,3 +88,5 @@ O código do Prumo usa [MIT](LICENSE). O CI executa `npm run licencas` para conf
 - **Marca.** O símbolo é próprio (MIT). O nome usa os contornos da Droid Serif Regular (Apache-2.0). [Arquivos da marca](docs/marca/README.md)
 - **Lina.** As imagens vêm do kit oficial do Hacklab Glina 2026, com permissão de uso nos projetos do evento.
 - **Serviço externo.** As funções do servidor chamam a API da DeepSeek (`deepseek-flash`) via HTTPS.
+- **Vídeo do pitch.** Voz humana do time, fontes Alegreya e IBM Plex (SIL OFL 1.1), trilha e efeitos sintetizados pelo time, montagem com Remotion (fora da demo e deste repositório).
+- **Uso de IA no desenvolvimento.** O time usou assistentes de IA para planejar, escrever código e testes e revisar textos, sempre com revisão humana e o CI verde. A declaração completa está na página do projeto na plataforma do Hacklab.
