@@ -17,6 +17,7 @@ export const TEMAS_DA_AJUDA = [
   "contestar",
   "portabilidade-resgate",
   "pagamento",
+  "inventario",
   "auditoria",
   "provas",
   "ficticio",
@@ -55,6 +56,31 @@ export interface RespostaDaAjuda {
   sugestoes: SugestaoDaAjuda[];
 }
 
+/**
+ * O que a ajuda lê do inventário: o recorte do Caso do cartório de que ela precisa. A explicação não depende do
+ * contexto cartorio (mapa em arquitetura.test.ts); o Caso inteiro cabe aqui, pela forma.
+ */
+export interface InventarioDaAjuda {
+  estado: "aberto" | "em-verificacao" | "pendente" | "em-contestacao" | "em-decisao" | "executado" | "negado" | "revogado";
+  abertoEm: string;
+  certidao: unknown;
+  documentosExigidos: readonly string[];
+  documentosRecebidos: readonly string[];
+  documentosPedidos: readonly string[];
+  biometria: boolean;
+  confirmacoesExigidas: number;
+  confirmacoes: readonly unknown[];
+  prazoContestacaoAte: string | null;
+  contestacoes: readonly { decisao: string }[];
+  jurisdicoes: readonly string[];
+  /** Na ordem em que saíram; vale o último de cada país. */
+  pareceres: readonly { pais: string; decisao: string }[];
+  herdeiros: readonly string[];
+  identificados: readonly string[];
+  execucao: { data: string; saidas: readonly { herdeiroId: string; liquido: number }[] } | null;
+  revogacao: { data: string } | null;
+}
+
 /** O que o motor diz da parte de um herdeiro, já nas palavras de quem pode ler. */
 interface Parte {
   pessoaId: string;
@@ -90,6 +116,8 @@ export interface DadosDaAjuda {
   dizerFamilia?: boolean;
   /** A carteira inteira; só entra no contexto da assessora. */
   carteira?: CarteiraDaAjuda;
+  /** O inventário aberto no cartório da demo, com o dia simulado e o nome da família. `null` se não há. */
+  inventario?: { caso: InventarioDaAjuda; dia: string; familia: string } | null;
 }
 
 export interface ContextoDaAjuda {
@@ -110,6 +138,8 @@ export interface ContextoDaAjuda {
   assessora: string;
   /** Só para a assessora; `null` para os outros papéis. */
   carteira: CarteiraDaAjuda | null;
+  /** O andamento do inventário, já recortado pelo papel (sem nome de ninguém); `null` se não há inventário aberto. */
+  inventario: string | null;
 }
 
 const PENDENCIA_DO_HERDEIRO: Record<Alerta["tipo"], string> = {
@@ -176,7 +206,67 @@ export function contextoDaAjuda(d: DadosDaAjuda): ContextoDaAjuda {
     regras: regrasVigentes(d.regras, d.data).filter(veRegra),
     assessora: d.assessora,
     carteira: papel === "assessor" ? (d.carteira ?? null) : null,
+    inventario: andamentoDoInventario(d),
   };
+}
+
+const dataCurta = (iso: string) => iso.split("-").reverse().join("/");
+const lista = (xs: readonly string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} e ${xs.at(-1)}`);
+const vezes = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+const somar = (valores: readonly number[]) => valores.reduce((t, v) => t + Math.round(v * 100), 0) / 100;
+
+/**
+ * Como anda o inventário, numa frase por etapa. Nunca diz nome de pessoa (quem lê pode ser a herdeira, a pessoa de
+ * confiança ou o analista). Valor, só o total pago para a assessora e o titular, e só a própria parte para o herdeiro.
+ */
+function andamentoDoInventario(d: DadosDaAjuda): string | null {
+  if (!d.inventario) return null;
+  const { caso, dia, familia } = d.inventario;
+  const daFamilia = d.papel === "assessor" || d.papel === "titular";
+  const quem = daFamilia ? `O inventário da família ${familia}` : "O inventário";
+  const aberto = `${quem} foi aberto em ${dataCurta(caso.abertoEm)}`;
+  switch (caso.estado) {
+    case "aberto":
+    case "em-verificacao": {
+      const faltas = caso.certidao ? [] : ["a certidão de óbito, conferida no registro civil"];
+      const docs = caso.documentosExigidos.filter((x) => !caso.documentosRecebidos.includes(x)).length + caso.documentosPedidos.length;
+      if (docs > 0) faltas.push(vezes(docs, "documento", "documentos"));
+      if (!caso.biometria) faltas.push("a biometria de quem pediu a abertura");
+      const n = caso.confirmacoesExigidas - caso.confirmacoes.length;
+      if (n > 0) faltas.push(`${vezes(n, "confirmação", "confirmações")} de pessoas de confiança`);
+      const resto = faltas.length > 0 ? `Ainda falta: ${lista(faltas)}.` : "A verificação está terminando.";
+      return `${aberto} e está na primeira etapa, a verificação do falecimento. ${resto} Nada é pago antes disso.`;
+    }
+    case "pendente":
+      return `${aberto} e está parado: o analista pediu ${vezes(caso.documentosPedidos.length, "documento", "documentos")}, e ele só anda quando chegar.`;
+    case "em-contestacao": {
+      if (caso.contestacoes.some((c) => c.decisao === "aberta")) return `${aberto}. O falecimento foi confirmado, mas há uma contestação aberta. Nada é pago até o analista decidir.`;
+      const prazo = caso.prazoContestacaoAte;
+      if (prazo && dia > prazo) return `${aberto}. O falecimento foi confirmado, e o prazo para contestar acabou em ${dataCurta(prazo)}. Agora faltam os pareceres de cada país.`;
+      return `${aberto}. O falecimento foi confirmado, e qualquer interessado pode contestar${prazo ? ` até ${dataCurta(prazo)}` : ""}. Depois vêm os pareceres de cada país.`;
+    }
+    case "em-decisao": {
+      const faltam = caso.jurisdicoes.filter((p) => caso.pareceres.filter((x) => x.pais === p).at(-1)?.decisao !== "aprova");
+      if (faltam.length > 0) return `${aberto} e está nos pareceres: ${faltam.length === 1 ? `falta o do país ${faltam[0]}` : `faltam os dos países ${lista(faltam)}`}. Cada país confere o caso pelas próprias regras.`;
+      const semProva = caso.herdeiros.filter((h) => !caso.identificados.includes(h)).length;
+      if (semProva > 0) return `${aberto}, e todos os países aprovaram. ${semProva === 1 ? "Falta 1 herdeiro provar quem é" : `Faltam ${semProva} herdeiros provarem quem são`}, e sem isso ninguém recebe.`;
+      return `${aberto}, todos os países aprovaram e todos os herdeiros provaram quem são. Falta só a equipe de Operações pagar.`;
+    }
+    case "executado": {
+      const x = caso.execucao!;
+      const pago = `${quem} foi pago em ${dataCurta(x.data)}, pelo plano travado na abertura.`;
+      if (daFamilia) return `${pago} Foram ${reais(somar(x.saidas.map((s) => s.liquido)))} para ${vezes(new Set(x.saidas.map((s) => s.herdeiroId)).size, "pessoa", "pessoas")}, já descontadas as taxas.`;
+      if (d.papel === "herdeiro") {
+        const minhas = x.saidas.filter((s) => s.herdeiroId === d.herdeiroId);
+        return minhas.length > 0 ? `${pago} Você recebeu ${reais(somar(minhas.map((s) => s.liquido)))}.` : `${pago} Nada coube a você.`;
+      }
+      return pago;
+    }
+    case "negado":
+      return `${quem} foi negado. Nada foi pago.`;
+    case "revogado":
+      return `${quem} foi revogado${caso.revogacao ? ` em ${dataCurta(caso.revogacao.data)}` : ""}. Nada foi pago, e o plano pode mudar de novo.`;
+  }
 }
 
 type Corpo = { texto: string; regras?: Regra[]; ir?: TelaDaAjuda; sugestoes?: SugestaoDaAjuda[] };
@@ -270,6 +360,11 @@ function doTema(tema: TemaDaAjuda, p: PedidoDeAjuda, c: ContextoDaAjuda): Corpo 
       };
     case "pagamento":
       return { texto: "O pagamento sai depois que o falecimento é confirmado, o prazo para contestar acaba, cada país dá o seu parecer e cada herdeiro prova quem é. Cada um escolhe na própria página como receber. Quem paga é a equipe de Operações, uma única vez por inventário.", ir: processo };
+    case "inventario":
+      return {
+        texto: c.inventario ?? (assessora ? "Nenhum inventário está aberto agora. Ele começa na aba Cartório, quando a família informa o falecimento." : "Nenhum inventário está aberto agora."),
+        ir: processo,
+      };
     case "auditoria":
       return c.telas.includes("auditoria")
         ? { texto: "A aba Auditoria guarda cada passo do inventário, com quem fez e quando. Se alguém mexer num registro antigo, a conferência acusa na hora.", ir: "auditoria" }
@@ -311,11 +406,11 @@ export function responder(p: PedidoDeAjuda, c: ContextoDaAjuda): RespostaDaAjuda
 }
 
 const gerais = (c: ContextoDaAjuda): Record<PapelNaAjuda, SugestaoDaAjuda[]> => ({
-  assessor: [pedir("Como entra uma lei nova?", "lei"), pedir("Onde anoto uma mudança?", "mudanca"), pedir("As leis são reais?", "ficticio")],
+  assessor: [pedir("Como anda o inventário?", "inventario"), pedir("Como entra uma lei nova?", "lei"), pedir("Onde anoto uma mudança?", "mudanca"), pedir("As leis são reais?", "ficticio")],
   titular: [pedir("O que esta simulação mostra?", "simulacao"), pedir("Como ajusto o plano?", "versao"), pedir("As leis são reais?", "ficticio")],
   herdeiro: [pedir("Quanto eu recebo?", "pessoa", c.pessoas[0]?.id), pedir("E se eu discordar?", "contestar"), pedir("Manter o investimento ou receber em dinheiro?", "portabilidade-resgate")],
-  confirmador: [pedir("Quantas pessoas confirmam?", "confirmacoes"), pedir("E se alguém discordar?", "contestar"), pedir("Quando sai o pagamento?", "pagamento")],
-  analista: [pedir("Quantas pessoas confirmam?", "confirmacoes"), pedir("E se alguém discordar?", "contestar"), pedir("Quando sai o pagamento?", "pagamento")],
+  confirmador: [pedir("Como anda o inventário?", "inventario"), pedir("Quantas pessoas confirmam?", "confirmacoes"), pedir("E se alguém discordar?", "contestar"), pedir("Quando sai o pagamento?", "pagamento")],
+  analista: [pedir("Como anda o inventário?", "inventario"), pedir("Quantas pessoas confirmam?", "confirmacoes"), pedir("E se alguém discordar?", "contestar"), pedir("Quando sai o pagamento?", "pagamento")],
 });
 
 /** As três perguntas prontas da tela: respondem na hora, sem IA. */

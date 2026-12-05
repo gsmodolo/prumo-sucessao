@@ -16,7 +16,7 @@ export interface PedidoDaLina {
 }
 export type ChamarLLMDaLina = Chamada<PedidoDaLina>;
 
-export const LIMITES_DA_LINA = { perguntaMax: 300, fatosMax: 80, fatoMax: 900, fichaMax: 24_000, respostaMax: 480 } as const;
+export const LIMITES_DA_LINA = { perguntaMax: 300, fatosMax: 120, fatoMax: 900, fichaMax: 32_000, respostaMax: 640 } as const;
 export const RECADOS = ["conselho", "acao", "fora", "sem-fato"] as const;
 
 function lerPedido(corpo: unknown): Lido<PedidoDaLina> {

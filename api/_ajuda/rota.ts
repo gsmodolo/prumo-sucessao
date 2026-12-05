@@ -25,6 +25,7 @@ export const TEMAS = {
   contestar: "como alguém discorda ou contesta",
   "portabilidade-resgate": "diferença entre manter o investimento e receber em dinheiro",
   pagamento: "quando e quem paga",
+  inventario: "como anda o inventário ou o caso no cartório: em que etapa está, o que falta, se já foi pago",
   auditoria: "como ver quem fez o quê",
   provas: "o que é a aba Provas",
   ficticio: "os dados e as leis são reais?",

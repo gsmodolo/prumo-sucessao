@@ -7,8 +7,8 @@ import { criarLimite } from "./_suspeitas/limite.js";
 const rota = criarRotaDeAjuda({
   chave: process.env.DEEPSEEK_API_KEY,
   chamarLLM: criarChamadaDaAjuda(globalThis.fetch),
-  // 10 perguntas por minuto por IP, 300 por dia e US$ 0,10 por dia.
-  limite: criarLimite({ porIpPorMinuto: 10, porDia: 300, orcamentoDiarioUsd: 0.1 }),
+  // 15 perguntas por minuto por IP, 2.000 por dia e US$ 0,40 por dia (semana da avaliação).
+  limite: criarLimite({ porIpPorMinuto: 15, porDia: 2000, orcamentoDiarioUsd: 0.4 }),
   agora: () => Date.now(),
   custoMaximoUsd,
 });
