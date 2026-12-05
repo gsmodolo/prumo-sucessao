@@ -63,6 +63,11 @@ Também roda no CI: `npm run licencas`, que falha com qualquer dependência fora
 - **"Reiniciar demonstração"** apaga toda chave `prumo:` (menos o segredo do cartório): leis, famílias cadastradas e o que vier depois com o mesmo prefixo.
 - **Famílias cadastradas (fatia 12):** `src/adaptadores/familias.ts`, chave `prumo:familias:v1`. Guarda só o rascunho, a data do cadastro, o plano da versão 1 e as correções; ao carregar, cada família passa de novo por `cadastrarFamilia`, `iniciarHistorico` e `versionar` (a adulterada fica de fora, as outras ficam). `lerEntradasDaCarteira(regras)` as acrescenta à carteira. Rotas: `#/nova-familia` (cadastro em 3 passos, `NovaFamilia.tsx`) e `#/familia/<código>` (`FichaCadastrada.tsx`: "E se fosse hoje?", Família e Plano; mudanças, cartório e auditoria seguem só na Rivera). O cabeçalho da ficha é o mesmo componente nas duas (`CabecalhoDaFamilia.tsx`). Recarregar numa âncora da carteira (`#familia-holanda`) abre a carteira (`rotaDaAncora`).
 
+## Dívidas conhecidas
+- Algumas telas em `src/ui/` passam de 500 linhas (`Ensaio.tsx`, `Cartorio.tsx`, `NovaFamilia.tsx`). Não há regra de domínio nelas (a guarda acima impede), mas a divisão em componentes menores é o próximo passo.
+- `src/ui/casoDemo.ts` compõe cartório, relógio, auditoria e persistência para a demo. Num produto, essa composição iria para uma camada de aplicação própria.
+- O limite de requisições das funções vive na memória de cada instância. Em produção, iria para um armazenamento compartilhado.
+
 ## Execução e deploy
 - **Navegador:** o estado fica em memória, salvo em `localStorage` por um adaptador. "Reiniciar demonstração" recarrega o seed.
 - A [demo pública](https://prumo-sucessao.vercel.app/) usa o deploy de produção da branch `main`. A Vercel faz o build com `npm run build`, publica `dist` e lê a versão do Node no [`package.json`](../package.json). A chave `DEEPSEEK_API_KEY` fica no servidor. As opções `VITE_EXTRATOR_LLM` e `VITE_PROPOSTA_LLM` valem `1` no build de produção.
