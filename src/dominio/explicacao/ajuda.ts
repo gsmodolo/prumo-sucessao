@@ -229,7 +229,7 @@ function andamentoDoInventario(d: DadosDaAjuda): string | null {
     case "aberto":
     case "em-verificacao": {
       const faltas = caso.certidao ? [] : ["a certidão de óbito, conferida no registro civil"];
-      const docs = caso.documentosExigidos.filter((x) => !caso.documentosRecebidos.includes(x)).length + caso.documentosPedidos.length;
+      const docs = new Set([...caso.documentosExigidos.filter((x) => !caso.documentosRecebidos.includes(x)), ...caso.documentosPedidos]).size;
       if (docs > 0) faltas.push(vezes(docs, "documento", "documentos"));
       if (!caso.biometria) faltas.push("a biometria de quem pediu a abertura");
       const n = caso.confirmacoesExigidas - caso.confirmacoes.length;
@@ -242,10 +242,11 @@ function andamentoDoInventario(d: DadosDaAjuda): string | null {
     case "em-contestacao": {
       if (caso.contestacoes.some((c) => c.decisao === "aberta")) return `${aberto}. O falecimento foi confirmado, mas há uma contestação aberta. Nada é pago até o analista decidir.`;
       const prazo = caso.prazoContestacaoAte;
-      if (prazo && dia > prazo) return `${aberto}. O falecimento foi confirmado, e o prazo para contestar acabou em ${dataCurta(prazo)}. Agora faltam os pareceres de cada país.`;
+      if (prazo && dia > prazo) return `${aberto}. O falecimento foi confirmado, e o prazo para contestar acabou em ${dataCurta(prazo)}. Falta o cartório encerrar o prazo, e depois vêm os pareceres de cada país.`;
       return `${aberto}. O falecimento foi confirmado, e qualquer interessado pode contestar${prazo ? ` até ${dataCurta(prazo)}` : ""}. Depois vêm os pareceres de cada país.`;
     }
     case "em-decisao": {
+      if (caso.documentosPedidos.length > 0) return `${aberto} e está nos pareceres, à espera de ${vezes(caso.documentosPedidos.length, "documento que o analista pediu", "documentos que o analista pediu")}.`;
       const faltam = caso.jurisdicoes.filter((p) => caso.pareceres.filter((x) => x.pais === p).at(-1)?.decisao !== "aprova");
       if (faltam.length > 0) return `${aberto} e está nos pareceres: ${faltam.length === 1 ? `falta o do país ${faltam[0]}` : `faltam os dos países ${lista(faltam)}`}. Cada país confere o caso pelas próprias regras.`;
       const semProva = caso.herdeiros.filter((h) => !caso.identificados.includes(h)).length;
